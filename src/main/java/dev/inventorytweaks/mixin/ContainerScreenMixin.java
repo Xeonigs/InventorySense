@@ -56,7 +56,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         if (!inventorytweaks$active(mc)) return false;
         Slot slot = inventorytweaks$hover(x, y);
         if (slot == null) return false;
-        boolean playerSlot = Routing.playerSlot(slot, mc.player.getInventory());
+        boolean playerSlot = Routing.reservableSlot(slot, mc.player.getInventory());
         Reservations ender = EnderChestReservations.forMenu(menu);
         if (!playerSlot && ender == null) return false;
         if (repeat) return true;
@@ -90,6 +90,12 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     private void inventorytweaks$quickMove(Slot slot, int id, int button, ContainerInput action, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         if (action != ContainerInput.QUICK_MOVE || !inventorytweaks$active(mc) || mc.gameMode == null) return;
+        if (ArmorReservations.withdraw(mc.player, menu, slot, ClientReservations.store(mc),
+                (index, key, input) -> mc.gameMode.handleContainerInput(menu.containerId, index, key, input, mc.player),
+                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND))) {
+            ci.cancel();
+            return;
+        }
         Reservations ender = EnderChestReservations.forMenu(menu);
         if (Routing.transfer(menu, slot, mc.player, ClientReservations.store(mc), ender,
             index -> mc.gameMode.handleContainerInput(menu.containerId, index, 0, ContainerInput.PICKUP, mc.player))) ci.cancel();
@@ -99,7 +105,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     private void inventorytweaks$decorate(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         if (!inventorytweaks$active(mc)) return;
-        boolean playerSlot = Routing.playerSlot(slot, mc.player.getInventory());
+        boolean playerSlot = Routing.reservableSlot(slot, mc.player.getInventory());
         Reservations ender = EnderChestReservations.forMenu(menu);
         if (!playerSlot && ender == null) return;
         int index = slot.getContainerSlot();

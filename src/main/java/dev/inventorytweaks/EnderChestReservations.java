@@ -48,7 +48,7 @@ public final class EnderChestReservations {
         } else return;
 
         Path config = FabricLoader.getInstance().getConfigDir();
-        storage = new Reservations(file(config, world, mc.player.getUUID()));
+        storage = new Reservations(file(config, world, mc.player.getUUID()), 27);
         storage.load(mc.player.registryAccess());
         activeMenu = mc.player.containerMenu;
     }

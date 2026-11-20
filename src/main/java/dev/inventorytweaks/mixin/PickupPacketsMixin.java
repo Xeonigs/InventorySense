@@ -85,7 +85,8 @@ abstract class PickupPacketsMixin implements PickupBatch.Session {
             try {
                 inventorytweaks$batch.route(player, player.containerMenu, ClientReservations.store(mc),
                     (id, button, action) -> mc.gameMode.handleContainerInput(player.containerMenu.containerId,
-                        id, button, action, player));
+                        id, button, action, player),
+                    () -> mc.gameMode.useItem(player, net.minecraft.world.InteractionHand.MAIN_HAND));
             } finally {
                 inventorytweaks$routing = false;
             }

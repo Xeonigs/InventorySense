@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.1.4 — Armor slot reservations
+
+- Press **R** over a worn helmet, chestplate, leggings or boots to reserve its equipment slot. Clear the reservation with the same key, including when empty.
+- Shift-clicking matching armor out of storage or picking it up from the ground equips it when its reserved equipment slot is free. Worn gear stays in place. An available matching equipment reservation takes priority over a matching inventory reservation.
+- Ground pickup prediction includes the armor destination. Existing reservations retain their original slot numbers and save files.
+
 ## 0.1.3 — Picking up several tools together
 
 - The hotbar and inventory now draw confirmed ground pickups in their expected slots while the move is pending. Stack counts, faded reservation icons, tooltips and the selected item display follow the same placement.

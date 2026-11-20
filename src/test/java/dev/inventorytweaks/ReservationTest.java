@@ -143,7 +143,8 @@ class ReservationTest {
     }
 
     void route(PickupBatch batch, AbstractContainerMenu menu) {
-        batch.route(player, menu, homes, (id, button, action) -> menu.clicked(id, button, action, player));
+        batch.route(player, menu, homes, (id, button, action) -> menu.clicked(id, button, action, player),
+                () -> fail("Unexpected use of the selected item"));
         assertTrue(menu.getCarried().isEmpty());
     }
 
@@ -243,7 +244,8 @@ class ReservationTest {
         var batch = new PickupBatch();
         collect(batch, 0, silk, 1);
         menu.setCarried(new ItemStack(Items.APPLE, 3));
-        batch.route(player, menu, homes, (id, button, action) -> fail("A busy cursor must not be clicked"));
+        batch.route(player, menu, homes, (id, button, action) -> fail("A busy cursor must not be clicked"),
+                () -> fail("A busy cursor must not trigger equipping"));
         assertEquals(3, menu.getCarried().getCount());
         assertTrue(Reservations.matches(silk, inventory.getItem(0)));
         assertTrue(inventory.getItem(4).isEmpty());
@@ -318,7 +320,7 @@ class ReservationTest {
             assertEquals(7, menu.getSlot(id).getContainerSlot());
             menu.clicked(id, button, action, player);
             actions[0]++;
-        });
+        }, () -> fail("Unexpected use of the selected item"));
         assertEquals(1, actions[0]);
         assertTrue(menu.getCarried().isEmpty());
         assertTrue(ItemStack.matches(fortune, inventory.getItem(2)));
@@ -405,6 +407,76 @@ class ReservationTest {
         route(batch, menu);
         assertTrue(ItemStack.matches(view[4], inventory.getItem(4)));
         assertNull(batch.preview(player, menu, homes));
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"HEAD", "CHEST", "LEGS", "FEET"})
+    void armorPickupUsesOnlyItsMatchingEmptyEquipmentSlot(String name) {
+        var equipment = EquipmentSlot.valueOf(name);
+        var item = new ItemStack(switch (equipment) {
+            case HEAD -> Items.DIAMOND_HELMET;
+            case CHEST -> Items.DIAMOND_CHESTPLATE;
+            case LEGS -> Items.DIAMOND_LEGGINGS;
+            default -> Items.DIAMOND_BOOTS;
+        });
+        item.set(DataComponents.CUSTOM_NAME, Component.literal("Survival kit"));
+        when(player.canUseSlot(equipment)).thenReturn(true);
+        when(player.isEquippableInSlot(any(), eq(equipment))).thenReturn(true);
+        int index = equipment.getIndex(36);
+        var menu = new InventoryMenu(inventory, false, player);
+        homes.toggle(index, item);
+        homes.toggle(1, item);
+        homes = reopen();
+        var batch = new PickupBatch();
+        item.setDamageValue(101);
+        collect(batch, 1, item, 1);
+        var preview = batch.preview(player, menu, homes);
+        assertTrue(ItemStack.matches(item, preview[index]));
+        assertTrue(preview[1].isEmpty());
+        route(batch, menu);
+        assertTrue(ItemStack.matches(item, inventory.getItem(index)));
+        collect(batch, 2, item, 1);
+        route(batch, menu);
+        assertTrue(ItemStack.matches(item, inventory.getItem(index)));
+        assertTrue(ItemStack.matches(item, inventory.getItem(1)));
+        inventory.setItem(index, ItemStack.EMPTY);
+        ItemStack spare = new ItemStack(item.getItem());
+        collect(batch, 3, spare, 1);
+        route(batch, menu);
+        assertTrue(inventory.getItem(index).isEmpty());
+        assertTrue(homes.toggle(index, ItemStack.EMPTY));
+        assertTrue(reopen().icon(index).isEmpty());
+    }
+
+    @Test void failedEquipRestoresTheChestAndSelectedStack() {
+        var menu = ChestMenu.threeRows(1, inventory);
+        var source = menu.getSlot(11);
+        var boots = new ItemStack(Items.DIAMOND_BOOTS);
+        var held = new ItemStack(Items.COBBLESTONE, 37);
+        inventory.setItem(0, held.copy());
+        source.set(boots.copy());
+        var clicks = (PickupBatch.Click)(id, key, action) -> menu.clicked(id, key, action, player);
+        ArmorReservations.equipFromHand(player, menu, source, clicks, () -> {
+            assertTrue(ItemStack.matches(boots, inventory.getSelectedItem()));
+            assertTrue(source.getItem().isEmpty());
+        });
+        assertTrue(ItemStack.matches(boots, source.getItem()));
+        assertTrue(ItemStack.matches(held, inventory.getSelectedItem()));
+        assertTrue(menu.getCarried().isEmpty());
+    }
+
+    @Test void anOccupiedArmorSlotKeepsItsOriginalItem() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var helmet = new ItemStack(Items.DIAMOND_HELMET);
+        var worn = new ItemStack(Items.IRON_HELMET);
+        worn.set(DataComponents.CUSTOM_NAME, Component.literal("Keep equipped"));
+        homes.toggle(39, helmet);
+        inventory.setItem(39, worn.copy());
+        var batch = new PickupBatch();
+        collect(batch, 2, helmet, 1);
+        assertNull(batch.preview(player, menu, homes));
+        route(batch, menu);
+        assertTrue(ItemStack.matches(worn, inventory.getItem(39)));
+        assertTrue(ItemStack.matches(helmet, inventory.getItem(2)));
     }
 
     @Test void signatureAndPersistence() {

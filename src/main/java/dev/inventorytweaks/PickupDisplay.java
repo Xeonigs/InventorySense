@@ -17,7 +17,7 @@ public final class PickupDisplay {
     public static ItemStack forSlot(ItemStack[] view, Slot slot) {
         if (view == null) return null;
         var player = Minecraft.getInstance().player;
-        return player != null && Routing.playerSlot(slot, player.getInventory()) ? view[slot.getContainerSlot()] : null;
+        return player != null && Routing.reservableSlot(slot, player.getInventory()) ? view[slot.getContainerSlot()] : null;
     }
 
     public static ItemStack forInventory(ItemStack[] view, Inventory inventory, int index, ItemStack original) {

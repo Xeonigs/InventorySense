@@ -2,6 +2,9 @@ package dev.inventorytweaks;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ArmorSlot;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
@@ -35,7 +38,7 @@ public final class PickupBatch {
     }
 
     public void updated(int index, ItemStack before, ItemStack after) {
-        if (index < 0 || index >= gains.length || ItemStack.matches(before, after)) return;
+        if (index < 0 || index >= Inventory.INVENTORY_SIZE || ItemStack.matches(before, after)) return;
         Gain prior = gains[index];
         gains[index] = null;
         if (!changed) firstChange = tick;
@@ -84,14 +87,14 @@ public final class PickupBatch {
         changed = false;
     }
 
-    public void route(Player player, AbstractContainerMenu menu, Reservations homes, Click click) {
+    public void route(Player player, AbstractContainerMenu menu, Reservations homes, Click click, Runnable useHeld) {
         if (!changed) return;
         if (!menu.getCarried().isEmpty()) { clear(); return; }
         Plan plan = plan(player, menu, homes);
         changed = false;
         Arrays.fill(gains, null);
         for (Transfer step : plan.moves()) {
-            if (!step.apply(menu, click)) return;
+            if (!step.apply(player, menu, click, useHeld)) return;
         }
         System.arraycopy(plan.remaining(), 0, gains, 0, gains.length);
     }
@@ -111,8 +114,10 @@ public final class PickupBatch {
     private record Plan(ItemStack[] contents, Gain[] remaining, ArrayList<Transfer> moves) {}
 
     private record Transfer(Slot source, Slot target, int count, boolean swap, ItemStack sourceAfter, ItemStack targetAfter) {
-        boolean apply(AbstractContainerMenu menu, Click click) {
-            if (!swap) move(source, target, count, click);
+        boolean apply(Player player, AbstractContainerMenu menu, Click click, Runnable useHeld) {
+            if (target instanceof ArmorSlot && !(menu instanceof InventoryMenu))
+                ArmorReservations.equipFromHand(player, menu, source, click, useHeld);
+            else if (!swap) move(source, target, count, click);
             else if (!hotbarSwap(source, target, click)) {
                 click.pickup(source.index, 0);
                 click.pickup(target.index, 0);
@@ -152,6 +157,16 @@ public final class PickupBatch {
                 if (fresh[from] == 0) continue;
                 Slot source = slots[from];
                 ItemStack item = contents[from];
+                Slot armor = ArmorReservations.destination(player, menu, homes, item);
+                if (armor != null && contents[armor.getContainerSlot()] == null) {
+                    ItemStack equipped = item.copyWithCount(1);
+                    contents[armor.getContainerSlot()] = equipped;
+                    contents[from] = item.copyWithCount(item.getCount() - 1);
+                    moves.add(new Transfer(source, armor, 1, false, contents[from], equipped));
+                    fresh[from]--;
+                    moved = true;
+                    continue;
+                }
                 int sourceRank = rank(homes.icon(from), item);
                 if (sourceRank == 0 || !source.mayPickup(player)) continue;
 

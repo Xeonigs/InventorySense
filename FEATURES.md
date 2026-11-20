@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 20 November 2026. Covers version 0.1.3, including pickup display prediction.
+Updated 20 November 2026. Covers version 0.1.4, including armor slot reservations.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 29 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 35 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -81,6 +81,16 @@ Ender chest identity uses player UUID and server address, or singleplayer world 
 
 Prediction begins after a matching inventory increase confirms a pickup. It uses the current available destination. A full server inventory correction clears pending pickup tracking. Receipt and blocked-pickup tracking have a bounded lifetime.
 
+## 0.1.4 armor reservations
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| A1 | Press R over a worn helmet, chestplate, leggings or boots to reserve that equipment slot. Press R again to clear it, including when empty. | All four reservations and clearing the empty helmet slot passed in-game. Save and reload passed automatically. |
+| A2 | Shift-click matching armor out of a chest to equip it while the chest remains open, including when all 36 inventory slots are full. Restore the held stack and preserve the offhand and cursor. | All four pieces passed in local survival with a full inventory, a held stack of 37 dirt and a shield in the offhand. The server confirmed the equipped pieces and inventory contents. Other storage blocks share the withdrawal code. Their armor-specific in-game matrix is pending. |
+| A3 | An eligible ground pickup equips into its free matching armor slot with the inventory closed or with storage open. The armor reservation takes priority over another matching inventory home. | Both pickup contexts passed in-game for all four pieces. The priority rule, predicted destination and damage-insensitive matching passed automatically. Armor-specific intermediate render frames remain unmeasured. |
+| A4 | Keep worn armor in place and handle a spare normally. An empty slot with a cleared reservation leaves ground pickups in ordinary inventory. | Occupied helmet withdrawal and pickup after clearing passed in-game. An unrelated named occupant and mismatched incoming pieces passed automatically. |
+| A5 | Keep armor reservations and cleared slots across a Minecraft restart. | In-game passed after a fresh client launch. Three reserved pieces equipped again, and the helmet whose reservation had been cleared went into ordinary inventory. |
+
 ## Deferred features
 
 - Hotbar refill.
@@ -96,5 +106,7 @@ The checked-in tests are in `src/test/java/dev/inventorytweaks/ReservationTest.j
 
 Development evidence retained beside the project includes `../../work/display-check/run/first-pass.ok` for the 69 measured display frames and `../../work/display-pile-check/run-hover/first-pass.ok` for the 24 tool piles, enchanted picks, merged quantities, open chest, occupied home and manual swap. These development fixtures are outside the source ZIP.
 
-Next verification should cover a remote vanilla server, the remaining control/persistence workflows, visual feedback across GUI scales, and the display cases marked pending above. No new game tests were run while compiling this document.
+The 0.1.4 armor checks are recorded in `../../work/armor-check/run-release/first-pass.ok` and `../../work/armor-check/run-release/restart.ok`.
+
+Next verification should cover a remote vanilla server, the remaining control and persistence workflows, visual feedback across GUI scales, and the display cases marked pending above.
 

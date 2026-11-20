@@ -15,14 +15,16 @@ import java.util.Objects;
 
 public final class Reservations {
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
-    public static final int SIZE = 36;
+    public static final int SIZE = 40;
+    private final int size;
     private final Path path;
     private final Map<Integer, ItemStack> icons = new HashMap<>();
     private HolderLookup.Provider registries;
     private JsonObject saved;
     private boolean readable;
 
-    public Reservations(Path path) { this.path = path; }
+    public Reservations(Path path) { this(path, SIZE); }
+    Reservations(Path path, int size) { this.path = path; this.size = size; }
 
     public void load(HolderLookup.Provider current) {
         if (registries == current) return;
@@ -32,7 +34,7 @@ public final class Reservations {
         try {
             saved = Files.notExists(path) ? new JsonObject() : JsonParser.parseString(Files.readString(path)).getAsJsonObject();
             var ops = current.createSerializationContext(JsonOps.INSTANCE);
-            for (int i = 0; i < SIZE; i++) {
+            for (int i = 0; i < size; i++) {
                 var entry = saved.get(Integer.toString(i));
                 if (entry != null) {
                     var result = ItemStack.CODEC.parse(ops, entry);
@@ -56,7 +58,7 @@ public final class Reservations {
     }
 
     public boolean toggle(int index, ItemStack stack) {
-        if (!readable || index < 0 || index >= SIZE) return false;
+        if (!readable || index < 0 || index >= size) return false;
         String key = Integer.toString(index);
         boolean clearing = saved.has(key);
         if (!clearing && stack.isEmpty()) return false;
