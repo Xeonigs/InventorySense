@@ -1,0 +1,93 @@
+package dev.inventorytweaks.mixin;
+
+import dev.inventorytweaks.ClientReservations;
+import dev.inventorytweaks.PickupBatch;
+import dev.inventorytweaks.Routing;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.*;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.*;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ClientPacketListener.class)
+abstract class PickupPacketsMixin implements PickupBatch.Session {
+    @Unique private final PickupBatch inventorytweaks$batch = new PickupBatch();
+    @Unique private AbstractContainerMenu inventorytweaks$menu;
+    @Unique private boolean inventorytweaks$routing;
+
+    @Override public void inventorytweaks$cancelPickups() {
+        if (inventorytweaks$routing) return;
+        inventorytweaks$batch.clear();
+        inventorytweaks$menu = null;
+    }
+
+    @Inject(method = "handleTakeItemEntity", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/network/protocol/game/ClientboundTakeItemEntityPacket;getItemId()I", ordinal = 0))
+    private void inventorytweaks$collected(ClientboundTakeItemEntityPacket packet, CallbackInfo ci) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.level == null || packet.getPlayerId() != player.getId()) return;
+        if (player.isCreative() || player.isSpectator() || !player.isAlive()) return;
+        if (!(mc.level.getEntity(packet.getItemId()) instanceof ItemEntity entity)) return;
+        if (inventorytweaks$menu != player.containerMenu) inventorytweaks$cancelPickups();
+        inventorytweaks$menu = player.containerMenu;
+        inventorytweaks$batch.collected(entity.getItem(), packet.getAmount());
+    }
+
+    @Inject(method = "handleContainerSetSlot", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket;getItem()Lnet/minecraft/world/item/ItemStack;", ordinal = 0))
+    private void inventorytweaks$slotChange(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || inventorytweaks$menu != player.containerMenu) return;
+        AbstractContainerMenu menu = packet.getContainerId() == 0 ? player.inventoryMenu : player.containerMenu;
+        if (menu.containerId != packet.getContainerId() || packet.getSlot() < 0 || packet.getSlot() >= menu.slots.size()) return;
+        Slot slot = menu.getSlot(packet.getSlot());
+        if (Routing.playerSlot(slot, player.getInventory()))
+            inventorytweaks$batch.updated(slot.getContainerSlot(), slot.getItem(), packet.getItem());
+    }
+
+    @Inject(method = "handleSetPlayerInventory", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/network/protocol/game/ClientboundSetPlayerInventoryPacket;slot()I", ordinal = 0))
+    private void inventorytweaks$inventoryChange(ClientboundSetPlayerInventoryPacket packet, CallbackInfo ci) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && inventorytweaks$menu == player.containerMenu && packet.slot() >= 0 && packet.slot() < 36)
+            inventorytweaks$batch.updated(packet.slot(), player.getInventory().getItem(packet.slot()), packet.contents());
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void inventorytweaks$routePickups(CallbackInfo ci) {
+        if (inventorytweaks$menu == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.gameMode == null || !player.isAlive() || player.isSpectator() || player.isCreative()
+                || player.containerMenu != inventorytweaks$menu) {
+            inventorytweaks$cancelPickups();
+            return;
+        }
+        inventorytweaks$batch.tickReceipt();
+        if (inventorytweaks$batch.hasGains()) {
+            inventorytweaks$routing = true;
+            try {
+                inventorytweaks$batch.route(player, player.containerMenu, ClientReservations.store(mc),
+                    (id, button) -> mc.gameMode.handleContainerInput(player.containerMenu.containerId,
+                        id, button, ContainerInput.PICKUP, player));
+            } finally {
+                inventorytweaks$routing = false;
+            }
+        }
+        if (inventorytweaks$batch.finished()) inventorytweaks$menu = null;
+    }
+
+    @Inject(method = {"clearLevel", "close"}, at = @At("HEAD"))
+    private void inventorytweaks$leave(CallbackInfo ci) { inventorytweaks$cancelPickups(); }
+
+    @Inject(method = "handleContainerContent", at = @At("RETURN"))
+    private void inventorytweaks$resynced(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
+        inventorytweaks$cancelPickups();
+    }
+}

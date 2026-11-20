@@ -1,5 +1,12 @@
 # Inventory Tweaks changelog
 
+## 0.1.2 — Ground pickups
+
+- Picking up a dropped item in survival now fills its available reserved hotbar or main inventory slot. The same custom name and enchantment matching applies as for shift-click.
+- If vanilla first adds the pickup to an existing stack, only the newly collected quantity moves. Matching reserved stacks fill up to their normal limits.
+- Unrelated pickups use ordinary player slots when possible. An occupied home keeps its contents. When the inventory is full, a pickup can use another reserved slot as overflow.
+- Routing uses the client’s normal inventory clicks after the server confirms the pickup. It leaves manual cursor operations alone and works with a storage screen open.
+
 ## 0.1.1 — Ender chest reservations
 
 - Press the reservation key (default **R**) over any of the 27 ender chest slots to reserve it for the item under the cursor. Press it again to clear the reservation, including when the slot is empty.

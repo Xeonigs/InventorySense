@@ -3,7 +3,7 @@
   "id": "inventorytweaks",
   "version": "${version}",
   "name": "Inventory Tweaks",
-  "description": "Reserve player inventory slots and guide shift-click transfers on vanilla servers.",
+  "description": "Reserve player and ender chest slots, route shift-clicks, and send ground pickups to their player inventory homes.",
   "environment": "client",
   "entrypoints": { "client": ["dev.inventorytweaks.ClientReservations"] },
   "mixins": ["inventorytweaks.client.mixins.json"],
