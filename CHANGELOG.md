@@ -2,6 +2,8 @@
 
 ## 0.1.4 — Armor slot reservations
 
+- Fixed the held sword fading to its reservation icon after shift-clicking armor out of a chest. The client now keeps later slot moves when Minecraft confirms the intermediate equip state.
+
 - Press **R** over a worn helmet, chestplate, leggings or boots to reserve its equipment slot. Clear the reservation with the same key, including when empty.
 - Shift-clicking matching armor out of storage or picking it up from the ground equips it when its reserved equipment slot is free. Worn gear stays in place. An available matching equipment reservation takes priority over a matching inventory reservation.
 - Ground pickup prediction includes the armor destination. Existing reservations retain their original slot numbers and save files.

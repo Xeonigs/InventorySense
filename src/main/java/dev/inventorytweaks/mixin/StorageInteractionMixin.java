@@ -2,6 +2,9 @@ package dev.inventorytweaks.mixin;
 
 import dev.inventorytweaks.EnderChestReservations;
 import dev.inventorytweaks.PickupBatch;
+import dev.inventorytweaks.ArmorEquipSync;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
@@ -16,6 +19,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(MultiPlayerGameMode.class)
 abstract class StorageInteractionMixin {
+    @ModifyExpressionValue(method = "handleContainerInput", at = @At(value = "NEW",
+            target = "net/minecraft/network/protocol/game/ServerboundContainerClickPacket"))
+    private ServerboundContainerClickPacket inventorytweaks$trackLaterClicks(ServerboundContainerClickPacket packet) {
+        var mc = Minecraft.getInstance();
+        if (mc.player != null && mc.getConnection() instanceof ArmorEquipSync.Session session)
+            session.inventorytweaks$equipSync().clicked(mc.player.containerMenu, packet.changedSlots().keySet());
+        return packet;
+    }
     @Inject(method = "handleContainerInput", at = @At("HEAD"))
     private void inventorytweaks$manualClick(CallbackInfo ci) {
         if (Minecraft.getInstance().getConnection() instanceof PickupBatch.Session session)

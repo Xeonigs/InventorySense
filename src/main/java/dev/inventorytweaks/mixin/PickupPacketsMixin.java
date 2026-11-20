@@ -1,6 +1,9 @@
 package dev.inventorytweaks.mixin;
 
 import dev.inventorytweaks.ClientReservations;
+import dev.inventorytweaks.ArmorEquipSync;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import java.util.List;
 import dev.inventorytweaks.PickupBatch;
 import dev.inventorytweaks.Routing;
 import net.minecraft.client.Minecraft;
@@ -16,7 +19,20 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
-abstract class PickupPacketsMixin implements PickupBatch.Session {
+abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync.Session {
+    @Unique private final ArmorEquipSync inventorytweaks$equip = new ArmorEquipSync();
+    @Override public ArmorEquipSync inventorytweaks$equipSync() { return inventorytweaks$equip; }
+
+    @ModifyExpressionValue(method = "handleContainerContent", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetContentPacket;items()Ljava/util/List;", ordinal = 0))
+    private List<ItemStack> inventorytweaks$equipSnapshot(List<ItemStack> received) {
+        return inventorytweaks$equip.reconcile(Minecraft.getInstance().player.inventoryMenu, received);
+    }
+
+    @Inject(method = "handleBlockChangedAck", at = @At("RETURN"))
+    private void inventorytweaks$equipAck(ClientboundBlockChangedAckPacket packet, CallbackInfo ci) {
+        inventorytweaks$equip.acknowledged(packet.sequence());
+    }
     @Unique private final PickupBatch inventorytweaks$batch = new PickupBatch();
     @Unique private AbstractContainerMenu inventorytweaks$menu;
     @Unique private boolean inventorytweaks$routing;
@@ -86,7 +102,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session {
                 inventorytweaks$batch.route(player, player.containerMenu, ClientReservations.store(mc),
                     (id, button, action) -> mc.gameMode.handleContainerInput(player.containerMenu.containerId,
                         id, button, action, player),
-                    () -> mc.gameMode.useItem(player, net.minecraft.world.InteractionHand.MAIN_HAND));
+                    () -> ArmorEquipSync.use(mc, player));
             } finally {
                 inventorytweaks$routing = false;
             }
@@ -95,7 +111,10 @@ abstract class PickupPacketsMixin implements PickupBatch.Session {
     }
 
     @Inject(method = {"clearLevel", "close"}, at = @At("HEAD"))
-    private void inventorytweaks$leave(CallbackInfo ci) { inventorytweaks$cancelPickups(); }
+    private void inventorytweaks$leave(CallbackInfo ci) {
+        inventorytweaks$equip.clear();
+        inventorytweaks$cancelPickups();
+    }
 
     @Inject(method = "handleContainerContent", at = @At("RETURN"))
     private void inventorytweaks$resynced(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {

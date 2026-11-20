@@ -92,7 +92,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         if (action != ContainerInput.QUICK_MOVE || !inventorytweaks$active(mc) || mc.gameMode == null) return;
         if (ArmorReservations.withdraw(mc.player, menu, slot, ClientReservations.store(mc),
                 (index, key, input) -> mc.gameMode.handleContainerInput(menu.containerId, index, key, input, mc.player),
-                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND))) {
+                () -> ArmorEquipSync.use(mc, mc.player))) {
             ci.cancel();
             return;
         }

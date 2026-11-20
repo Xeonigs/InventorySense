@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 35 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 37 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -90,6 +90,7 @@ Prediction begins after a matching inventory increase confirms a pickup. It uses
 | A3 | An eligible ground pickup equips into its free matching armor slot with the inventory closed or with storage open. The armor reservation takes priority over another matching inventory home. | Both pickup contexts passed in-game for all four pieces. The priority rule, predicted destination and damage-insensitive matching passed automatically. Armor-specific intermediate render frames remain unmeasured. |
 | A4 | Keep worn armor in place and handle a spare normally. An empty slot with a cleared reservation leaves ground pickups in ordinary inventory. | Occupied helmet withdrawal and pickup after clearing passed in-game. An unrelated named occupant and mismatched incoming pieces passed automatically. |
 | A5 | Keep armor reservations and cleared slots across a Minecraft restart. | In-game passed after a fresh client launch. Three reserved pieces equipped again, and the helmet whose reservation had been cleared went into ordinary inventory. |
+| A6 | The selected sword stays visible after a helmet withdrawal without clicking the sword or closing the chest. | In a full-inventory survival test, the original build missed the sword in 262 of 264 frames. The patched build drew it in all 264 frames over 2.2 seconds. Client and server both retained the sword. Automated checks cover later manual moves, unrelated corrections and expired equip predictions. |
 
 ## Deferred features
 

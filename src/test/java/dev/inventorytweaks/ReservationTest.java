@@ -447,6 +447,50 @@ class ReservationTest {
         assertTrue(reopen().icon(index).isEmpty());
     }
 
+    @Test void intermediateEquipSnapshotPreservesLaterClicksAndAcceptsServerCorrections() {
+        var ownMenu = new InventoryMenu(inventory, false, player);
+        var chest = ChestMenu.threeRows(1, inventory);
+        var sync = new ArmorEquipSync();
+        var sword = new ItemStack(Items.NETHERITE_SWORD);
+        inventory.setItem(39, new ItemStack(Items.NETHERITE_HELMET));
+        sync.equipped(inventory, 39, 7);
+        var snapshot = ownMenu.slots.stream().map(slot -> slot.getItem().copy()).toList();
+        inventory.setItem(0, sword.copy());
+        sync.clicked(chest, java.util.List.of(at(chest, 0).index));
+        var corrected = new java.util.ArrayList<>(snapshot);
+        corrected.set(at(ownMenu, 19).index, new ItemStack(Items.APPLE));
+        var shown = sync.reconcile(ownMenu, corrected);
+        assertTrue(ItemStack.matches(sword, shown.get(at(ownMenu, 0).index)));
+        assertTrue(shown.get(at(ownMenu, 19).index).is(Items.APPLE));
+        assertSame(corrected, sync.reconcile(ownMenu, corrected));
+
+        inventory.setItem(0, ItemStack.EMPTY);
+        sync.equipped(inventory, 39, 8);
+        inventory.setItem(0, sword.copy());
+        sync.clicked(chest, java.util.List.of(at(chest, 0).index));
+        corrected.set(at(ownMenu, 0).index, new ItemStack(Items.DIRT));
+        assertSame(corrected, sync.reconcile(ownMenu, corrected));
+        sync.acknowledged(8);
+        assertSame(snapshot, sync.reconcile(ownMenu, snapshot));
+    }
+
+    @Test void movingTheSwordBeforeEquipConfirmationKeepsItsNewSlot() {
+        var ownMenu = new InventoryMenu(inventory, false, player);
+        var chest = ChestMenu.threeRows(1, inventory);
+        var sync = new ArmorEquipSync();
+        inventory.setItem(39, new ItemStack(Items.NETHERITE_HELMET));
+        sync.equipped(inventory, 39, 10);
+        var before = ownMenu.slots.stream().map(slot -> slot.getItem().copy()).toList();
+        inventory.setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        sync.clicked(chest, java.util.List.of(at(chest, 0).index));
+        chest.clicked(at(chest, 0).index, 0, ContainerInput.PICKUP, player);
+        chest.clicked(at(chest, 14).index, 0, ContainerInput.PICKUP, player);
+        sync.clicked(chest, java.util.List.of(at(chest, 0).index, at(chest, 14).index));
+        var after = sync.reconcile(ownMenu, before);
+        assertTrue(after.get(at(ownMenu, 0).index).isEmpty());
+        assertTrue(after.get(at(ownMenu, 14).index).is(Items.NETHERITE_SWORD));
+    }
+
     @Test void failedEquipRestoresTheChestAndSelectedStack() {
         var menu = ChestMenu.threeRows(1, inventory);
         var source = menu.getSlot(11);
