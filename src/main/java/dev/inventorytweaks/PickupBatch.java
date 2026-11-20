@@ -3,59 +3,89 @@ package dev.inventorytweaks;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import java.util.ArrayDeque;
+import java.util.Arrays;
 
-/** Correlates a local pickup notification with the inventory gains broadcast by ServerPlayer.take. */
+/** Matches local pickup notifications to server-reported increases in player inventory slots. */
 public final class PickupBatch {
     public interface Session { void inventorytweaks$cancelPickups(); }
-    public interface Click { void pickup(int menuSlot, int button); }
-    private record Gain(ItemStack contents, int count) {}
+    public interface Click {
+        void send(int menuSlot, int button, ContainerInput action);
+        default void pickup(int menuSlot, int button) { send(menuSlot, button, ContainerInput.PICKUP); }
+    }
+    private static final int MAX_AGE = 20;
+    private record Receipt(ItemStack remaining, int expires) {}
+    private record Gain(ItemStack contents, int count, int expires) {}
+    private final ArrayDeque<Receipt> receipts = new ArrayDeque<>();
     private final Gain[] gains = new Gain[Reservations.SIZE];
-    private ItemStack receipt = ItemStack.EMPTY;
-    private int age;
-    private boolean hasGains;
+    private int tick;
+    private boolean changed;
+    private int routeAfter;
+    private int firstChange;
 
     public void collected(ItemStack item, int amount) {
-        receipt = item.isEmpty() || amount <= 0 ? ItemStack.EMPTY : item.copyWithCount(amount);
-        age = 0;
+        if (!item.isEmpty() && amount > 0) receipts.addLast(new Receipt(item.copyWithCount(amount), tick + MAX_AGE));
     }
 
     public void updated(int index, ItemStack before, ItemStack after) {
         if (index < 0 || index >= gains.length || ItemStack.matches(before, after)) return;
         Gain prior = gains[index];
         gains[index] = null;
-        if (receipt.isEmpty() || !ItemStack.isSameItemSameComponents(receipt, after)) return;
-        if (!before.isEmpty() && !ItemStack.isSameItemSameComponents(before, after)) return;
-        int added = Math.min(receipt.getCount(), after.getCount() - before.getCount());
-        if (added <= 0) return;
-        int existing = prior != null && ItemStack.matches(prior.contents(), before) ? prior.count() : 0;
-        gains[index] = new Gain(after.copy(), existing + added);
-        receipt.shrink(added);
-        hasGains = true;
+        if (!changed) firstChange = tick;
+        changed = true;
+        // Let neighboring slot updates arrive together, even when they span client ticks.
+        // A continuous stream of updates must still give already confirmed pickups a turn.
+        routeAfter = Math.min(tick + 2, firstChange + 5);
+        if (after.isEmpty() || (!before.isEmpty() && !ItemStack.isSameItemSameComponents(before, after))) return;
+        int increase = after.getCount() - before.getCount();
+        if (increase <= 0) return;
+        int confirmed = 0;
+        for (var it = receipts.iterator(); it.hasNext() && confirmed < increase;) {
+            ItemStack remaining = it.next().remaining();
+            if (!ItemStack.isSameItemSameComponents(remaining, after)) continue;
+            int count = Math.min(remaining.getCount(), increase - confirmed);
+            confirmed += count;
+            remaining.shrink(count);
+            if (remaining.isEmpty()) it.remove();
+        }
+        boolean keepPrior = prior != null && ItemStack.matches(prior.contents(), before);
+        if (confirmed > 0 || keepPrior)
+            gains[index] = new Gain(after.copy(), confirmed + (keepPrior ? prior.count() : 0),
+                    keepPrior ? prior.expires() : tick + MAX_AGE);
     }
 
     public void tickReceipt() {
-        // Vanilla immediately follows a pickup with its slot updates. Allow for split network reads.
-        if (!receipt.isEmpty() && ++age >= 20) receipt = ItemStack.EMPTY;
+        tick++;
+        while (!receipts.isEmpty() && receipts.getFirst().expires() <= tick) receipts.removeFirst();
+        for (int i = 0; i < gains.length; i++)
+            if (gains[i] != null && gains[i].expires() <= tick) gains[i] = null;
     }
 
-    public boolean hasGains() { return hasGains; }
+    public boolean hasGains() {
+        for (Gain gain : gains) if (gain != null) return true;
+        return false;
+    }
 
-    public boolean finished() { return receipt.isEmpty() && !hasGains; }
+    public boolean ready() { return changed && tick >= routeAfter && hasGains(); }
+
+    public boolean finished() { return receipts.isEmpty() && !hasGains(); }
 
     public void clear() {
-        if (hasGains) java.util.Arrays.fill(gains, null);
-        hasGains = false;
-        receipt = ItemStack.EMPTY;
+        Arrays.fill(gains, null);
+        receipts.clear();
+        tick = 0;
+        changed = false;
     }
 
     public void route(Player player, AbstractContainerMenu menu, Reservations homes, Click click) {
-        if (!hasGains) return;
+        if (!changed) return;
+        changed = false;
         Gain[] batch = gains.clone();
-        java.util.Arrays.fill(gains, null);
-        hasGains = false;
-        if (!menu.getCarried().isEmpty()) return;
+        Arrays.fill(gains, null);
+        if (!menu.getCarried().isEmpty()) { clear(); return; }
 
         Slot[] slots = new Slot[batch.length];
         for (Slot slot : menu.slots) {
@@ -63,9 +93,12 @@ public final class PickupBatch {
                 slots[slot.getContainerSlot()] = slot;
         }
         int[] fresh = new int[batch.length];
+        int[] expires = new int[batch.length];
         for (int i = 0; i < fresh.length; i++) {
-            if (batch[i] != null && slots[i] != null && ItemStack.matches(batch[i].contents(), slots[i].getItem()))
+            if (batch[i] != null && slots[i] != null && ItemStack.matches(batch[i].contents(), slots[i].getItem())) {
                 fresh[i] = batch[i].count();
+                expires[i] = batch[i].expires();
+            }
         }
 
         // A newly collected stack can free a home needed by another pickup in this same batch.
@@ -86,22 +119,39 @@ public final class PickupBatch {
                     move(source, slots[target], count, click);
                     if (!menu.getCarried().isEmpty() || source.getItem().getCount() != before - count) return;
                     fresh[from] -= count;
+                    expires[target] = fresh[target] == 0 ? expires[from] : Math.min(expires[target], expires[from]);
                     fresh[target] += count;
                     moved = true;
                 } else if (fresh[from] == item.getCount()) {
                     int other = freshStackInHome(player, slots, homes, fresh, from);
                     if (other >= 0) {
-                        click.pickup(source.index, 0);
-                        click.pickup(slots[other].index, 0);
-                        click.pickup(source.index, 0);
+                        ItemStack displaced = slots[other].getItem().copy();
+                        if (!hotbarSwap(source, slots[other], click)) {
+                            click.pickup(source.index, 0);
+                            click.pickup(slots[other].index, 0);
+                            click.pickup(source.index, 0);
+                        }
+                        if (!ItemStack.matches(displaced, source.getItem()) || !menu.getCarried().isEmpty()) return;
+                        expires[from] = expires[other];
                         fresh[from] = fresh[other];
                         fresh[other] = 0;
-                        if (!menu.getCarried().isEmpty()) return;
                         moved = true;
                     }
                 }
             }
         } while (moved);
+        // Keep a blocked pickup eligible if another slot update frees its home shortly afterwards.
+        for (int i = 0; i < fresh.length; i++) {
+            if (fresh[i] > 0 && rank(homes.icon(i), slots[i].getItem()) != 0)
+                gains[i] = new Gain(slots[i].getItem().copy(), fresh[i], expires[i]);
+        }
+    }
+
+    private static boolean hotbarSwap(Slot source, Slot target, Click click) {
+        if (target.getContainerSlot() < 9) click.send(source.index, target.getContainerSlot(), ContainerInput.SWAP);
+        else if (source.getContainerSlot() < 9) click.send(target.index, source.getContainerSlot(), ContainerInput.SWAP);
+        else return false;
+        return true;
     }
 
     private static int bestDestination(Slot[] slots, Reservations homes, ItemStack item, int sourceRank) {
@@ -152,6 +202,7 @@ public final class PickupBatch {
     private static void move(Slot source, Slot target, int amount, Click click) {
         int size = source.getItem().getCount();
         int space = capacity(target, source.getItem());
+        if (amount == size && !target.hasItem() && hotbarSwap(source, target, click)) return;
         // A full move, or a merge limited by the destination, takes only two or three clicks.
         if (amount == size || amount == space) {
             click.pickup(source.index, 0);

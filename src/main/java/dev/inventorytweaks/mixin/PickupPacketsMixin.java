@@ -33,6 +33,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session {
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null || packet.getPlayerId() != player.getId()) return;
         if (player.isCreative() || player.isSpectator() || !player.isAlive()) return;
+        if (!player.containerMenu.getCarried().isEmpty()) { inventorytweaks$cancelPickups(); return; }
         if (!(mc.level.getEntity(packet.getItemId()) instanceof ItemEntity entity)) return;
         if (inventorytweaks$menu != player.containerMenu) inventorytweaks$cancelPickups();
         inventorytweaks$menu = player.containerMenu;
@@ -70,12 +71,12 @@ abstract class PickupPacketsMixin implements PickupBatch.Session {
             return;
         }
         inventorytweaks$batch.tickReceipt();
-        if (inventorytweaks$batch.hasGains()) {
+        if (inventorytweaks$batch.ready()) {
             inventorytweaks$routing = true;
             try {
                 inventorytweaks$batch.route(player, player.containerMenu, ClientReservations.store(mc),
-                    (id, button) -> mc.gameMode.handleContainerInput(player.containerMenu.containerId,
-                        id, button, ContainerInput.PICKUP, player));
+                    (id, button, action) -> mc.gameMode.handleContainerInput(player.containerMenu.containerId,
+                        id, button, action, player));
             } finally {
                 inventorytweaks$routing = false;
             }

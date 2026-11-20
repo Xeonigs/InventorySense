@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.1.3 — Picking up several tools together
+
+- Fixed a case where picking up a pile of tools could leave the axe in an ordinary hotbar slot while its reserved slot was empty. The mod now tracks each pickup until its inventory update arrives and briefly keeps track of confirmed tools whose homes are blocked.
+- A whole tool moving to or from a hotbar slot uses a single vanilla number-key swap when its destination is empty. Two newly collected tools can also swap if one is in the other’s home. Items you had already placed keep their slots.
+- Manual inventory clicks cancel pending pickup moves. Partial-stack pickups still move only the newly collected quantity.
+
 ## 0.1.2 — Ground pickups
 
 - Picking up a dropped item in survival now fills its available reserved hotbar or main inventory slot. The same custom name and enchantment matching applies as for shift-click.

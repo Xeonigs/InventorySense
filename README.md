@@ -4,7 +4,7 @@ Client-side slot reservations for Minecraft Java **26.3**, Fabric Loader **0.19.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.1.2.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.1.3.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -20,6 +20,8 @@ Reserve a hotbar or main inventory slot with **R**, move the item out, then walk
 
 Pickup routing works while walking and while a storage screen is open. It only routes into your 36 player slots. For a pickup that arrives while you are holding items on the inventory cursor or actively moving them, vanilla placement takes precedence.
 
+When you collect several tools together, the mod tracks each pickup individually. If the shovel briefly lands in the axe’s slot, the mod can move the shovel home and then bring the axe back. An item you placed there yourself stays put. A whole tool moving into an empty hotbar slot uses one vanilla swap and leaves your inventory cursor empty.
+
 ## Ender chest reservations
 
 Open an ender chest, hover over an item in its top three rows, and press **R**. Take the item out and close the screen. Open a different ender chest on the same server and shift-click that item from your inventory. It returns to the same reserved ender chest slot. Press **R** over the empty slot to clear it.
@@ -32,7 +34,7 @@ See [the changelog](CHANGELOG.md) for version history.
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.1.2.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.1.3.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

@@ -143,7 +143,7 @@ class ReservationTest {
     }
 
     void route(PickupBatch batch, AbstractContainerMenu menu) {
-        batch.route(player, menu, homes, (id, button) -> menu.clicked(id, button, ContainerInput.PICKUP, player));
+        batch.route(player, menu, homes, (id, button, action) -> menu.clicked(id, button, action, player));
         assertTrue(menu.getCarried().isEmpty());
     }
 
@@ -243,7 +243,7 @@ class ReservationTest {
         var batch = new PickupBatch();
         collect(batch, 0, silk, 1);
         menu.setCarried(new ItemStack(Items.APPLE, 3));
-        batch.route(player, menu, homes, (id, button) -> fail("A busy cursor must not be clicked"));
+        batch.route(player, menu, homes, (id, button, action) -> fail("A busy cursor must not be clicked"));
         assertEquals(3, menu.getCarried().getCount());
         assertTrue(Reservations.matches(silk, inventory.getItem(0)));
         assertTrue(inventory.getItem(4).isEmpty());
@@ -266,6 +266,94 @@ class ReservationTest {
         batch.collected(silk, 1);
         batch.updated(2, ItemStack.EMPTY, fortune);
         assertFalse(batch.hasGains());
+    }
+
+    @Test void overlappingFourToolNotificationsSurviveEveryArrivalOrder() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var tools = new ItemStack[]{new ItemStack(Items.NETHERITE_SWORD), new ItemStack(Items.NETHERITE_PICKAXE),
+                new ItemStack(Items.NETHERITE_AXE), new ItemStack(Items.NETHERITE_SHOVEL)};
+        for (int i = 0; i < tools.length; i++) homes.toggle(i, tools[i]);
+        int[] landed = {0, 1, 2, 7};
+        for (int a = 0; a < 4; a++) for (int b = 0; b < 4; b++) for (int c = 0; c < 4; c++) {
+            if (a == b || a == c || b == c) continue;
+            int[] order = {a, b, c, 6-a-b-c};
+            inventory.clearContent();
+            var batch = new PickupBatch();
+            for (ItemStack item : tools) batch.collected(item, 1);
+            for (int i = 0; i < order.length; i++) {
+                ItemStack item = tools[order[i]];
+                batch.updated(landed[i], ItemStack.EMPTY, item);
+                inventory.setItem(landed[i], item.copy());
+            }
+            batch.tickReceipt();
+            assertFalse(batch.ready());
+            batch.tickReceipt();
+            assertTrue(batch.ready());
+            route(batch, menu);
+            for (int i = 0; i < 4; i++) assertTrue(ItemStack.matches(tools[i], inventory.getItem(i)));
+            assertTrue(inventory.getItem(7).isEmpty());
+        }
+    }
+
+    @Test void retriesBlockedFreshToolWhenHomeIsFreed() {
+        homes.toggle(2, fortune);
+        var menu = ChestMenu.threeRows(4, inventory);
+        inventory.setItem(2, silk.copy());
+        var batch = new PickupBatch();
+        collect(batch, 7, fortune, 1);
+        route(batch, menu);
+        assertTrue(ItemStack.matches(silk, inventory.getItem(2)));
+        batch.updated(2, silk, ItemStack.EMPTY);
+        inventory.setItem(2, ItemStack.EMPTY);
+        int[] actions = {0};
+        batch.route(player, menu, homes, (id, button, action) -> {
+            assertEquals(ContainerInput.SWAP, action);
+            assertEquals(2, button);
+            assertEquals(7, menu.getSlot(id).getContainerSlot());
+            menu.clicked(id, button, action, player);
+            actions[0]++;
+        });
+        assertEquals(1, actions[0]);
+        assertTrue(menu.getCarried().isEmpty());
+        assertTrue(ItemStack.matches(fortune, inventory.getItem(2)));
+        assertTrue(inventory.getItem(7).isEmpty());
+    }
+
+    @Test void identicalReceiptsCombineAcrossSlotsAndExpireIndependently() {
+        var batch = new PickupBatch();
+        var menu = new InventoryMenu(inventory, false, player);
+        var stone = new ItemStack(Items.COBBLESTONE);
+        homes.toggle(20, stone);
+        batch.collected(stone, 9);
+        for (int i = 0; i < 19; i++) batch.tickReceipt();
+        batch.collected(stone, 3);
+        batch.collected(stone, 4);
+        batch.tickReceipt();
+        for (int i = 0; i < 2; i++) {
+            ItemStack after = stone.copyWithCount(5);
+            batch.updated(i, ItemStack.EMPTY, after);
+            inventory.setItem(i, after);
+        }
+        route(batch, menu);
+        assertEquals(7, inventory.getItem(20).getCount());
+        assertEquals(3, inventory.getItem(1).getCount());
+    }
+
+    @Test void manualInteractionCancelsBothBlockedToolsAndOutstandingReceipts() {
+        var batch = new PickupBatch();
+        var menu = new InventoryMenu(inventory, false, player);
+        homes.toggle(2, fortune);
+        inventory.setItem(2, silk.copy());
+        collect(batch, 7, fortune, 1);
+        batch.collected(silk, 1);
+        route(batch, menu);
+        batch.clear();
+        inventory.setItem(2, ItemStack.EMPTY);
+        batch.updated(2, silk, ItemStack.EMPTY);
+        batch.updated(8, ItemStack.EMPTY, silk);
+        assertTrue(batch.finished());
+        route(batch, menu);
+        assertTrue(ItemStack.matches(fortune, inventory.getItem(7)));
     }
 
     @Test void signatureAndPersistence() {
