@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "firstmod",
+  "version": "${version}",
+  "name": "First Fabric Mod",
+  "description": "Adds the /firstmod greeting command.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.starter.firstmod.FirstMod"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=25",
+    "fabric-api": ">=${api}"
+  }
+}
