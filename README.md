@@ -30,7 +30,7 @@ Open an ender chest, hover over an item in its top three rows, and press **R**. 
 
 Every ender chest on the same server, including those in other dimensions, uses your personal layout. Ender chest layouts are saved under `config/inventory-tweaks/` by server address (or singleplayer world folder) and player UUID. Joining through a different server address can select a separate layout. Your original player slot reservations continue to use their 0.1.0 file.
 
-See [the changelog](CHANGELOG.md) for version history.
+See [features and acceptance criteria](FEATURES.md) for scope and verification status, and [the changelog](CHANGELOG.md) for version history.
 
 ## Build in IntelliJ
 

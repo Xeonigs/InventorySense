@@ -1,0 +1,100 @@
+# Inventory Tweaks features and acceptance criteria
+
+Updated 20 November 2026. Covers version 0.1.3, including pickup display prediction.
+
+This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
+
+## Verification status
+
+- **Automated passed** means a checked-in test exercises the behavior.
+- **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
+- **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
+- Remote vanilla multiplayer verification remains pending for all applicable criteria.
+- The current automated suite passed 29 test cases. Its coverage includes multiple scenarios within individual tests.
+
+## Platform and delivery
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| D1 | Run on Minecraft Java 26.3 with Fabric Loader 0.19.5 and Java 25. | In-game passed with the release JAR. |
+| D2 | Install on the client and play survival on a vanilla multiplayer server with reservations and routing working. | Client environment declared in metadata. Local survival passed. Remote vanilla server pending. |
+| D3 | Supply an installable JAR, matching editable Java source and short IntelliJ/Gradle build instructions suitable for a CurseForge Fabric profile. | Delivered. Exported source rebuilt a byte-identical JAR. |
+| D4 | Maintain the editable project in Git. | Local Git history exists. |
+| D5 | Report automated checks, in-game checks and remaining verification separately for releases. | Recorded here and in release delivery messages. |
+
+## 0.1.0 player reservations
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| P1 | Hover over an occupied slot among the nine hotbar or 27 main inventory slots and press R to reserve it, both in survival inventory and the player section of storage screens. | In-game reservation setup exercised. Exhaustive slot and screen coverage pending. |
+| P2 | Match item type, custom name and enchantments with their levels. Fortune and Silk Touch pickaxes have distinct homes. Tool wear and repair preserve matching. | Automated passed for signatures, changed damage and enchantment levels. Distinct enchanted tool pickups passed in-game. Actual anvil repair workflow pending. |
+| P3 | Moving an item away leaves its reservation. The reservation key clears an occupied or empty reserved slot. | Automated passed for persistence and empty clearing. Complete UI toggle matrix pending. |
+| P4 | Reservations survive closing inventory, reconnecting and restarting Minecraft. | Automated save/reload passed. Complete player reconnect/restart workflow pending. |
+| P5 | Shift-click Fortune and Silk Touch picks from storage into reserved hotbar slots 2 and 5 in either order. Cover chests, double chests, barrels, ender chests, shulkers, hoppers, droppers and dispensers. | Automated passed using each applicable menu type. Complete in-game block matrix pending. |
+| P6 | In survival inventory, shift-click a tool from main inventory into its available matching hotbar home even when an earlier ordinary slot is empty. | Automated passed. |
+| P7 | In survival inventory, shift-click a tool from hotbar into its exact reserved main inventory slot. | Automated passed. |
+| P8 | A tool already in its home can leave by shift-click. With a chest open, it can leave for the chest and return to its player home. Its reservation persists. | Automated passed. |
+| P9 | Unrelated items prefer ordinary slots and use empty reserved slots as overflow. An unrelated occupant stays in place and an incoming matching tool uses another available slot. | Automated passed. Occupied-home ground pickup also passed in-game. |
+| P10 | Compatible stacks merge up to normal limits and untransferred quantities stay available. | Automated passed. |
+| P11 | Controls shows category Inventory Tweaks and action Toggle slot reservation, default R. Rebinding takes effect immediately and persists after restart. | Implemented. Complete rebind and restart acceptance run pending. |
+| P12 | Reserved slots have a persistent small marker and show a faded item icon when empty. | Implemented. Prediction rendering tests confirmed absence of an overlapping ghost on a displayed pickup. Complete visual acceptance run pending. |
+| P13 | Reserving or clearing plays one quiet sound and highlights the hovered slot for about 0.2 seconds. Highlight alignment survives resizing and GUI scale changes. | Implemented. Sound count, duration and resize/scale matrix pending. |
+
+Player reservations currently use one layout shared across worlds and servers within the same Minecraft instance. This is an implementation choice documented in the README.
+
+## 0.1.1 personal ender chest reservations
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| E1 | Reserve and clear any of the 27 ender chest slots with the reservation key, including clearing an empty slot. | Automated persistence coverage for all slots. Full UI matrix pending. |
+| E2 | All ender chest blocks for the same player and server use the same layout, including across dimensions. Layout persists after closing and restarting. | Automated scope and persistence passed. Earlier local ender chest test runs recorded passes. Complete dimension and remote-server matrix pending. |
+| E3 | Different players and different servers/worlds have separate ender chest layouts. | Automated passed. |
+| E4 | Shift-click deposits prefer the matching ender chest home. Withdrawals prefer the matching player home. Occupied slots, overflow and stack limits follow reservation rules. | Automated passed. |
+| E5 | Ender chest slots use the same marker, faded icon and toggle feedback as player slots. | Implemented. Full visual and sound acceptance run pending. |
+
+Ender chest identity uses player UUID and server address, or singleplayer world folder. Connecting through another server address can select another layout.
+
+## 0.1.2 ground pickups
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| G1 | Picking up a matching item fills its available player inventory reservation using the same item signature as shift-click. | Automated and in-game passed, including distinct enchanted picks. |
+| G2 | If vanilla merges a pickup into an existing stack, move only the new quantity. For 12 existing cobblestone and five collected, the old slot keeps 12 and the reserved slot receives five. | Automated and in-game passed. |
+| G3 | Respect stack limits, prefer ordinary slots for unrelated pickups, allow reserved overflow when necessary, and preserve manually parked occupants. | Automated passed. Occupied-home and partial-stack cases passed in-game. |
+| G4 | Pickup routing works while walking and with storage open, targeting the player's 36 inventory slots. | Automated and in-game passed with a chest open. |
+| G5 | Preserve items held on the inventory cursor and respect manual inventory actions. | Automated busy-cursor checks passed. Manual number-key swap passed in-game. |
+
+## 0.1.3 overlapping pickups and display prediction
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| B1 | Collect a sword, pickaxe, axe and shovel together. Each reaches its reserved hotbar home regardless of arrival order, including when shovel temporarily occupies the axe's home. | Automated overlapping-notification test passed for all 24 arrival orders. In-game passed for all 24 spawn orders. |
+| B2 | Track independent pickup notifications until their matching updates arrive. Same-item receipts account for each collected unit once and expire independently. | Automated passed. |
+| B3 | Briefly retain a confirmed blocked pickup so it can reach home when another inventory update frees that slot. | Automated passed. |
+| B4 | Moving a whole pickup into an empty hotbar home can use one vanilla number-key swap. Exchanges between newly collected tools preserve manually parked items. | Automated passed. In-game pile and occupied-home checks passed. |
+| B5 | Manual clicks and hover-and-number-key swaps cancel pending pickup moves. | Automated and in-game passed. |
+| V1 | Show a confirmed pickup at its expected destination immediately while its inventory move is pending, hiding the temporary vanilla placement in the hotbar, survival inventory and player section of storage screens. | In-game passed for an axe routed from slot 1 to slot 3 across 69 measured intermediate frames, with zero wrong icons. |
+| V2 | Prediction uses the same placement rules as routing, including overlapping tools, partial stacks, occupied homes and fallback slots. Display calculation leaves actual inventory contents intact. | Automated passed. |
+| V3 | A predicted occupied reserved slot shows its item without an overlapping faded reservation icon. Stack counts reflect the predicted quantities. | In-game ghost check and automated quantity checks passed. |
+| V4 | Tooltips, selected item name and first-person held-item display follow the predicted contents. | Implemented and loaded in-game. Dedicated assertions for these displays remain pending. |
+| V5 | Manual interaction cancels prediction. Server corrections and session/menu changes restore the applicable actual layout. | Automated cancellation passed. Manual swap passed in-game. Dedicated correction, reconnect and menu-change display tests pending. |
+
+Prediction begins after a matching inventory increase confirms a pickup. It uses the current available destination. A full server inventory correction clears pending pickup tracking. Receipt and blocked-pickup tracking have a bounded lifetime.
+
+## Deferred features
+
+- Hotbar refill.
+- Inventory sorting.
+- Reservations inside ordinary chests, barrels, hoppers, droppers and dispensers. The requested future behavior is a separate layout for each container, erased when that container is destroyed.
+- Reservations inside shulker boxes. The requested future behavior follows each individual shulker through breaking, carrying and replacing it. Reliable identity on a vanilla server remains unresolved.
+
+Withdrawing items from every supported storage type into player reservations remains part of the current scope.
+
+## Evidence and next verification
+
+The checked-in tests are in `src/test/java/dev/inventorytweaks/ReservationTest.java`. The latest local test report is `build/test-results/test/TEST-dev.inventorytweaks.ReservationTest.xml`.
+
+Development evidence retained beside the project includes `../../work/display-check/run/first-pass.ok` for the 69 measured display frames and `../../work/display-pile-check/run-hover/first-pass.ok` for the 24 tool piles, enchanted picks, merged quantities, open chest, occupied home and manual swap. These development fixtures are outside the source ZIP.
+
+Next verification should cover a remote vanilla server, the remaining control/persistence workflows, visual feedback across GUI scales, and the display cases marked pending above. No new game tests were run while compiling this document.
+
