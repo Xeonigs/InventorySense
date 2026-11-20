@@ -16,6 +16,8 @@ Player inventory reservations are shared across worlds and servers within one Mi
 
 ## Ground pickups
 
+The hotbar and inventory show a confirmed pickup at its expected destination while the move completes. This also applies to the player slots in a storage screen. An occupied home keeps showing its occupant. Manual inventory clicks cancel the preview, and a server correction restores the actual layout.
+
 Reserve a hotbar or main inventory slot with **R**, move the item out, then walk over a matching dropped item. It goes to an available matching player slot automatically. For example, if you already have 12 cobblestone elsewhere and pick up 5 more, the reserved slot receives 5 and the original stack keeps 12. A full or occupied home falls back to ordinary inventory space.
 
 Pickup routing works while walking and while a storage screen is open. It only routes into your 36 player slots. For a pickup that arrives while you are holding items on the inventory cursor or actively moving them, vanilla placement takes precedence.

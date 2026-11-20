@@ -287,6 +287,12 @@ class ReservationTest {
             }
             batch.tickReceipt();
             assertFalse(batch.ready());
+            ItemStack[] view = batch.preview(player, menu, homes);
+            for (int i = 0; i < 4; i++) {
+                ItemStack shown = view == null || view[i] == null ? inventory.getItem(i) : view[i];
+                assertTrue(ItemStack.matches(tools[i], shown));
+                assertTrue(ItemStack.matches(tools[order[i]], inventory.getItem(landed[i])));
+            }
             batch.tickReceipt();
             assertTrue(batch.ready());
             route(batch, menu);
@@ -354,6 +360,51 @@ class ReservationTest {
         assertTrue(batch.finished());
         route(batch, menu);
         assertTrue(ItemStack.matches(fortune, inventory.getItem(7)));
+    }
+
+    @Test void pickupPreviewShowsOnlyNewUnitsAndClearsOnInteraction() {
+        var menu = ChestMenu.threeRows(4, inventory);
+        var stone = new ItemStack(Items.COBBLESTONE);
+        homes.toggle(20, stone);
+        inventory.setItem(0, stone.copyWithCount(12));
+        inventory.setItem(20, stone.copyWithCount(61));
+        var batch = new PickupBatch();
+        batch.collected(stone, 5);
+        assertNull(batch.preview(player, menu, homes));
+        ItemStack after = stone.copyWithCount(17);
+        batch.updated(0, inventory.getItem(0), after);
+        inventory.setItem(0, after);
+        ItemStack[] view = batch.preview(player, menu, homes);
+        assertEquals(14, view[0].getCount());
+        assertEquals(64, view[20].getCount());
+        assertEquals(17, inventory.getItem(0).getCount());
+        assertEquals(61, inventory.getItem(20).getCount());
+        menu.setCarried(silk);
+        assertNull(batch.preview(player, menu, homes));
+        menu.setCarried(ItemStack.EMPTY);
+        batch.clear();
+        assertNull(batch.preview(player, menu, homes));
+    }
+
+    @Test void pickupPreviewUsesActualOccupantsAndFollowsLaterUpdates() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        homes.toggle(0, silk);
+        homes.toggle(4, fortune);
+        inventory.setItem(4, new ItemStack(Items.APPLE));
+        collect(batch, 0, fortune, 1);
+        var view = batch.preview(player, menu, homes);
+        assertNull(view[4]);
+        assertTrue(view[0].isEmpty());
+        assertTrue(ItemStack.matches(fortune, view[1]));
+        batch.updated(4, inventory.getItem(4), ItemStack.EMPTY);
+        inventory.setItem(4, ItemStack.EMPTY);
+        view = batch.preview(player, menu, homes);
+        assertNull(view[1]);
+        assertTrue(ItemStack.matches(fortune, view[4]));
+        route(batch, menu);
+        assertTrue(ItemStack.matches(view[4], inventory.getItem(4)));
+        assertNull(batch.preview(player, menu, homes));
     }
 
     @Test void signatureAndPersistence() {

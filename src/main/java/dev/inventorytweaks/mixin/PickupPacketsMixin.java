@@ -9,6 +9,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
@@ -19,6 +20,14 @@ abstract class PickupPacketsMixin implements PickupBatch.Session {
     @Unique private final PickupBatch inventorytweaks$batch = new PickupBatch();
     @Unique private AbstractContainerMenu inventorytweaks$menu;
     @Unique private boolean inventorytweaks$routing;
+
+    @Override public ItemStack[] inventorytweaks$preview() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (inventorytweaks$menu == null || player == null || player.containerMenu != inventorytweaks$menu
+                || !player.isAlive() || player.isCreative() || player.isSpectator()) return null;
+        return inventorytweaks$batch.preview(player, inventorytweaks$menu, ClientReservations.store(mc));
+    }
 
     @Override public void inventorytweaks$cancelPickups() {
         if (inventorytweaks$routing) return;

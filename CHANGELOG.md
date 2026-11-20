@@ -2,6 +2,8 @@
 
 ## 0.1.3 — Picking up several tools together
 
+- The hotbar and inventory now draw confirmed ground pickups in their expected slots while the move is pending. Stack counts, faded reservation icons, tooltips and the selected item display follow the same placement.
+
 - Fixed a case where picking up a pile of tools could leave the axe in an ordinary hotbar slot while its reserved slot was empty. The mod now tracks each pickup until its inventory update arrives and briefly keeps track of confirmed tools whose homes are blocked.
 - A whole tool moving to or from a hotbar slot uses a single vanilla number-key swap when its destination is empty. Two newly collected tools can also swap if one is in the other’s home. Items you had already placed keep their slots.
 - Manual inventory clicks cancel pending pickup moves. Partial-stack pickups still move only the newly collected quantity.

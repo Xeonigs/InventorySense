@@ -1,5 +1,7 @@
 package dev.inventorytweaks.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.inventorytweaks.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,6 +24,27 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     @Unique private int inventorytweaks$flashSlot = -1;
     @Unique private long inventorytweaks$flashUntil;
     @Unique private int inventorytweaks$consumedButton = -1;
+    @Unique private ItemStack[] inventorytweaks$view;
+
+    @Inject(method = {"extractSlots", "extractTooltip"}, at = @At("HEAD"))
+    private void inventorytweaks$beginDisplay(CallbackInfo ci) { inventorytweaks$view = PickupDisplay.current(); }
+
+    @Inject(method = {"extractSlots", "extractTooltip"}, at = @At("RETURN"))
+    private void inventorytweaks$endDisplay(CallbackInfo ci) { inventorytweaks$view = null; }
+
+    @WrapOperation(method = {"extractSlot", "extractTooltip"}, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/inventory/Slot;getItem()Lnet/minecraft/world/item/ItemStack;"))
+    private ItemStack inventorytweaks$displayedStack(Slot slot, Operation<ItemStack> original) {
+        ItemStack shown = PickupDisplay.forSlot(inventorytweaks$view, slot);
+        return shown == null ? original.call(slot) : shown;
+    }
+
+    @WrapOperation(method = "extractTooltip", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/inventory/Slot;hasItem()Z"))
+    private boolean inventorytweaks$hasTooltip(Slot slot, Operation<Boolean> original) {
+        ItemStack shown = PickupDisplay.forSlot(inventorytweaks$view, slot);
+        return shown == null ? original.call(slot) : !shown.isEmpty();
+    }
 
     @Unique private boolean inventorytweaks$active(Minecraft mc) {
         return mc.player != null && mc.player.containerMenu == menu && mc.gui.screen() == (Object)this
@@ -83,7 +106,8 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         ItemStack icon = playerSlot ? ClientReservations.store(mc).icon(index) : ender.icon(index);
         int x = slot.x, y = slot.y;
         if (!icon.isEmpty()) {
-            if (!slot.hasItem()) {
+            ItemStack shown = PickupDisplay.forSlot(inventorytweaks$view, slot);
+            if (shown == null ? !slot.hasItem() : shown.isEmpty()) {
                 graphics.fakeItem(icon, x, y);
                 graphics.fill(x, y, x + 16, y + 16, 0x998B8B8B);
             }
