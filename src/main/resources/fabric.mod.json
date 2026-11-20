@@ -1,17 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "firstmod",
+  "id": "inventorytweaks",
   "version": "${version}",
-  "name": "First Fabric Mod",
-  "description": "Adds the /firstmod greeting command.",
-  "environment": "*",
-  "entrypoints": {
-    "main": ["dev.starter.firstmod.FirstMod"]
-  },
-  "depends": {
-    "fabricloader": ">=${loader}",
-    "minecraft": "${minecraft}",
-    "java": ">=25",
-    "fabric-api": ">=${api}"
-  }
+  "name": "Inventory Tweaks",
+  "description": "Reserve player inventory slots and guide shift-click transfers on vanilla servers.",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.inventorytweaks.ClientReservations"] },
+  "mixins": ["inventorytweaks.client.mixins.json"],
+  "depends": { "minecraft": "${minecraft}", "fabricloader": ">=${loader}", "java": ">=25" }
 }

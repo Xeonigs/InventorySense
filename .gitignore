@@ -5,6 +5,7 @@ run/
 runs/
 .idea/
 *.iml
+logs/
 *.log
 hs_err_pid*.log
 .DS_Store

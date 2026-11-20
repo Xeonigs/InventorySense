@@ -5,5 +5,4 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-
-rootProject.name = 'first-fabric-mod'
+rootProject.name = 'inventory-tweaks'
