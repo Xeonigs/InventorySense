@@ -32,10 +32,15 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         Minecraft mc = Minecraft.getInstance();
         if (!inventorytweaks$active(mc)) return false;
         Slot slot = inventorytweaks$hover(x, y);
-        if (!Routing.playerSlot(slot, mc.player.getInventory())) return false;
+        if (slot == null) return false;
+        boolean playerSlot = Routing.playerSlot(slot, mc.player.getInventory());
+        Reservations ender = EnderChestReservations.forMenu(menu);
+        if (!playerSlot && ender == null) return false;
         if (repeat) return true;
-        if (!ClientReservations.store(mc).toggle(slot.getContainerSlot(), slot.getItem())) return false;
-        inventorytweaks$flashSlot = slot.getContainerSlot();
+        boolean changed = playerSlot ? ClientReservations.store(mc).toggle(slot.getContainerSlot(), slot.getItem())
+            : ender.toggle(slot.getContainerSlot(), slot.getItem());
+        if (!changed) return false;
+        inventorytweaks$flashSlot = slot.index;
         inventorytweaks$flashUntil = System.nanoTime() + 200_000_000L;
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.15F, 0.22F));
         return true;
@@ -62,16 +67,20 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     private void inventorytweaks$quickMove(Slot slot, int id, int button, ContainerInput action, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         if (action != ContainerInput.QUICK_MOVE || !inventorytweaks$active(mc) || mc.gameMode == null) return;
-        if (Routing.transfer(menu, slot, mc.player, ClientReservations.store(mc),
+        Reservations ender = EnderChestReservations.forMenu(menu);
+        if (Routing.transfer(menu, slot, mc.player, ClientReservations.store(mc), ender,
             index -> mc.gameMode.handleContainerInput(menu.containerId, index, 0, ContainerInput.PICKUP, mc.player))) ci.cancel();
     }
 
     @Inject(method = "extractSlot", at = @At("TAIL"))
     private void inventorytweaks$decorate(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (!inventorytweaks$active(mc) || !Routing.playerSlot(slot, mc.player.getInventory())) return;
+        if (!inventorytweaks$active(mc)) return;
+        boolean playerSlot = Routing.playerSlot(slot, mc.player.getInventory());
+        Reservations ender = EnderChestReservations.forMenu(menu);
+        if (!playerSlot && ender == null) return;
         int index = slot.getContainerSlot();
-        ItemStack icon = ClientReservations.store(mc).icon(index);
+        ItemStack icon = playerSlot ? ClientReservations.store(mc).icon(index) : ender.icon(index);
         int x = slot.x, y = slot.y;
         if (!icon.isEmpty()) {
             if (!slot.hasItem()) {
@@ -81,7 +90,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
             graphics.fill(x + 12, y, x + 16, y + 4, 0xFF33413C);
             graphics.fill(x + 13, y + 1, x + 15, y + 3, 0xFFFFD374);
         }
-        if (index == inventorytweaks$flashSlot && System.nanoTime() < inventorytweaks$flashUntil) {
+        if (slot.index == inventorytweaks$flashSlot && System.nanoTime() < inventorytweaks$flashUntil) {
             graphics.fill(x, y, x + 16, y + 16, 0x80FFE593);
         }
     }

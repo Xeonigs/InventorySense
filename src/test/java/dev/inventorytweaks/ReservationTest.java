@@ -65,9 +65,81 @@ class ReservationTest {
     }
 
     void shift(AbstractContainerMenu menu, Slot source) {
-        boolean handled = Routing.transfer(menu, source, player, homes, id -> menu.clicked(id, 0, ContainerInput.PICKUP, player));
+        shift(menu, source, null);
+    }
+
+    void shift(AbstractContainerMenu menu, Slot source, Reservations ender) {
+        boolean handled = Routing.transfer(menu, source, player, homes, ender, id -> menu.clicked(id, 0, ContainerInput.PICKUP, player));
         if (!handled) menu.clicked(source.index, 0, ContainerInput.QUICK_MOVE, player);
         assertTrue(menu.getCarried().isEmpty(), "Cursor after shift-click");
+    }
+
+    @Test void enderDepositsAndPlayerWithdrawals() {
+        var menu = ChestMenu.threeRows(1, inventory);
+        int home = 26;
+        var storage = new Reservations(directory.resolve("ender.json"));
+        storage.load(registries);
+        assertTrue(storage.toggle(home, silk));
+
+        assertTrue(homes.toggle(4, silk));
+        at(menu, 4).set(silk.copy());
+        shift(menu, at(menu, 4), storage);
+        assertTrue(Reservations.matches(silk, menu.getSlot(home).getItem()));
+        shift(menu, menu.getSlot(home), storage);
+        assertTrue(Reservations.matches(silk, at(menu, 4).getItem()));
+        menu.getSlot(home).set(new ItemStack(Items.DIRT));
+        shift(menu, at(menu, 4), storage);
+        assertTrue(menu.getSlot(home).getItem().is(Items.DIRT));
+        assertTrue(Reservations.matches(silk, menu.getSlot(0).getItem()));
+    }
+
+    @Test void enderDepositsPreferOrdinarySpaceAndMergeWithinStackLimits() {
+        var menu = ChestMenu.threeRows(1, inventory);
+        var ender = new Reservations(directory.resolve("ender.json"));
+        ender.load(registries);
+        assertTrue(ender.toggle(0, silk));
+        at(menu, 1).set(new ItemStack(Items.COBBLESTONE, 10));
+        shift(menu, at(menu, 1), ender);
+        assertFalse(menu.getSlot(0).hasItem());
+        assertEquals(10, menu.getSlot(1).getItem().getCount());
+
+        menu.getSlot(1).set(new ItemStack(Items.COBBLESTONE, 62));
+        for (int i = 2; i < 27; i++) menu.getSlot(i).set(new ItemStack(Items.DIRT, 64));
+        at(menu, 1).set(new ItemStack(Items.COBBLESTONE, 7));
+        shift(menu, at(menu, 1), ender);
+        assertEquals(64, menu.getSlot(1).getItem().getCount());
+        assertEquals(5, menu.getSlot(0).getItem().getCount());
+        assertTrue(at(menu, 1).getItem().isEmpty());
+    }
+
+    @Test void enderMenuRequiresTheRealBlockAndVanillaTitle() {
+        var title = Component.translatable("container.enderchest");
+        assertTrue(EnderChestReservations.isEnderMenu(true, MenuType.GENERIC_9x3, title));
+        assertFalse(EnderChestReservations.isEnderMenu(false, MenuType.GENERIC_9x3, title));
+        assertFalse(EnderChestReservations.isEnderMenu(true, MenuType.GENERIC_9x3, Component.literal("Ender Chest")));
+        assertFalse(EnderChestReservations.isEnderMenu(true, MenuType.GENERIC_9x6, title));
+        assertFalse(EnderChestReservations.isEnderMenu(true, MenuType.SHULKER_BOX, title));
+    }
+
+    @Test void allEnderSlotsSurviveReopenAndArePrivateToPlayerAndWorld() {
+        var playerId = java.util.UUID.randomUUID();
+        var file = EnderChestReservations.file(directory, "server/one/25565", playerId);
+        var original = new Reservations(file);
+        original.load(registries);
+        for (int slot = 0; slot < 27; slot++) assertTrue(original.toggle(slot, silk));
+        var reopened = new Reservations(EnderChestReservations.file(directory, "server/one/25565", playerId));
+        reopened.load(registries);
+        for (int slot = 0; slot < 27; slot++) assertTrue(Reservations.matches(silk, reopened.icon(slot)));
+        assertTrue(reopened.toggle(26, ItemStack.EMPTY));
+        assertTrue(reopened.icon(26).isEmpty());
+        for (var other : java.util.List.of(
+                EnderChestReservations.file(directory, "server/two/25565", playerId),
+                EnderChestReservations.file(directory, "server/one/25565", java.util.UUID.randomUUID()))) {
+            var isolated = new Reservations(other);
+            isolated.load(registries);
+            assertTrue(isolated.icon(0).isEmpty());
+        }
+        assertTrue(homes.icon(0).isEmpty());
     }
 
     @Test void signatureAndPersistence() {

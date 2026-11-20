@@ -26,26 +26,28 @@ public final class Routing {
     private record Target(Slot slot, int priority) {}
 
     public static boolean transfer(AbstractContainerMenu menu, Slot source, Player player,
-                                   Reservations reservations, IntConsumer pickup) {
+                                   Reservations reservations, Reservations ender,
+                                   IntConsumer pickup) {
         if (!supported(menu) || source == null || !source.hasItem() || !menu.getCarried().isEmpty()
                 || !source.mayPickup(player)) return false;
         Inventory inventory = player.getInventory();
         boolean betweenRows = menu instanceof InventoryMenu;
-        if (betweenRows != playerSlot(source, inventory)) return false;
-        // In storage screens, deposits use the container's own vanilla quick-move rules.
-        if (!betweenRows && source.container == inventory) return false;
+        boolean fromPlayer = playerSlot(source, inventory);
+        if (betweenRows && !fromPlayer) return false;
+        boolean deposit = !betweenRows && fromPlayer;
+        if (deposit && ender == null) return false;
 
         ItemStack incoming = source.getItem();
         boolean fromHotbar = betweenRows && Inventory.isHotbarSlot(source.getContainerSlot());
         var targets = new ArrayList<Target>();
         boolean hasReservation = false;
         boolean hasMatchingSpace = false;
-        var ordered = betweenRows ? menu.slots : menu.slots.reversed();
+        var ordered = betweenRows || deposit ? menu.slots : menu.slots.reversed();
         for (Slot slot : ordered) {
-            if (!playerSlot(slot, inventory) || !slot.isActive()) continue;
+            if (!slot.isActive() || (deposit ? slot.container == inventory : !playerSlot(slot, inventory))) continue;
             int index = slot.getContainerSlot();
             if (betweenRows && Inventory.isHotbarSlot(index) == fromHotbar) continue;
-            ItemStack pattern = reservations.icon(index);
+            ItemStack pattern = deposit ? ender.icon(index) : reservations.icon(index);
             hasReservation |= !pattern.isEmpty();
             if (!accepts(slot, incoming)) continue;
             boolean home = Reservations.matches(pattern, incoming);
