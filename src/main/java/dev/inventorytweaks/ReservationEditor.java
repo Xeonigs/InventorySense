@@ -10,7 +10,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.inventory.ArmorSlot;
 import net.minecraft.world.item.*;
 import java.util.*;
 
@@ -26,10 +25,17 @@ public final class ReservationEditor extends Screen {
     private final ItemStack exact;
     private final List<Entry> selected = new ArrayList<>();
     private final List<Button> cells = new ArrayList<>();
-    private List<Entry> choices = List.of();
+    private record Choice(Entry entry, ItemFamily family) {
+        Component label() { return family == null ? entry.sample().getHoverName() : Component.literal(family.label()); }
+    }
+    private final List<Item> catalog;
+    private final Map<ItemFamily, List<Item>> families = new LinkedHashMap<>();
+    private List<Choice> choices = List.of();
     private Mode mode;
     private Source source = Source.SAMPLES;
-    private Item material = Items.NETHERITE_SWORD;
+    private Item itemType;
+    private ItemFamily family;
+    private boolean familyOnly;
     private boolean openingBindDown;
     private int left, top, page, pages;
     private String query = "", error = "";
@@ -45,10 +51,28 @@ public final class ReservationEditor extends Screen {
         this.openingBindDown = openingBindDown;
         ReservationRule old = store.rule(slot.getContainerSlot());
         exact = old != null && old.mode() == Mode.EXACT ? old.icon().copy() : slot.getItem().copy();
-        mode = old != null ? old.mode() : !exact.isEmpty() ? Mode.EXACT : slot instanceof ArmorSlot ? Mode.LIST : Mode.SWORDS;
+        var flags = net.minecraft.client.Minecraft.getInstance().level.enabledFeatures();
+        var stacks = BuiltInRegistries.ITEM.stream().filter(i -> i != Items.AIR && i.isEnabled(flags))
+                .map(Item::getDefaultInstance).filter(slot::mayPlace).toList();
+        catalog = stacks.stream().map(ItemStack::getItem).toList();
+        for (var group : ItemFamily.ALL) {
+            var variants = stacks.stream().filter(group.accepts()).map(ItemStack::getItem).toList();
+            if (!variants.isEmpty()) families.put(group, variants);
+        }
+        ItemStack seed = old == null ? exact : old.icon();
+        family = old != null && old.mode() == Mode.FAMILY ? old.family() : families.keySet().stream()
+                .filter(f -> f.accepts().test(seed)).findFirst().orElse(null);
+        familyOnly = family != null || seed.isEmpty();
+        if (family == null) family = families.keySet().stream().findFirst().orElse(null);
+        itemType = !seed.isEmpty() && catalog.contains(seed.getItem()) ? seed.getItem() : firstVariant();
+        mode = old != null ? old.mode() : !exact.isEmpty() ? Mode.EXACT : family != null ? Mode.FAMILY : Mode.LIST;
         if (old != null && old.mode() == Mode.LIST) selected.addAll(old.entries());
-        if (old != null && old.mode() == Mode.MATERIAL) material = old.icon().getItem();
-        else if (MATERIALS.contains(exact.getItem())) material = exact.getItem();
+    }
+
+    private Item firstVariant() {
+        var variants = families.getOrDefault(family, List.of());
+        if (variants.isEmpty()) return catalog.isEmpty() ? Items.AIR : catalog.getFirst();
+        return variants.contains(family.icon()) ? family.icon() : variants.getFirst();
     }
 
     private static String slotName(Slot slot, boolean own) {
@@ -71,12 +95,12 @@ public final class ReservationEditor extends Screen {
         int x = 0;
         for (Mode option : Mode.values()) {
             String label = switch (option) {
-                case EXACT -> "Exact item"; case SWORDS -> "Any sword";
-                case MATERIAL -> "Material"; case LIST -> "Custom list";
+                case EXACT -> "Exact item"; case FAMILY -> "Family";
+                case TYPE -> "Item type"; case LIST -> "Custom list";
             };
-            Button tab = button(x, 24, 72, label, () -> { mode = option; page = 0; error = ""; rebuildWidgets(); });
+            Button tab = button(x, 24, 72, label, () -> { mode = option; query = ""; page = 0; error = ""; rebuildWidgets(); });
             tab.active = option != mode && (option != Mode.EXACT || !exact.isEmpty());
-            if (slot instanceof ArmorSlot && (option == Mode.SWORDS || option == Mode.MATERIAL)) tab.active = false;
+            if (option == Mode.FAMILY && families.isEmpty() || option == Mode.TYPE && catalog.isEmpty()) tab.active = false;
             x += 73;
         }
         if (mode == Mode.LIST) {
@@ -92,38 +116,50 @@ public final class ReservationEditor extends Screen {
                 })));
                 x += 98;
             }
-            var search = addRenderableWidget(new EditBox(font, left + 1, top + 74, 290, 18, Component.literal("Search items")));
-            search.setHint(Component.literal("Search items"));
+        } else if (mode == Mode.TYPE) {
+            button(0, 49, 144, "Family variants", () -> changeFilter(true)).active = !familyOnly && families.containsKey(family);
+            button(148, 49, 144, "All items", () -> changeFilter(false)).active = familyOnly;
+        }
+        if (mode != Mode.EXACT) {
+            String hint = mode == Mode.FAMILY ? "Search families" : "Search items";
+            var search = addRenderableWidget(new EditBox(font, left + 1, top + 74, 290, 18, Component.literal(hint)));
+            search.setHint(Component.literal(hint));
             search.setValue(query);
             search.setResponder(value -> { query = value; page = 0; refreshGrid(); });
         }
         previous = button(0, 161, 30, "<", () -> { page--; refreshGrid(); });
         next = button(262, 161, 30, ">", () -> { page++; refreshGrid(); });
-        previous.visible = next.visible = mode == Mode.LIST;
+        previous.visible = next.visible = mode != Mode.EXACT;
         button(0, 194, 140, "Cancel", this::onClose);
         save = button(152, 194, 140, "Save", this::save);
         choices = options();
         refreshGrid();
     }
 
-    private List<Entry> options() {
-        if (mode == Mode.EXACT) return List.of(new Entry(exact, false));
-        if (mode == Mode.SWORDS) return swords().entries();
-        if (mode == Mode.MATERIAL) return MATERIALS.stream().map(i -> new Entry(new ItemStack(i), true)).toList();
-        if (source == Source.SELECTED) return List.copyOf(selected);
-        var options = new ArrayList<Entry>();
-        if (source == Source.TYPES) {
-            for (Item item : BuiltInRegistries.ITEM) {
-                if (item == Items.AIR || !item.isEnabled(minecraft.level.enabledFeatures())) continue;
-                var stack = new ItemStack(item);
-                if (slot.mayPlace(stack)) options.add(new Entry(stack, true));
-            }
-        } else {
-            for (Slot visible : parent.getMenu().slots) {
-                if (!visible.hasItem() || !slot.mayPlace(visible.getItem())) continue;
-                Entry entry = new Entry(visible.getItem(), false);
-                if (options.stream().noneMatch(entry::same)) options.add(entry);
-            }
+    private void changeFilter(boolean only) {
+        familyOnly = only;
+        if (only && !families.get(family).contains(itemType)) itemType = firstVariant();
+        page = 0;
+        query = "";
+        rebuildWidgets();
+    }
+
+    private List<Choice> options() {
+        if (mode == Mode.EXACT) return List.of();
+        if (mode == Mode.FAMILY) return families.entrySet().stream().map(group -> {
+            Item icon = group.getValue().contains(group.getKey().icon()) ? group.getKey().icon() : group.getValue().getFirst();
+            return new Choice(new Entry(icon.getDefaultInstance(), true), group.getKey());
+        }).toList();
+        if (mode == Mode.TYPE || source == Source.TYPES) {
+            var items = mode == Mode.TYPE && familyOnly ? families.getOrDefault(family, List.of()) : catalog;
+            return items.stream().map(i -> new Choice(new Entry(i.getDefaultInstance(), true), null)).toList();
+        }
+        if (source == Source.SELECTED) return selected.stream().map(e -> new Choice(e, null)).toList();
+        var options = new ArrayList<Choice>();
+        for (Slot visible : parent.getMenu().slots) {
+            if (!visible.hasItem() || !slot.mayPlace(visible.getItem())) continue;
+            Entry entry = new Entry(visible.getItem(), false);
+            if (options.stream().noneMatch(c -> entry.same(c.entry()))) options.add(new Choice(entry, null));
         }
         return options;
     }
@@ -132,27 +168,37 @@ public final class ReservationEditor extends Screen {
         for (Button b : cells) removeWidget(b);
         cells.clear();
         String filter = query.strip().toLowerCase(Locale.ROOT);
-        var filtered = mode != Mode.LIST || filter.isEmpty() ? choices : choices.stream().filter(e ->
-                e.sample().getHoverName().getString().toLowerCase(Locale.ROOT).contains(filter)
-                || BuiltInRegistries.ITEM.getKey(e.sample().getItem()).toString().contains(filter)).toList();
+        var filtered = filter.isEmpty() ? choices : choices.stream().filter(e ->
+                e.label().getString().toLowerCase(Locale.ROOT).contains(filter)
+                || BuiltInRegistries.ITEM.getKey(e.entry().sample().getItem()).toString().contains(filter)).toList();
         pages = Math.max(1, (filtered.size() + PER_PAGE - 1) / PER_PAGE);
         page = Math.clamp(page, 0, pages - 1);
         for (int i = page * PER_PAGE; i < Math.min(filtered.size(), (page + 1) * PER_PAGE); i++) {
-            if (mode == Mode.EXACT || mode == Mode.SWORDS) break;
-            Entry entry = filtered.get(i);
+            Choice choice = filtered.get(i);
+            Entry entry = choice.entry();
             int cell = i % PER_PAGE;
-            boolean marked = mode == Mode.MATERIAL ? entry.sample().is(material) :
+            boolean marked = mode == Mode.FAMILY ? choice.family() == family : mode == Mode.TYPE ? entry.sample().is(itemType) :
                     mode == Mode.LIST && selected.stream().anyMatch(entry::same);
             cells.add(addRenderableWidget(new ItemButton(left + cell % 12 * 24 + 2, top + 103 + cell / 12 * 26,
-                    entry, marked, () -> choose(entry))));
+                    choice, marked, () -> choose(choice))));
         }
         previous.active = page > 0;
         next.active = page + 1 < pages;
-        save.active = mode != Mode.LIST || !selected.isEmpty();
+        save.active = switch (mode) {
+            case LIST -> !selected.isEmpty();
+            case FAMILY -> families.containsKey(family);
+            case TYPE -> catalog.contains(itemType);
+            case EXACT -> !exact.isEmpty();
+        };
     }
 
-    private void choose(Entry entry) {
-        if (mode == Mode.MATERIAL) material = entry.sample().getItem();
+    private void choose(Choice choice) {
+        Entry entry = choice.entry();
+        if (mode == Mode.FAMILY) {
+            family = choice.family();
+            familyOnly = true;
+            if (!families.get(family).contains(itemType)) itemType = firstVariant();
+        } else if (mode == Mode.TYPE) itemType = entry.sample().getItem();
         else if (mode == Mode.LIST) {
             if (!selected.removeIf(entry::same)) selected.add(entry);
             if (source == Source.SELECTED) choices = options();
@@ -167,7 +213,7 @@ public final class ReservationEditor extends Screen {
     private void save() {
         if (!valid()) { onClose(); return; }
         ReservationRule rule = switch (mode) {
-            case EXACT -> exact(exact); case SWORDS -> swords(); case MATERIAL -> material(material); case LIST -> list(selected);
+            case EXACT -> exact(exact); case FAMILY -> ReservationRule.family(family); case TYPE -> type(itemType); case LIST -> list(selected);
         };
         if (!store.set(slot.getContainerSlot(), rule)) { error = "Could not save reservation"; return; }
         onClose();
@@ -195,26 +241,28 @@ public final class ReservationEditor extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         g.fill(left - 8, top - 6, left + 300, top + 220, 0xF2212226);
         g.centeredText(font, title, width / 2, top + 5, 0xFFFFFFFF);
-        if (mode != Mode.LIST) {
-            String description = switch (mode) {
-                case EXACT -> "Matches the item, custom name and enchantments.";
-                case SWORDS -> "Accepts any sword, including named swords.";
-                default -> "Choose a sword material. Any enchantments match.";
-            };
-            g.text(font, description, left + 2, top + 70, 0xFFDDDDDD);
+        if (mode == Mode.EXACT) {
+            g.text(font, "Matches the item, custom name and enchantments.", left + 2, top + 70, 0xFFDDDDDD);
+            g.item(exact, left + 2, top + 103);
+            g.text(font, exact.getHoverName(), left + 24, top + 107, 0xFFFFFFFF);
+        } else if (mode == Mode.FAMILY) {
+            g.text(font, "Choose a family to accept all its variants.", left + 2, top + 55, 0xFFDDDDDD);
         }
-        if (mode == Mode.EXACT || mode == Mode.SWORDS) {
-            ItemStack sample = choices.getFirst().sample();
-            g.item(sample, left + 2, top + 103);
-            g.text(font, mode == Mode.EXACT ? sample.getHoverName() : Component.literal("Any sword"), left + 24, top + 107, 0xFFFFFFFF);
-        }
-        String status = mode == Mode.LIST ? selected.size() + " selected   ·   Page " + (page + 1) + " / " + pages
-                : mode == Mode.MATERIAL ? new ItemStack(material).getHoverName().getString() : "";
+        String status = switch (mode) {
+            case LIST -> selected.size() + " selected";
+            case TYPE -> itemType.getDefaultInstance().getHoverName().getString();
+            case FAMILY -> family == null ? "" : family.label();
+            case EXACT -> "";
+        };
+        if (pages > 1) status += "   ·   Page " + (page + 1) + " / " + pages;
         g.centeredText(font, error.isEmpty() ? status : error, width / 2, top + 167, 0xFFE5D39F);
         super.extractRenderState(g, mx, my, delta);
         for (var button : cells) if (button.isHoveredOrFocused()) {
-            var e = ((ItemButton)button).entry;
-            if (mode == Mode.LIST && e.typeOnly())
+            var choice = ((ItemButton)button).choice;
+            var e = choice.entry();
+            if (choice.family() != null)
+                g.setTooltipForNextFrame(Component.literal(choice.family().label() + " · " + families.get(choice.family()).size() + " item types"), mx, my);
+            else if (e.typeOnly())
                 g.setTooltipForNextFrame(Component.literal(e.sample().getHoverName().getString() + " · Any variant"), mx, my);
             else g.setTooltipForNextFrame(font, e.sample(), mx, my);
             if (button.isHovered()) break;
@@ -222,16 +270,16 @@ public final class ReservationEditor extends Screen {
     }
 
     private static final class ItemButton extends Button {
-        final Entry entry;
+        final Choice choice;
         final boolean marked;
-        ItemButton(int x, int y, Entry entry, boolean marked, Runnable action) {
-            super(x, y, 23, 23, entry.sample().getHoverName(), b -> action.run(), DEFAULT_NARRATION);
-            this.entry = entry;
+        ItemButton(int x, int y, Choice choice, boolean marked, Runnable action) {
+            super(x, y, 23, 23, choice.label(), b -> action.run(), DEFAULT_NARRATION);
+            this.choice = choice;
             this.marked = marked;
         }
         @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
             extractDefaultSprite(g);
-            g.item(entry.sample(), getX() + 3, getY() + 3);
+            g.item(choice.entry().sample(), getX() + 3, getY() + 3);
             if (marked) g.fill(getX() + 2, getY() + 19, getX() + 21, getY() + 21, 0xFFFFD374);
         }
     }

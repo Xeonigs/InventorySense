@@ -525,6 +525,8 @@ class ReservationTest {
 
     @Test void materialAndCustomRulesPersistAlongsideLegacyExactItems() {
         var axe = new ItemStack(Items.DIAMOND_AXE);
+        var materials = java.util.List.of(Items.WOODEN_SWORD, Items.STONE_SWORD, Items.COPPER_SWORD,
+                Items.IRON_SWORD, Items.GOLDEN_SWORD, Items.DIAMOND_SWORD, Items.NETHERITE_SWORD);
         var swords = registries.lookupOrThrow(Registries.ENCHANTMENT);
         var sharp = new ItemStack(Items.NETHERITE_SWORD);
         sharp.set(DataComponents.CUSTOM_NAME, Component.literal("Twin"));
@@ -537,11 +539,11 @@ class ReservationTest {
                 new ReservationRule.Entry(sharp, false), new ReservationRule.Entry(smite, false));
         assertTrue(homes.toggle(8, fortune));
         assertTrue(homes.set(7, ReservationRule.list(entries)));
-        assertTrue(homes.set(6, ReservationRule.swords()));
-        for (int i = 0; i < ReservationRule.MATERIALS.size(); i++)
-            assertTrue(homes.set(i + 10, ReservationRule.material(ReservationRule.MATERIALS.get(i))));
+        assertTrue(homes.set(6, ReservationRule.family(ItemFamily.byId("minecraft:swords"))));
+        for (int i = 0; i < materials.size(); i++)
+            assertTrue(homes.set(i + 10, ReservationRule.type(materials.get(i))));
         homes = reopen();
-        assertEquals(ReservationRule.Mode.SWORDS, homes.rule(6).mode());
+        assertEquals(ReservationRule.Mode.FAMILY, homes.rule(6).mode());
         assertEquals(1, homes.rank(7, sharp));
         assertEquals(1, homes.rank(7, smite));
         assertEquals(ReservationRule.OVERFLOW, homes.rank(7, weaker));
@@ -551,8 +553,8 @@ class ReservationTest {
         assertEquals(1, homes.rank(7, silk));
         axe.set(DataComponents.CUSTOM_NAME, Component.literal("Lumber"));
         assertEquals(2, homes.rank(7, axe));
-        for (int i = 0; i < ReservationRule.MATERIALS.size(); i++) {
-            var named = new ItemStack(ReservationRule.MATERIALS.get(i));
+        for (int i = 0; i < materials.size(); i++) {
+            var named = new ItemStack(materials.get(i));
             named.set(DataComponents.CUSTOM_NAME, Component.literal("Blade"));
             assertEquals(2, homes.rank(i + 10, named));
             assertEquals(ReservationRule.OVERFLOW, homes.rank(i + 10, axe));
@@ -565,7 +567,7 @@ class ReservationTest {
         var menu = ChestMenu.threeRows(1, inventory);
         var blade = new ItemStack(Items.NETHERITE_SWORD);
         blade.set(DataComponents.CUSTOM_NAME, Component.literal("Blade"));
-        homes.set(8, ReservationRule.material(Items.NETHERITE_SWORD));
+        homes.set(8, ReservationRule.type(Items.NETHERITE_SWORD));
         homes.set(5, ReservationRule.list(java.util.List.of(new ReservationRule.Entry(blade, false))));
         homes.toggle(4, blade);
         menu.getSlot(0).set(blade.copy());
@@ -580,6 +582,33 @@ class ReservationTest {
         menu.getSlot(0).set(new ItemStack(Items.NETHERITE_SWORD));
         shift(menu, menu.getSlot(0));
         assertTrue(inventory.getItem(8).is(Items.NETHERITE_SWORD));
+    }
+
+    @Test void oldSwordRulesStillLoad() throws Exception {
+        java.nio.file.Files.writeString(directory.resolve("slots.json"), """
+                {"0":{"rule":"SWORDS"},"1":{"rule":"MATERIAL","entries":[{"typeOnly":true,"item":{"id":"minecraft:diamond_sword","count":1}}]}}
+                """);
+        homes = reopen();
+        assertEquals("minecraft:swords", homes.rule(0).family().id());
+        assertEquals(2, homes.rank(1, new ItemStack(Items.DIAMOND_SWORD)));
+        assertEquals(ReservationRule.OVERFLOW, homes.rank(1, fortune));
+    }
+
+    @Test void registryMaterialFamiliesAndWeaponPrioritySurviveRestart() {
+        homes.set(2, ReservationRule.family(ItemFamily.byId("variants/minecraft:horse_armor")));
+        homes.set(3, ReservationRule.family(ItemFamily.byId("item/minecraft:mace")));
+        homes.set(4, ReservationRule.family(ItemFamily.byId("weapons")));
+        homes.set(5, ReservationRule.type(Items.MACE));
+        homes = reopen();
+        assertEquals(3, homes.rank(2, new ItemStack(Items.IRON_HORSE_ARMOR)));
+        assertEquals(3, homes.rank(2, new ItemStack(Items.DIAMOND_HORSE_ARMOR)));
+        assertEquals(ReservationRule.OVERFLOW, homes.rank(2, new ItemStack(Items.IRON_CHESTPLATE)));
+        var mace = new ItemStack(Items.MACE);
+        mace.set(DataComponents.CUSTOM_NAME, Component.literal("Thunder"));
+        assertEquals(2, homes.rank(5, mace));
+        assertEquals(3, homes.rank(3, mace));
+        assertEquals(4, homes.rank(4, mace));
+        assertEquals(ReservationRule.OVERFLOW, homes.rank(4, new ItemStack(Items.STICK)));
     }
 
     @Test void signatureAndPersistence() {

@@ -18,13 +18,14 @@ Player inventory reservations are shared across worlds and servers within one Mi
 
 Hover over an occupied or empty player slot and **hold R for about half a second**. The editor opens for the slot where you started holding the key. The same gesture works with a rebound reservation key and in your ender chest. A short tap still sets or clears an exact reservation.
 
-- **Any sword** accepts items in Minecraft’s swords tag, regardless of name, enchantments or wear.
-- **Material** lets you pick a wooden, stone, copper, iron, golden, diamond or netherite sword. All variants of that sword match.
+- **Family** accepts every member of the selected group, across materials, names, enchantments and wear. Choose **Pickaxes**, **Axes**, **Shovels**, **Hoes**, **Swords**, **Spears** or **Maces**, for example. There are also armor groups and material families discovered from registered items, such as horse armor and doors. The picker starts on the hovered item's family when available.
+- **Item type** accepts any copy of one item. For any diamond pickaxe, choose **Family → Pickaxes → Item type → Diamond Pickaxe → Save**. **All items** lets you search the full catalog directly. Minecraft 26.3 has one vanilla mace type.
+- **Any weapon** in the family picker covers swords, axes, spears, maces, tridents, bows and crossbows. **Any mining or farming tool** covers pickaxes, axes, shovels and hoes.
 - **Custom list** accepts any one of the entries you select. Use **Exact copies** to pick items visible in the inventory or storage screen. These entries remember item type, custom name and enchantments. Use **Item types** to search the catalog and include every variant of an item. **Selected** lets you review and remove entries, including items you no longer carry.
 
 For example, add two differently enchanted netherite swords from **Exact copies** and add **Diamond Axe** from **Item types**. The slot now accepts either specific sword or any diamond axe. Hover over an item in the picker to see its details. **Save** applies the rule. **Cancel** or Escape discards your edits.
 
-When several available slots match, an exact reservation comes first, followed by an exact entry in a custom list, a material or item-type match, and finally **Any sword**. A matching armor reservation still has equipment priority. The faded slot icon shows one representative item; hold the key again to inspect the whole rule.
+When several available slots match, an exact reservation comes first, followed by an exact entry in a custom list, a specific item type, a family such as **Pickaxes**, then a broader group such as **Any weapon**. Existing sword-family and sword-material reservations still load. A matching armor reservation still has equipment priority. The faded slot icon shows one representative item; hold the key again to inspect the whole rule.
 
 ## Armor reservations
 

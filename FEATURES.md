@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 39 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 41 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -97,9 +97,9 @@ Prediction begins after a matching inventory increase confirms a pickup. It uses
 | ID | Acceptance criterion | Verification |
 | --- | --- | --- |
 | C1 | Tap the binding to reserve an item exactly or clear an existing rule. Hold it for 450 ms to configure the original hovered slot, including an empty slot. Save commits the draft and Cancel discards it. | Passed in local survival for R, a rebound G key and a right mouse binding. Editing and clearing a saved list passed. The editor also returned to the same open chest. |
-| C2 | Accept any sword, a selected material, or a custom list of specific item signatures and item types. Exact entries distinguish names and enchantments and ignore wear. | Automated persistence and matching passed across all seven materials. In-game tests selected two named swords and a diamond axe type in the editor. |
-| C3 | Prioritize matching armor, then exact homes, exact list entries, material or type matches, and finally any sword. Apply the rule to pickup prediction, ground pickups and shift-click. | Automated pickup prediction and shift-click tests passed. Local survival withdrawals selected the correct overlapping homes; ground pickups used the saved rules after a client restart. |
-| C4 | Keep personal ender chest rules in their existing per-player and per-world or server layout. Limit armor slot choices to compatible items. | Implemented using the existing scoped storage and vanilla slot acceptance. Ender chest custom-rule UI and the armor picker have not been separately exercised in-game. |
+| C2 | Choose a family, a specific item type across names and enchantments, or a mixed list of exact copies and item types. Previous sword rules still work. | Automated checks passed for loading the original SWORDS and MATERIAL formats, all seven sword types, exact signatures, mace priority and horse-armor variants. Local survival exercised the tool, weapon and material pickers. |
+| C3 | Prioritize matching armor, exact homes, exact list entries, individual item types, individual families and finally broad groups. | Local survival passed for nine overlapping homes on chest withdrawal and ground pickup after restart. Both client and server agreed on the positions of the iron and enchanted diamond pickaxes, spear, mace, axe, shovel, hoe, bow and sword. Automated pickup prediction and shift-click tests passed. |
+| C4 | Keep personal ender chest rules in their existing per-player and per-world or server layout. Limit armor slot choices to compatible items. | Local survival passed for a family reservation inside an ender chest, an axe deposited into it, a named axe withdrawn into a custom-list slot, and a named diamond helmet equipped through a saved item-type rule. Remote multiplayer verification is pending. |
 
 ## Deferred features
 
@@ -117,6 +117,8 @@ The checked-in tests are in `src/test/java/dev/inventorytweaks/ReservationTest.j
 Development evidence retained beside the project includes `../../work/display-check/run/first-pass.ok` for the 69 measured display frames and `../../work/display-pile-check/run-hover/first-pass.ok` for the 24 tool piles, enchanted picks, merged quantities, open chest, occupied home and manual swap. These development fixtures are outside the source ZIP.
 
 The 0.1.4 armor checks are recorded in `../../work/armor-check/run-release/first-pass.ok` and `../../work/armor-check/run-release/restart.ok`.
+
+The expanded family editor checks are recorded in `../../work/family-check/release/first-pass.ok` and `../../work/family-check/release/restart.ok`. The ender chest, armor and mixed-list checks are in `../../work/family-check/release/ender-list.ok`.
 
 Next verification should cover a remote vanilla server, the remaining control and persistence workflows, visual feedback across GUI scales, and the display cases marked pending above.
 

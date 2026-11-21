@@ -3,7 +3,8 @@
 ## 0.1.5 — Custom reservations
 
 - Hold the reservation binding over a slot for 450 milliseconds to edit its rule. Tapping still sets or clears an exact reservation.
-- Choose any sword, one sword material, or a list mixing specific named or enchanted items with whole item types. The editor supports search, saved selections, Save and Cancel.
+- Reserve a tool or weapon family across materials, a specific item type regardless of name and enchantments, or a custom list of individual items and types. Supported families include swords, pickaxes, axes, shovels, hoes, spears, maces, armor and other registered material variants. Choose **Any weapon** for a mixed weapon slot.
+- Existing sword-family and sword-material rules load automatically. A material-specific pickaxe takes priority over a general pickaxe slot. A specific weapon family takes priority over the mixed weapon slot.
 - Shift-clicks, ground pickups and pickup prediction use the same rule priorities. Existing exact reservations load from the original files. Ender chest layouts keep their existing player and server scope.
 
 ## 0.1.4 — Armor slot reservations
