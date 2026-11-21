@@ -27,8 +27,56 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
 
     @ModifyExpressionValue(method = "handleContainerContent", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetContentPacket;items()Ljava/util/List;", ordinal = 0))
-    private List<ItemStack> inventorytweaks$equipSnapshot(List<ItemStack> received) {
-        return inventorytweaks$equip.reconcile(Minecraft.getInstance().player.inventoryMenu, received);
+    private List<ItemStack> inventorytweaks$equipSnapshot(List<ItemStack> received, ClientboundContainerSetContentPacket packet) {
+        var player = Minecraft.getInstance().player;
+        var contents = inventorytweaks$equip.reconcile(player.inventoryMenu, received);
+        inventorytweaks$snapshot(player, player.inventoryMenu, contents, packet);
+        return contents;
+    }
+
+    @ModifyExpressionValue(method = "handleContainerContent", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetContentPacket;items()Ljava/util/List;", ordinal = 1))
+    private List<ItemStack> inventorytweaks$containerSnapshot(List<ItemStack> received, ClientboundContainerSetContentPacket packet) {
+        var player = Minecraft.getInstance().player;
+        inventorytweaks$snapshot(player, player.containerMenu, received, packet);
+        return received;
+    }
+
+    @Unique private void inventorytweaks$snapshot(LocalPlayer player, AbstractContainerMenu menu, List<ItemStack> received,
+                                                   ClientboundContainerSetContentPacket packet) {
+        boolean initialized = inventorytweaks$lastSnapshotMenu == menu;
+        inventorytweaks$lastSnapshotMenu = menu;
+        if (!packet.carriedItem().isEmpty()) { inventorytweaks$cancelPickups(); return; }
+        // The first complete contents of a newly opened menu are its baseline.
+        if (received.size() != menu.slots.size() || (!initialized && inventorytweaks$menu != player.containerMenu)
+                || !inventorytweaks$tracking(player)) return;
+        for (Slot slot : menu.slots)
+            inventorytweaks$observe(player, slot, received.get(slot.index));
+    }
+
+    @Unique private boolean inventorytweaks$tracking(LocalPlayer player) {
+        if (player == null || player.isCreative() || player.isSpectator() || !player.isAlive()
+                || !player.containerMenu.getCarried().isEmpty()) return false;
+        if (inventorytweaks$menu != player.containerMenu) {
+            inventorytweaks$cancelPickups();
+            inventorytweaks$menu = player.containerMenu;
+        }
+        return true;
+    }
+
+    @Unique private void inventorytweaks$observe(LocalPlayer player, Slot slot, ItemStack received) {
+        if (Routing.playerSlot(slot, player.getInventory()) || (slot.container == player.getInventory()
+                && slot.getContainerSlot() == Inventory.SLOT_OFFHAND))
+            inventorytweaks$batch.updated(slot.getContainerSlot(), slot.getItem(), received);
+    }
+
+    @Override public void inventorytweaks$droppedFrom(int menuSlot) {
+        if (inventorytweaks$routing || inventorytweaks$menu == null || menuSlot < 0
+                || menuSlot >= inventorytweaks$menu.slots.size()) return;
+        Slot slot = inventorytweaks$menu.getSlot(menuSlot);
+        var player = Minecraft.getInstance().player;
+        if (player != null && Routing.reservableSlot(slot, player.getInventory()))
+            inventorytweaks$batch.droppedFrom(slot.getContainerSlot());
     }
 
     @Inject(method = "handleBlockChangedAck", at = @At("RETURN"))
@@ -38,6 +86,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
     @Unique private final PickupBatch inventorytweaks$batch = new PickupBatch();
     @Unique private AbstractContainerMenu inventorytweaks$menu;
     @Unique private boolean inventorytweaks$routing;
+    @Unique private AbstractContainerMenu inventorytweaks$lastSnapshotMenu;
 
     @Override public ItemStack[] inventorytweaks$preview() {
         Minecraft mc = Minecraft.getInstance();
@@ -73,19 +122,18 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
         target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket;getItem()Lnet/minecraft/world/item/ItemStack;", ordinal = 0))
     private void inventorytweaks$slotChange(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || inventorytweaks$menu != player.containerMenu) return;
+        if (!inventorytweaks$tracking(player)) return;
         AbstractContainerMenu menu = packet.getContainerId() == 0 ? player.inventoryMenu : player.containerMenu;
         if (menu.containerId != packet.getContainerId() || packet.getSlot() < 0 || packet.getSlot() >= menu.slots.size()) return;
         Slot slot = menu.getSlot(packet.getSlot());
-        if (Routing.playerSlot(slot, player.getInventory()) || (slot.container == player.getInventory() && slot.getContainerSlot() == Inventory.SLOT_OFFHAND))
-            inventorytweaks$batch.updated(slot.getContainerSlot(), slot.getItem(), packet.getItem());
+        inventorytweaks$observe(player, slot, packet.getItem());
     }
 
     @Inject(method = "handleSetPlayerInventory", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/network/protocol/game/ClientboundSetPlayerInventoryPacket;slot()I", ordinal = 0))
     private void inventorytweaks$inventoryChange(ClientboundSetPlayerInventoryPacket packet, CallbackInfo ci) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && inventorytweaks$menu == player.containerMenu && packet.slot() >= 0 && (packet.slot() < Inventory.INVENTORY_SIZE || packet.slot() == Inventory.SLOT_OFFHAND))
+        if (inventorytweaks$tracking(player) && packet.slot() >= 0 && (packet.slot() < Inventory.INVENTORY_SIZE || packet.slot() == Inventory.SLOT_OFFHAND))
             inventorytweaks$batch.updated(packet.slot(), player.getInventory().getItem(packet.slot()), packet.contents());
     }
 
@@ -116,12 +164,9 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
 
     @Inject(method = {"clearLevel", "close"}, at = @At("HEAD"))
     private void inventorytweaks$leave(CallbackInfo ci) {
+        inventorytweaks$lastSnapshotMenu = null;
         inventorytweaks$equip.clear();
         inventorytweaks$cancelPickups();
     }
 
-    @Inject(method = "handleContainerContent", at = @At("RETURN"))
-    private void inventorytweaks$resynced(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
-        inventorytweaks$cancelPickups();
-    }
 }

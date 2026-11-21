@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 21 November 2026. Covers version 0.1.8, including returning equipped items to reserved inventory slots.
+Updated 21 November 2026. Covers version 0.1.9, including overlapping ground pickups.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 93 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 101 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -72,7 +72,7 @@ Ender chest identity uses player UUID and server address, or singleplayer world 
 | B2 | Track independent pickup notifications until their matching updates arrive. Same-item receipts account for each collected unit once and expire independently. | Automated passed. |
 | B3 | Briefly retain a confirmed blocked pickup so it can reach home when another inventory update frees that slot. | Automated passed. |
 | B4 | Moving a whole pickup into an empty hotbar home can use one vanilla number-key swap. Exchanges between newly collected tools preserve manually parked items. | Automated passed. In-game pile and occupied-home checks passed. |
-| B5 | Manual clicks and hover-and-number-key swaps cancel pending pickup moves. | Automated and in-game passed. |
+| B5 | Manual clicks and hover-and-number-key swaps cancel pending pickup moves. As of 0.1.9 a slot drop cancels tracking for the affected slot. | Automated and in-game passed. |
 | V1 | Show a confirmed pickup at its expected destination immediately while its inventory move is pending, hiding the temporary vanilla placement in the hotbar, survival inventory and player section of storage screens. | In-game passed for an axe routed from slot 1 to slot 3 across 69 measured intermediate frames, with zero wrong icons. |
 | V2 | Prediction uses the same placement rules as routing, including overlapping tools, partial stacks, occupied homes and fallback slots. Display calculation leaves actual inventory contents intact. | Automated passed. |
 | V3 | A predicted occupied reserved slot shows its item without an overlapping faded reservation icon. Stack counts reflect the predicted quantities. | In-game ghost check and automated quantity checks passed. |
@@ -151,4 +151,14 @@ The bulk withdrawal hotfix runs are recorded in `../../work/bulk-check/verified/
 Offhand survival and restart checks are recorded in `../../work/offhand-check/live/first-pass.ok` and `../../work/offhand-check/live/restart.ok`. The protected bulk check is in `../../work/offhand-check/live/bulk.ok`.
 
 Next verification should cover a remote vanilla server, the remaining control and persistence workflows, visual feedback across GUI scales, and the display cases marked pending above.
+
+## 0.1.9 overlapping ground pickups
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| G6 | If a second pickup reaches the destination before the server processes an automatic hotbar swap, route the confirmed items to available slots and leave the unrelated reservation free. | Local survival passed with two stacks of 64 stone and with 64 stone plus 64 iron ingots. The test delivered the second real pickup immediately before the integrated server applied the swap. Both client and server had the expected stacks and an empty hotbar slot 4. |
+| G7 | Match pickup notices with slot increases in either order, retry a confirmed rollback, and limit moves to the collected quantities. | Automated tests passed for both update orders, rejected swaps, late partial receipts, and correction messages without a matching new pickup. |
+| G8 | Preserve manual placements and allow an unrelated inventory slot drop during pickup reconciliation. | Manual placement passed in local survival and automated tests. The unrelated drop passed automatically. |
+
+Remote vanilla multiplayer verification remains pending.
 

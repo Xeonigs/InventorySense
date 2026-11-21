@@ -17,6 +17,7 @@ import java.util.ArrayList;
 public final class PickupBatch {
     public interface Session {
         void inventorytweaks$cancelPickups();
+        void inventorytweaks$droppedFrom(int menuSlot);
         ItemStack[] inventorytweaks$preview();
     }
     public interface Click {
@@ -28,55 +29,167 @@ public final class PickupBatch {
     private record Gain(ItemStack contents, int count, int expires, int forOffhand) {}
     private final ArrayDeque<Receipt> receipts = new ArrayDeque<>();
     private final Gain[] gains = new Gain[Reservations.SIZE];
+    // Slot increases can precede the pickup notice. Each unit can be matched only once.
+    private record Increase(int slot, ItemStack contents, int count, int expires) {}
+    private final ArrayDeque<Increase> increases = new ArrayDeque<>();
+
+    // Vanilla need not echo a successful click. Keep its expected result briefly so
+    // corrections to the two slots can be interpreted together, even in separate packets.
+    private static final class PendingSwap {
+        final int from, to, expires;
+        final ItemStack moved;
+        ItemStack reportedSource, reportedTarget;
+        int lastReport;
+
+        PendingSwap(int from, int to, ItemStack moved, int expires) {
+            this.from = from;
+            this.to = to;
+            this.moved = moved.copy();
+            this.expires = expires;
+        }
+
+        boolean touches(int slot) { return slot == from || slot == to; }
+    }
+    private final ArrayList<PendingSwap> swaps = new ArrayList<>();
     private int tick;
     private boolean changed;
     private int routeAfter;
     private int firstChange;
 
     public void collected(ItemStack item, int amount, boolean offhandEligible) {
-        if (!item.isEmpty() && amount > 0) receipts.addLast(new Receipt(item.copyWithCount(amount), tick + MAX_AGE, offhandEligible));
+        if (item.isEmpty() || amount <= 0) return;
+        receipts.addLast(new Receipt(item.copyWithCount(amount), tick + MAX_AGE, offhandEligible));
+        // Preserve arrival order if several slots gained the same kind of item.
+        for (int n = increases.size(); n > 0; n--) match(increases.removeFirst());
     }
 
     public void updated(int index, ItemStack before, ItemStack after) {
-        boolean offhand = index == Inventory.SLOT_OFFHAND;
-        if (index < 0 || (!offhand && index >= Inventory.INVENTORY_SIZE) || ItemStack.matches(before, after)) return;
+        if (index < 0 || (index >= Inventory.INVENTORY_SIZE && index != Inventory.SLOT_OFFHAND)) return;
+        for (PendingSwap swap : swaps) {
+            if (!swap.touches(index)) continue;
+            if (index == swap.from) swap.reportedSource = after.copy();
+            else swap.reportedTarget = after.copy();
+            swap.lastReport = tick;
+            return;
+        }
+        recordChange(index, before, after);
+    }
+
+    private void schedule() {
+        if (!changed) firstChange = tick;
+        changed = true;
+        routeAfter = Math.min(tick + 2, firstChange + 5);
+    }
+
+    private void recordChange(int index, ItemStack before, ItemStack after) {
+        if (ItemStack.matches(before, after)) return;
+        schedule();
         Gain prior = gains[index];
         gains[index] = null;
-        if (!offhand) {
-            if (!changed) firstChange = tick;
-            changed = true;
-            // Coalesce neighboring updates without indefinitely delaying confirmed pickups.
-            routeAfter = Math.min(tick + 2, firstChange + 5);
+        int growth = after.getCount() - before.getCount();
+        boolean growing = growth > 0 && (before.isEmpty() || ItemStack.isSameItemSameComponents(before, after));
+        int unmatched = 0;
+        int expires = tick + MAX_AGE;
+        for (var it = increases.iterator(); it.hasNext();) {
+            Increase priorIncrease = it.next();
+            if (priorIncrease.slot() != index) continue;
+            if (growing && ItemStack.matches(priorIncrease.contents(), before)) {
+                unmatched = priorIncrease.count();
+                expires = priorIncrease.expires();
+            }
+            it.remove();
         }
-        if (after.isEmpty() || (!before.isEmpty() && !ItemStack.isSameItemSameComponents(before, after))) return;
-        int increase = after.getCount() - before.getCount();
-        if (increase <= 0) return;
-        int confirmed = 0;
+        if (!growing) return;
+        if (prior != null && ItemStack.matches(prior.contents(), before))
+            gains[index] = new Gain(after.copy(), prior.count(), prior.expires(), prior.forOffhand());
+        match(new Increase(index, after.copy(), unmatched + growth, expires));
+    }
+
+    private void match(Increase increase) {
+        int left = increase.count();
         int forOffhand = 0;
-        for (var it = receipts.iterator(); it.hasNext() && confirmed < increase;) {
+        for (var it = receipts.iterator(); it.hasNext() && left > 0;) {
             Receipt receipt = it.next();
-            ItemStack remaining = receipt.remaining();
-            if (!ItemStack.isSameItemSameComponents(remaining, after)) continue;
-            int count = Math.min(remaining.getCount(), increase - confirmed);
-            confirmed += count;
+            if (!ItemStack.isSameItemSameComponents(receipt.remaining(), increase.contents())) continue;
+            int count = Math.min(left, receipt.remaining().getCount());
+            left -= count;
             if (receipt.offhandEligible()) forOffhand += count;
-            remaining.shrink(count);
-            if (remaining.isEmpty()) it.remove();
+            receipt.remaining().shrink(count);
+            if (receipt.remaining().isEmpty()) it.remove();
         }
-        // Vanilla can merge a pickup directly into the offhand. Consume its receipt,
-        // but never treat the hand itself as a source for automatic transfers.
-        if (offhand) return;
-        boolean keepPrior = prior != null && ItemStack.matches(prior.contents(), before);
-        if (confirmed > 0 || keepPrior)
-            gains[index] = new Gain(after.copy(), confirmed + (keepPrior ? prior.count() : 0),
-                    keepPrior ? prior.expires() : tick + MAX_AGE, forOffhand + (keepPrior ? prior.forOffhand() : 0));
+        if (left > 0) increases.addLast(new Increase(increase.slot(), increase.contents(), left, increase.expires()));
+        int confirmed = increase.count() - left;
+        if (confirmed > 0 && increase.slot() != Inventory.SLOT_OFFHAND) {
+            Gain old = gains[increase.slot()];
+            gains[increase.slot()] = new Gain(increase.contents(), confirmed + (old == null ? 0 : old.count()),
+                    old == null ? increase.expires() : old.expires(), forOffhand + (old == null ? 0 : old.forOffhand()));
+            schedule();
+        }
+    }
+
+    public void droppedFrom(int index) {
+        gains[index] = null;
+        increases.removeIf(increase -> increase.slot() == index);
+        swaps.removeIf(swap -> swap.touches(index));
+    }
+
+    // Our own clicks do not create pickups. Preserve still-unmatched units left in
+    // this stack so a second, late receipt can claim only its remaining share.
+    private void rebaseIncreases(int index, ItemStack before, ItemStack after) {
+        for (var it = increases.iterator(); it.hasNext();) {
+            Increase increase = it.next();
+            if (increase.slot() != index) continue;
+            it.remove();
+            if (ItemStack.matches(increase.contents(), before) && !after.isEmpty()
+                    && ItemStack.isSameItemSameComponents(before, after))
+                increases.addLast(new Increase(index, after.copy(), Math.min(after.getCount(), increase.count()), increase.expires()));
+            return;
+        }
+    }
+
+    private boolean hasReceipt(ItemStack item) {
+        return !item.isEmpty() && receipts.stream().anyMatch(r -> ItemStack.isSameItemSameComponents(r.remaining(), item));
+    }
+
+    private void settleSwaps() {
+        for (var it = swaps.iterator(); it.hasNext();) {
+            PendingSwap swap = it.next();
+            boolean expired = tick >= swap.expires;
+            boolean bothReported = swap.reportedSource != null && swap.reportedTarget != null;
+            if (!expired && (tick - swap.lastReport < 2 ||
+                    (!bothReported && (swap.reportedSource == null || !hasReceipt(swap.reportedSource))))) continue;
+            it.remove();
+            ItemStack source = swap.reportedSource == null ? ItemStack.EMPTY : swap.reportedSource;
+            ItemStack target = swap.reportedTarget == null ? swap.moved : swap.reportedTarget;
+            int returned = 0;
+            if (bothReported && !expired && ItemStack.isSameItemSameComponents(source, swap.moved)) {
+                int atTarget = ItemStack.isSameItemSameComponents(target, swap.moved) ? target.getCount() : 0;
+                returned = Math.min(source.getCount(), Math.max(0, swap.moved.getCount() - atTarget));
+            }
+            // A rollback returns already-confirmed units. A second stack at the source
+            // while the first remains at the target requires a separate pickup receipt.
+            ItemStack known = source.copyWithCount(returned);
+            if (swap.reportedTarget != null && !ItemStack.matches(swap.moved, target)) {
+                // A different item may have landed in the apparently empty destination.
+                recordChange(swap.to, swap.moved, ItemStack.EMPTY);
+                ItemStack baseline = ItemStack.isSameItemSameComponents(target, swap.moved) ? swap.moved : ItemStack.EMPTY;
+                recordChange(swap.to, baseline, target);
+            }
+            if (returned > 0) {
+                gains[swap.from] = new Gain(known, returned, swap.expires, 0);
+                schedule();
+            }
+            if (swap.reportedSource != null) recordChange(swap.from, known, source);
+        }
     }
 
     public void tickReceipt() {
         tick++;
         while (!receipts.isEmpty() && receipts.getFirst().expires() <= tick) receipts.removeFirst();
+        increases.removeIf(increase -> increase.expires() <= tick);
         for (int i = 0; i < gains.length; i++)
             if (gains[i] != null && gains[i].expires() <= tick) gains[i] = null;
+        settleSwaps();
     }
 
     public boolean hasGains() {
@@ -86,11 +199,13 @@ public final class PickupBatch {
 
     public boolean ready() { return changed && tick >= routeAfter && hasGains(); }
 
-    public boolean finished() { return receipts.isEmpty() && !hasGains(); }
+    public boolean finished() { return receipts.isEmpty() && increases.isEmpty() && swaps.isEmpty() && !hasGains(); }
 
     public void clear() {
         Arrays.fill(gains, null);
         receipts.clear();
+        increases.clear();
+        swaps.clear();
         tick = 0;
         changed = false;
     }
@@ -99,10 +214,31 @@ public final class PickupBatch {
         if (!changed) return;
         if (!menu.getCarried().isEmpty()) { clear(); return; }
         Plan plan = plan(player, menu, homes);
+        Gain[] original = gains.clone();
         changed = false;
         Arrays.fill(gains, null);
         for (Step step : plan.moves()) {
+            PendingSwap expected = null;
+            if (step instanceof Transfer transfer) {
+                int from = transfer.source().getContainerSlot();
+                int to = transfer.target().getContainerSlot();
+                swaps.removeIf(swap -> swap.touches(from) || swap.touches(to));
+                rebaseIncreases(from, transfer.source().getItem(), transfer.sourceAfter());
+                rebaseIncreases(to, transfer.target().getItem(), transfer.targetAfter());
+                if (!transfer.swap() && transfer.sourceAfter().isEmpty() && !transfer.target().hasItem()
+                        && Routing.playerSlot(transfer.target(), player.getInventory())
+                        && (Inventory.isHotbarSlot(from) || Inventory.isHotbarSlot(to))) {
+                    int expires = original[from] == null ? tick + MAX_AGE : original[from].expires();
+                    expected = new PendingSwap(from, to, transfer.targetAfter(), expires);
+                }
+            } else if (step instanceof OffhandTransfer transfer) {
+                int from = transfer.source().getContainerSlot();
+                swaps.removeIf(swap -> swap.touches(from));
+                rebaseIncreases(from, transfer.source().getItem(), transfer.sourceAfter());
+                rebaseIncreases(Inventory.SLOT_OFFHAND, player.getInventory().getItem(Inventory.SLOT_OFFHAND), transfer.targetAfter());
+            }
             if (!step.apply(player, menu, homes, click, useHeld)) return;
+            if (expected != null) swaps.add(expected);
         }
         System.arraycopy(plan.remaining(), 0, gains, 0, gains.length);
     }

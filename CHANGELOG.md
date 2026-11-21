@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.1.9 — Overlapping ground pickups
+
+- Collecting a pile can fill a backpack slot while a hotbar swap is still on its way to the server. The mod now compares the two slots with the expected result and uses confirmed pickup quantities to route any displaced items.
+- Pickup notices and inventory updates can arrive in either order. Dropping a stack from a separate inventory slot preserves pending pickup corrections.
+
 ## 0.1.8 — Returning equipment to inventory
 
 - Shift-clicking from any worn armor slot or the offhand now checks all 36 normal player slots for matching reservations. Exact and custom rules use the same priorities as other transfers.

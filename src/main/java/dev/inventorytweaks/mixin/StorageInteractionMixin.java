@@ -9,6 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,9 +34,11 @@ abstract class StorageInteractionMixin {
         return packet;
     }
     @Inject(method = "handleContainerInput", at = @At("HEAD"))
-    private void inventorytweaks$manualClick(CallbackInfo ci) {
-        if (Minecraft.getInstance().getConnection() instanceof PickupBatch.Session session)
-            session.inventorytweaks$cancelPickups();
+    private void inventorytweaks$manualClick(int menuId, int slot, int button, ContainerInput input, Player player, CallbackInfo ci) {
+        if (Minecraft.getInstance().getConnection() instanceof PickupBatch.Session session) {
+            if (input == ContainerInput.THROW) session.inventorytweaks$droppedFrom(slot);
+            else session.inventorytweaks$cancelPickups();
+        }
     }
 
     @Inject(method = "useItemOn", at = @At("HEAD"))

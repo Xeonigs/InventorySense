@@ -38,6 +38,19 @@ class ReservationTest {
         net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(registries).forEach(pending -> pending.apply());
     }
 
+    @Test void twoLateReceiptsCanClaimDifferentPartsOfOneIncrease() {
+        var menu = stoneMenu();
+        var batch = new PickupBatch();
+        var stone = new ItemStack(Items.STONE, 32);
+        serverSlot(batch, 3, stone);
+        batch.collected(stone, 4, false);
+        settle(batch, menu);
+        batch.collected(stone, 6, false);
+        settle(batch, menu);
+        assertEquals(22, inventory.getItem(3).getCount());
+        assertEquals(10, inventory.getItem(25).getCount());
+    }
+
     @BeforeEach void setup() {
         player = mock(Player.class);
         Level level = mock(Level.class);
@@ -534,6 +547,127 @@ class ReservationTest {
         inventory.setItem(index, after);
     }
 
+    private InventoryMenu stoneMenu() {
+        homes.toggle(3, silk);
+        for (int i = 0; i < 36; i++)
+            if (i != 3 && i != 25 && i != 35) inventory.setItem(i, new ItemStack(Items.DIRT, 64));
+        return new InventoryMenu(inventory, false, player);
+    }
+
+    private void serverSlot(PickupBatch batch, int slot, ItemStack contents) {
+        batch.updated(slot, inventory.getItem(slot), contents);
+        inventory.setItem(slot, contents.copy());
+    }
+
+    private void settle(PickupBatch batch, AbstractContainerMenu menu) {
+        for (int tick = 0; tick < 6; tick++) {
+            batch.tickReceipt();
+            if (batch.ready()) route(batch, menu);
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void swapCollisionUsesExactlyTheNewReceipt(boolean receiptLast) {
+        var menu = stoneMenu();
+        var batch = new PickupBatch();
+        var stone = new ItemStack(Items.STONE, 64);
+        collect(batch, 3, stone, 64);
+        settle(batch, menu);
+        assertTrue(inventory.getItem(3).isEmpty());
+        assertEquals(64, inventory.getItem(25).getCount());
+        if (!receiptLast) batch.collected(stone, 64, false);
+        serverSlot(batch, 25, stone);
+        batch.droppedFrom(8); // unrelated manual drop while the server processes our swap
+        serverSlot(batch, 3, stone);
+        if (receiptLast) {
+            settle(batch, menu);
+            assertTrue(inventory.getItem(35).isEmpty());
+            batch.collected(stone, 64, false);
+        }
+        settle(batch, menu);
+        assertTrue(inventory.getItem(3).isEmpty());
+        assertEquals(64, inventory.getItem(25).getCount());
+        assertEquals(64, inventory.getItem(35).getCount());
+        serverSlot(batch, 3, ItemStack.EMPTY);
+        serverSlot(batch, 35, stone);
+        settle(batch, menu);
+        assertTrue(inventory.getItem(3).isEmpty());
+    }
+
+    @Test void serverRejectsMoveWithoutAnotherPickup() {
+        var menu = stoneMenu();
+        var batch = new PickupBatch();
+        var stone = new ItemStack(Items.STONE, 64);
+        collect(batch, 3, stone, 64);
+        settle(batch, menu);
+        serverSlot(batch, 3, stone);
+        batch.tickReceipt();
+        serverSlot(batch, 25, ItemStack.EMPTY);
+        settle(batch, menu);
+        assertTrue(inventory.getItem(3).isEmpty());
+        assertEquals(64, inventory.getItem(25).getCount());
+        assertTrue(inventory.getItem(35).isEmpty());
+    }
+
+    @Test void refilledSourceNeedsPickupEvidenceAndOnlyNewQuantityMoves() {
+        var menu = stoneMenu();
+        var batch = new PickupBatch();
+        var stone = new ItemStack(Items.STONE, 64);
+        collect(batch, 3, stone, 64);
+        settle(batch, menu);
+        serverSlot(batch, 3, stone);
+        serverSlot(batch, 25, stone);
+        settle(batch, menu);
+        assertEquals(64, inventory.getItem(3).getCount());
+        batch.collected(stone, 5, false);
+        settle(batch, menu);
+        assertEquals(59, inventory.getItem(3).getCount());
+        assertEquals(5, inventory.getItem(35).getCount());
+    }
+
+    @Test void displacedDifferentPickupKeepsItsOwnIdentity() {
+        var menu = stoneMenu();
+        var batch = new PickupBatch();
+        var stone = new ItemStack(Items.STONE, 64);
+        var iron = new ItemStack(Items.IRON_INGOT, 7);
+        collect(batch, 3, stone, 64);
+        settle(batch, menu);
+        batch.collected(iron, 7, false);
+        serverSlot(batch, 25, iron); // report before the server executes the swap
+        serverSlot(batch, 25, stone);
+        serverSlot(batch, 3, iron);
+        settle(batch, menu);
+        assertTrue(inventory.getItem(3).isEmpty());
+        assertTrue(ItemStack.matches(iron, inventory.getItem(35)));
+        assertTrue(ItemStack.matches(stone, inventory.getItem(25)));
+    }
+
+    @Test void latePickupNoticeMovesOnlyTheIncrease() {
+        var menu = stoneMenu();
+        var batch = new PickupBatch();
+        inventory.setItem(3, new ItemStack(Items.STONE, 12));
+        serverSlot(batch, 3, new ItemStack(Items.STONE, 17));
+        settle(batch, menu);
+        batch.collected(new ItemStack(Items.STONE), 5, false);
+        settle(batch, menu);
+        assertEquals(12, inventory.getItem(3).getCount());
+        assertEquals(5, inventory.getItem(25).getCount());
+    }
+
+    @Test void manualMoveEndsOwnershipOfThePredictedSwap() {
+        var menu = stoneMenu();
+        var batch = new PickupBatch();
+        var stone = new ItemStack(Items.STONE, 64);
+        collect(batch, 3, stone, 64);
+        settle(batch, menu);
+        batch.clear();
+        serverSlot(batch, 3, stone);
+        serverSlot(batch, 25, ItemStack.EMPTY);
+        settle(batch, menu);
+        assertEquals(64, inventory.getItem(3).getCount());
+        assertTrue(inventory.getItem(25).isEmpty());
+    }
+
     @Test void groundPickupsMatchEnchantmentsAndNeverEnterStorage() {
         var menu = ChestMenu.threeRows(5, inventory);
         homes.toggle(1, fortune);
@@ -643,6 +777,7 @@ class ReservationTest {
         for (int i = 0; i < 20; i++) batch.tickReceipt();
         batch.updated(1, ItemStack.EMPTY, silk);
         assertFalse(batch.hasGains());
+        batch.clear(); // Start an independent mismatched-item case.
         batch.collected(silk, 1, false);
         batch.updated(2, ItemStack.EMPTY, fortune);
         assertFalse(batch.hasGains());
@@ -737,6 +872,8 @@ class ReservationTest {
         inventory.setItem(2, ItemStack.EMPTY);
         batch.updated(2, silk, ItemStack.EMPTY);
         batch.updated(8, ItemStack.EMPTY, silk);
+        assertFalse(batch.hasGains());
+        for (int i = 0; i < 20; i++) batch.tickReceipt();
         assertTrue(batch.finished());
         route(batch, menu);
         assertTrue(ItemStack.matches(fortune, inventory.getItem(7)));
