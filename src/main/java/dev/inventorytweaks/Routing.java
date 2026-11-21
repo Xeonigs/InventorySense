@@ -40,21 +40,23 @@ public final class Routing {
         if (!supported(menu) || source == null || !source.hasItem()
                 || !source.mayPickup(player)) return Result.VANILLA;
         Inventory inventory = player.getInventory();
-        boolean betweenRows = menu instanceof InventoryMenu;
+        boolean personalMenu = menu instanceof InventoryMenu;
         boolean fromPlayer = playerSlot(source, inventory);
-        if (betweenRows && !fromPlayer) return Result.VANILLA;
-        boolean deposit = !betweenRows && fromPlayer;
+        boolean betweenRows = personalMenu && fromPlayer;
+        boolean removingEquipment = personalMenu && !fromPlayer && reservableSlot(source, inventory);
+        if (personalMenu && !betweenRows && !removingEquipment) return Result.VANILLA;
+        boolean deposit = !personalMenu && fromPlayer;
         if (deposit && ender == null) return Result.VANILLA;
 
-        boolean protect = protectWithdrawals && !betweenRows && !fromPlayer;
+        boolean protect = protectWithdrawals && !personalMenu && !fromPlayer;
         boolean holdingStack = !menu.getCarried().isEmpty();
-        if (!deposit && !player.isCreative() && !player.isSpectator()) {
+        if (!removingEquipment && !deposit && !player.isCreative() && !player.isSpectator()) {
             int amount = Math.min(source.getItem().getCount(), OffhandReservations.capacity(
                     reservations, source.getItem(), inventory.getItem(Inventory.SLOT_OFFHAND)));
             if (amount > 0 && OffhandReservations.move(player, menu, source, amount, reservations, click)
                     && !source.hasItem()) return Result.HANDLED;
         }
-        if (holdingStack && !protect) return Result.VANILLA;
+        if (holdingStack && !protect && !removingEquipment) return Result.VANILLA;
         ItemStack incoming = source.getItem();
         boolean fromHotbar = betweenRows && Inventory.isHotbarSlot(source.getContainerSlot());
         var targets = new ArrayList<Target>();
@@ -62,7 +64,7 @@ public final class Routing {
         boolean hasReservation = false;
         boolean hasMatchingSpace = false;
         boolean skippedReservedSpace = false;
-        var ordered = betweenRows || deposit ? menu.slots : menu.slots.reversed();
+        var ordered = personalMenu || deposit ? menu.slots : menu.slots.reversed();
         for (Slot slot : ordered) {
             if (!slot.isActive() || (deposit ? slot.container == inventory : !playerSlot(slot, inventory))) continue;
             int index = slot.getContainerSlot();
@@ -94,7 +96,7 @@ public final class Routing {
         if (holdingStack) {
             // Vanilla visits compatible stacks first, then empty slots, in reverse menu order.
             vanillaOrder.sort(Comparator.comparing(slot -> !slot.hasItem()));
-            if (sameWithdrawal(vanillaOrder, targets, incoming)) return Result.VANILLA;
+            if (!removingEquipment && sameWithdrawal(vanillaOrder, targets, incoming)) return Result.VANILLA;
             boolean busy = false;
             for (Target target : targets) {
                 if (!source.hasItem()) return Result.HANDLED;

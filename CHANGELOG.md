@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.1.8 — Returning equipment to inventory
+
+- Shift-clicking from any worn armor slot or the offhand now checks all 36 normal player slots for matching reservations. Exact and custom rules use the same priorities as other transfers.
+- Equipment reservations stay in place when you take the item off. Stackable offhand items merge into available space and keep any excess in the offhand when the inventory is full.
+
 ## 0.1.7 — Offhand reservations
 
 - Reserve or clear the offhand with the reservation binding in the survival inventory. Holding the binding opens the custom rule editor.

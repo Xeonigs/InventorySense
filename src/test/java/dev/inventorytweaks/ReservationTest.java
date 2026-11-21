@@ -78,6 +78,100 @@ class ReservationTest {
         return Routing.transfer(menu, source, player, homes, ender, protect, (id, button, action) -> menu.clicked(id, button, action, player));
     }
 
+    @ParameterizedTest @ValueSource(strings = {"HEAD", "CHEST", "LEGS", "FEET", "OFFHAND"})
+    void removingEquipmentChecksBackpackAndHotbarAndLeavesEquipmentHome(String name) {
+        var equipment = EquipmentSlot.valueOf(name);
+        int index = equipment.getIndex(Inventory.INVENTORY_SIZE);
+        when(player.canUseSlot(equipment)).thenReturn(true);
+        var menu = new InventoryMenu(inventory, false, player);
+        var item = new ItemStack(switch (equipment) {
+            case HEAD -> Items.DIAMOND_HELMET;
+            case CHEST -> Items.DIAMOND_CHESTPLATE;
+            case LEGS -> Items.DIAMOND_LEGGINGS;
+            case FEET -> Items.DIAMOND_BOOTS;
+            default -> Items.SHIELD;
+        });
+        item.set(DataComponents.CUSTOM_NAME, Component.literal("Travel kit"));
+        int exactHome = equipment == EquipmentSlot.HEAD || equipment == EquipmentSlot.OFFHAND ? 5 : 23;
+        int typeHome = exactHome == 5 ? 23 : 5;
+        homes.set(typeHome, ReservationRule.type(item.getItem()));
+        homes.toggle(exactHome, item);
+        homes.toggle(index, item);
+        inventory.setItem(index, item.copy());
+        Slot source = menu.slots.stream().filter(slot -> slot.container == inventory && slot.getContainerSlot() == index)
+                .findFirst().orElseThrow();
+        shift(menu, source);
+        assertTrue(ItemStack.matches(item, inventory.getItem(exactHome)));
+        assertTrue(source.getItem().isEmpty());
+        assertNotNull(homes.rule(index));
+        inventory.setItem(exactHome, new ItemStack(Items.DIRT));
+        inventory.setItem(index, item.copy());
+        shift(menu, source);
+        assertTrue(ItemStack.matches(item, inventory.getItem(typeHome)));
+        assertTrue(inventory.getItem(exactHome).is(Items.DIRT));
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true,false})
+    void partialOffhandRemovalNeverLosesTheRemainder(boolean holding) {
+        var menu = new InventoryMenu(inventory, false, player);
+        var source = menu.getSlot(InventoryMenu.SHIELD_SLOT);
+        var torches = new ItemStack(Items.TORCH, 16);
+        homes.toggle(Inventory.SLOT_OFFHAND, torches);
+        homes.toggle(6, torches);
+        for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.DIRT, 64));
+        inventory.setItem(6, new ItemStack(Items.TORCH, 60));
+        inventory.setItem(Inventory.SLOT_OFFHAND, torches.copy());
+        var held = holding ? new ItemStack(Items.EMERALD, 11) : ItemStack.EMPTY;
+        menu.setCarried(held.copy());
+        assertEquals(Routing.Result.HANDLED, transfer(menu, source, null, true));
+        assertEquals(64, inventory.getItem(6).getCount());
+        assertEquals(12, source.getItem().getCount());
+        assertTrue(ItemStack.matches(held, menu.getCarried()));
+        assertEquals(Routing.Result.HANDLED, transfer(menu, source, null, true));
+        assertEquals(12, source.getItem().getCount());
+    }
+
+    @Test void heldCursorOffhandRemovalTargetsEmptyBackpackSlot() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var shield = new ItemStack(Items.SHIELD);
+        homes.toggle(28, shield);
+        inventory.setItem(Inventory.SLOT_OFFHAND, shield.copy());
+        menu.setCarried(silk.copy());
+        transfer(menu, menu.getSlot(InventoryMenu.SHIELD_SLOT), null, true);
+        assertTrue(inventory.getItem(28).is(Items.SHIELD));
+        assertTrue(inventory.getItem(Inventory.SLOT_OFFHAND).isEmpty());
+        assertTrue(ItemStack.matches(silk, menu.getCarried()));
+    }
+
+    @Test void equipmentRemovalWithoutInventoryReservationsStillUsesVanilla() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var helmet = new ItemStack(Items.DIAMOND_HELMET);
+        inventory.setItem(Inventory.SLOT_OFFHAND, helmet.copy());
+        homes.toggle(Inventory.SLOT_OFFHAND, helmet);
+        assertEquals(Routing.Result.VANILLA, Routing.transfer(menu, menu.getSlot(InventoryMenu.SHIELD_SLOT),
+                player, homes, null, true, (id, button, input) -> fail("Vanilla should handle this transfer")));
+    }
+
+    @Test void bindingCurseStillPreventsUnequipping() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var boots = new ItemStack(Items.DIAMOND_BOOTS);
+        boots.enchant(registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.BINDING_CURSE), 1);
+        homes.toggle(22, boots);
+        inventory.setItem(36, boots.copy());
+        shift(menu, menu.getSlot(InventoryMenu.ARMOR_SLOT_END - 1));
+        assertTrue(ItemStack.matches(boots, inventory.getItem(36)));
+        assertTrue(inventory.getItem(22).isEmpty());
+    }
+
+    @Test void craftingSlotIsNotAnEquipmentSource() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var craft = menu.getSlot(InventoryMenu.CRAFT_SLOT_START);
+        craft.set(silk.copy());
+        homes.toggle(23, silk);
+        assertEquals(Routing.Result.VANILLA, Routing.transfer(menu, craft, player, homes, null, false,
+                (id, button, input) -> fail("Unexpected click from crafting grid")));
+    }
+
     @Test void withdrawalSettingDefaultsOffAndSurvivesRestartInBothStates() {
         var file = directory.resolve("preferences/settings.properties");
         var settings = new WithdrawalSettings(file);

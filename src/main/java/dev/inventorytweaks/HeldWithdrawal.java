@@ -13,7 +13,12 @@ final class HeldWithdrawal {
     static boolean move(AbstractContainerMenu menu, Player player, Slot source, Slot target,
                         Reservations homes, PickupBatch.Click click) {
         Inventory inventory = player.getInventory();
+        boolean fromOffhand = source.container == inventory && source.getContainerSlot() == Inventory.SLOT_OFFHAND;
         if (!target.hasItem()) {
+            if (fromOffhand) {
+                swapOffhand(click, target);
+                return true;
+            }
             int destination = target.getContainerSlot();
             if (Inventory.isHotbarSlot(destination)) {
                 click.send(source.index, destination, ContainerInput.SWAP);
@@ -33,6 +38,7 @@ final class HeldWithdrawal {
         Slot exchangeBuffer = null;
         Slot compatibleBuffer = null;
         for (Slot buffer : menu.slots) {
+            if (menu instanceof InventoryMenu && !Routing.playerSlot(buffer, inventory)) continue;
             if (buffer == source || buffer == target || !buffer.isActive() || !buffer.mayPickup(player)
                     || !buffer.mayPlace(held) || held.getCount() > buffer.getMaxStackSize(held)) continue;
             if (buffer.container == inventory && homes.rank(buffer.getContainerSlot(), held) == ReservationRule.OVERFLOW) continue;
@@ -53,8 +59,8 @@ final class HeldWithdrawal {
         // Reach the offhand through the destination slot. Each three-click exchange
         // leaves the destination in place and exchanges the cursor with the offhand.
         var offhand = inventory.getItem(Inventory.SLOT_OFFHAND);
-        if (offhand.isEmpty() || (!ItemStack.isSameItemSameComponents(held, offhand)
-                && !held.has(DataComponents.BUNDLE_CONTENTS) && canExchange(source, offhand))) {
+        if (!fromOffhand && (offhand.isEmpty() || (!ItemStack.isSameItemSameComponents(held, offhand)
+                && !held.has(DataComponents.BUNDLE_CONTENTS) && canExchange(source, offhand)))) {
             exchangeOffhand(click, target);
             merge(click, source, target);
             exchangeOffhand(click, target);

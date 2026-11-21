@@ -4,7 +4,7 @@ Client-side slot reservations for Minecraft Java **26.3**, Fabric Loader **0.19.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.1.7.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.1.8.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -43,6 +43,8 @@ A matching shield, totem or other item can go straight to the empty offhand on a
 
 **F** still swaps hands. If you put a torch in a shield's reserved offhand, the torch stays there and an incoming shield uses ordinary routing. Consuming a totem leaves the slot empty until a fresh matching pickup or a deliberate transfer. If an item matches several homes, a matching armor slot takes priority, followed by the offhand and then the normal player inventory.
 
+**Removing equipment:** In your survival inventory, shift-click any worn armor piece or the item in your offhand to send it to a matching available hotbar or backpack slot. Its equipment reservation stays in place. For example, a shield can have both an offhand reservation and a backpack reservation: shift-clicking it out of your offhand sends it to its backpack home. Occupied slots keep their items, and compatible stacks can merge up to their normal limit.
+
 ## Armor reservations
 
 Put on the helmet, chestplate, leggings or boots you want to reserve. In your survival inventory, hover over the **worn piece** and press **R**. You can take the piece off afterward. Press **R** over the same equipment slot to clear its reservation, even when empty.
@@ -73,7 +75,7 @@ See [features and acceptance criteria](FEATURES.md) for scope and verification s
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.1.7.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.1.8.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 21 November 2026. Covers version 0.1.7, including offhand reservations.
+Updated 21 November 2026. Covers version 0.1.8, including returning equipped items to reserved inventory slots.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 82 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 93 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -117,6 +117,13 @@ Prediction begins after a matching inventory increase confirms a pickup. It uses
 | O1 | Tap the binding over the survival offhand to reserve or clear it. Hold to edit a custom rule. Persist the rule through restart. | Local survival passed for an exact shield, a custom torch item type, a restart and clearing the rule. The marker and ghost use the same slot renderer as player reservations. Their offhand appearance across GUI scales is pending. |
 | O2 | Return matching withdrawals and freshly picked-up items to an available offhand, preserving a manual choice and respecting normal stack limits. | Local survival passed for shield withdrawal, shield pickup, an F-key swap, a torch kept in the offhand and a 60-to-64 torch merge. A protected shift-double-click with a named emerald on the cursor left fourteen excess torches in storage. Automated checks passed for the supported storage types, exact signature matching, occupied offhand, pickup preview, partial merges and cursor preservation. |
 | O3 | Move only the newly collected quantity. Consuming or removing an offhand item must leave spares in the backpack. | Automated checks passed for a consumed totem, offhand pickup receipts, predicted quantities and older inventory stacks. Local survival confirmed a backpack spare stayed put while idle, including after restart. |
+
+## 0.1.8 returning equipment to inventory
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| U1 | Shift-click worn armor or an offhand item into a matching hotbar or backpack slot. Preserve the source reservation and use the next available destination if its home is occupied. | Automated checks passed for all four armor slots and the offhand, exact versus item-type priority, occupied homes and held cursor items. Local survival passed for all five sources, reserved hotbar and backpack destinations, a held emerald stack, the retained helmet reservation and fallback when dirt occupied the helmet’s home. |
+| U2 | Respect offhand stack limits, leave excess in the source, and honor vanilla restrictions on removing worn items. | Automated checks passed for partial and full inventory transfers, a held cursor, Curse of Binding and excluding crafting slots. |
 
 ## Deferred features
 
