@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 53 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 67 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -108,6 +108,7 @@ Prediction begins after a matching inventory increase confirms a pickup. It uses
 | W1 | Keep nonmatching items in storage when only protected slots have capacity. Allow matching homes, ordinary space and partial merges. | Automated checks passed for all supported storage menu types, an occupied nonmatching reserved stack, returning remainders and sending zero clicks on a fully blocked withdrawal. |
 | W2 | Keep the setting off by default and apply it only to storage withdrawals. | Automated checks passed for both persisted values, ender chest deposits, transfers between player inventory rows and protecting a stack held on the cursor. Local survival confirmed a ground pickup could use a reserved overflow slot with protection on. |
 | W3 | Offer the same setting through the reservation editor and optional Mod Menu integration. Preserve the open storage menu and persist changes immediately. | Local Minecraft 26.3 passed without Mod Menu and with Mod Menu 21.0.1 after restart. The chest stayed open, a matching pickaxe withdrew, four cobblestone merged, twelve stayed in the chest and the blocked notice was set. Turning protection off restored overflow on the integrated server. |
+| W4 | Shift-double-click with an item on the cursor to withdraw all matching stacks that fit. Keep the held stack and skip nonmatching reserved slots. | Local survival passed for 97 cobblestone across three stacks with a named emerald on the cursor. With four units of room, four transferred and fourteen stayed behind. A second partial withdrawal preserved a 13-cobblestone cursor. The integrated server confirmed counts and the protected slot. Automated checks cover all supported storage menu types, same-type cursor splits, backpack targets, matching homes and restoring an occupied offhand. |
 
 ## Deferred features
 
@@ -129,6 +130,8 @@ The 0.1.4 armor checks are recorded in `../../work/armor-check/run-release/first
 The expanded family editor checks are recorded in `../../work/family-check/release/first-pass.ok` and `../../work/family-check/release/restart.ok`. The ender chest, armor and mixed-list checks are in `../../work/family-check/release/ender-list.ok`.
 
 Withdrawal protection runs are recorded in `../../work/withdrawal-check/verified/first-pass.ok` and `../../work/withdrawal-check/verified/restart.ok`.
+
+The bulk withdrawal hotfix runs are recorded in `../../work/bulk-check/verified/first-pass.ok` and `../../work/bulk-check/verified/same-cursor.ok`.
 
 Next verification should cover a remote vanilla server, the remaining control and persistence workflows, visual feedback across GUI scales, and the display cases marked pending above.
 

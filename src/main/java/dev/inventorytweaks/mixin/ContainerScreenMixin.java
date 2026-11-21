@@ -147,7 +147,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         Reservations ender = EnderChestReservations.forMenu(menu);
         var result = Routing.transfer(menu, slot, mc.player, ClientReservations.store(mc), ender,
             ClientReservations.protectWithdrawals(),
-            index -> mc.gameMode.handleContainerInput(menu.containerId, index, 0, ContainerInput.PICKUP, mc.player));
+            (index, key, input) -> mc.gameMode.handleContainerInput(menu.containerId, index, key, input, mc.player));
         if (result != Routing.Result.VANILLA) ci.cancel();
         if (result == Routing.Result.RESERVED_SPACE || result == Routing.Result.CURSOR_BUSY) {
             inventorytweaks$notice = Component.translatable(result == Routing.Result.RESERVED_SPACE

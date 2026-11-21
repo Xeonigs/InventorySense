@@ -75,7 +75,7 @@ class ReservationTest {
     }
 
     Routing.Result transfer(AbstractContainerMenu menu, Slot source, Reservations ender, boolean protect) {
-        return Routing.transfer(menu, source, player, homes, ender, protect, id -> menu.clicked(id, 0, ContainerInput.PICKUP, player));
+        return Routing.transfer(menu, source, player, homes, ender, protect, (id, button, action) -> menu.clicked(id, button, action, player));
     }
 
     @Test void withdrawalSettingDefaultsOffAndSurvivesRestartInBothStates() {
@@ -106,7 +106,7 @@ class ReservationTest {
         assertTrue(inventory.getItem(4).isEmpty());
         assertTrue(menu.getCarried().isEmpty());
         assertEquals(Routing.Result.RESERVED_SPACE, Routing.transfer(menu, source, player, homes, null, true,
-                i -> fail("A fully blocked withdrawal must send zero clicks")));
+                (id, button, action) -> fail("A fully blocked withdrawal must send zero clicks")));
         source.set(fortune.copy());
         assertEquals(Routing.Result.HANDLED, transfer(menu, source, null, true));
         assertTrue(Reservations.matches(fortune, inventory.getItem(4)));
@@ -134,14 +134,98 @@ class ReservationTest {
         assertTrue(inventory.getItem(4).is(Items.STICK));
     }
 
-    @Test void protectedQuickMoveNeverOverwritesHeldStack() {
+    private Routing.Result withdrawHeld(AbstractContainerMenu menu, Slot source) {
+        var result = transfer(menu, source, null, true);
+        if (result == Routing.Result.VANILLA) menu.clicked(source.index, 0, ContainerInput.QUICK_MOVE, player);
+        return result;
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"chest", "double chest", "barrel", "ender chest", "shulker", "hopper", "dropper", "dispenser"})
+    void multipleHeldWithdrawalsUseOrdinaryCapacity(String type) {
+        var menu = storageMenu(type);
+        homes.toggle(8, silk); // First empty slot vanilla would try.
+        homes.toggle(7, fortune);
+        inventory.setItem(6, new ItemStack(Items.COBBLESTONE, 60));
+        var held = new ItemStack(Items.EMERALD, 13);
+        held.set(DataComponents.CUSTOM_NAME, Component.literal("Keep this stack"));
+        menu.setCarried(held.copy());
+        for (int i = 0; i < 3; i++) {
+            menu.getSlot(i).set(new ItemStack(Items.COBBLESTONE, 45));
+            withdrawHeld(menu, menu.getSlot(i));
+            assertFalse(menu.getSlot(i).hasItem());
+            assertTrue(ItemStack.matches(held, menu.getCarried()));
+        }
+        assertEquals(195, inventory.countItem(Items.COBBLESTONE));
+        assertTrue(inventory.getItem(7).isEmpty());
+        assertTrue(inventory.getItem(8).isEmpty());
+    }
+
+    @Test void heldWithdrawalUsesBackpackAndRestoresOccupiedOffhand() {
+        var menu = new ShulkerBoxMenu(1, inventory);
+        for (int i = 0; i < 9; i++) homes.toggle(i, silk);
+        var shield = new ItemStack(Items.SHIELD);
+        shield.setDamageValue(18);
+        inventory.setItem(Inventory.SLOT_OFFHAND, shield.copy());
+        var held = new ItemStack(Items.SHULKER_BOX);
+        menu.setCarried(held.copy());
+        menu.getSlot(0).set(new ItemStack(Items.IRON_INGOT, 32));
+        withdrawHeld(menu, menu.getSlot(0));
+        assertEquals(32, inventory.getItem(35).getCount());
+        assertFalse(menu.getSlot(0).hasItem());
+        assertTrue(ItemStack.matches(shield, inventory.getItem(Inventory.SLOT_OFFHAND)));
+        assertTrue(ItemStack.matches(held, menu.getCarried()));
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true,false})
+    void heldBulkMergeStopsAtProtectedSpace(boolean sameItem) {
         var menu = ChestMenu.threeRows(1, inventory);
-        homes.toggle(4, silk);
-        menu.getSlot(0).set(new ItemStack(Items.STICK));
-        menu.setCarried(new ItemStack(Items.EMERALD));
-        assertEquals(Routing.Result.CURSOR_BUSY, Routing.transfer(menu, menu.getSlot(0), player, homes, null, true,
-                i -> fail("Occupied cursor")));
-        assertTrue(menu.getCarried().is(Items.EMERALD));
+        for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.DIRT, 64));
+        homes.toggle(8, silk);
+        inventory.setItem(8, new ItemStack(Items.COBBLESTONE, 41));
+        inventory.setItem(7, new ItemStack(Items.COBBLESTONE, 60));
+        menu.getSlot(0).set(new ItemStack(Items.COBBLESTONE, 16));
+        var held = new ItemStack(sameItem ? Items.COBBLESTONE : Items.EMERALD, 11);
+        menu.setCarried(held.copy());
+        assertEquals(Routing.Result.RESERVED_SPACE, withdrawHeld(menu, menu.getSlot(0)));
+        assertEquals(12, menu.getSlot(0).getItem().getCount());
+        assertEquals(64, inventory.getItem(7).getCount());
+        assertEquals(41, inventory.getItem(8).getCount());
+        assertEquals(Routing.Result.RESERVED_SPACE, withdrawHeld(menu, menu.getSlot(0)));
+        assertTrue(ItemStack.matches(held, menu.getCarried()));
+        assertFalse(menu.getSlot(1).hasItem());
+    }
+
+    @ParameterizedTest @ValueSource(ints = {7, 13, 25})
+    void heldStackCanRejoinItsOriginalPartialStackDuringADenseMerge(int heldCount) {
+        var menu = ChestMenu.threeRows(1, inventory);
+        for (Slot slot : menu.slots) slot.set(new ItemStack(Items.COBBLESTONE, 64));
+        inventory.setItem(Inventory.SLOT_OFFHAND, new ItemStack(Items.COBBLESTONE, 64));
+        homes.toggle(8, silk);
+        inventory.setItem(8, new ItemStack(Items.COBBLESTONE, 39));
+        inventory.setItem(7, new ItemStack(Items.COBBLESTONE, 61));
+        var held = new ItemStack(Items.COBBLESTONE, heldCount);
+        menu.setCarried(held.copy());
+        menu.getSlot(0).set(new ItemStack(Items.COBBLESTONE, 9));
+        menu.getSlot(1).set(new ItemStack(Items.COBBLESTONE, 13));
+        assertEquals(Routing.Result.RESERVED_SPACE, withdrawHeld(menu, menu.getSlot(0)));
+        assertEquals(6, menu.getSlot(0).getItem().getCount());
+        assertEquals(13, menu.getSlot(1).getItem().getCount());
+        assertEquals(39, inventory.getItem(8).getCount());
+        assertEquals(64, inventory.getItem(7).getCount());
+        assertTrue(ItemStack.matches(held, menu.getCarried()));
+    }
+
+    @Test void matchingHomeBeatsAnEarlierEmptySlotWithCursorHeld() {
+        var menu = ChestMenu.threeRows(1, inventory);
+        homes.toggle(12, fortune);
+        menu.getSlot(0).set(fortune.copy());
+        var held = new ItemStack(Items.DIAMOND, 5);
+        menu.setCarried(held.copy());
+        withdrawHeld(menu, menu.getSlot(0));
+        assertTrue(ItemStack.matches(fortune, inventory.getItem(12)));
+        assertTrue(inventory.getItem(8).isEmpty());
+        assertFalse(menu.getSlot(0).hasItem());
+        assertTrue(ItemStack.matches(held, menu.getCarried()));
     }
 
     @Test void enderDepositsAndPlayerWithdrawals() {

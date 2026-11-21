@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.function.IntConsumer;
+import java.util.List;
 
 public final class Routing {
     private Routing() {}
@@ -34,7 +34,7 @@ public final class Routing {
 
     public static Result transfer(AbstractContainerMenu menu, Slot source, Player player,
                                    Reservations reservations, Reservations ender,
-                                   boolean protectWithdrawals, IntConsumer pickup) {
+                                   boolean protectWithdrawals, PickupBatch.Click click) {
         if (!supported(menu) || source == null || !source.hasItem()
                 || !source.mayPickup(player)) return Result.VANILLA;
         Inventory inventory = player.getInventory();
@@ -50,6 +50,7 @@ public final class Routing {
         ItemStack incoming = source.getItem();
         boolean fromHotbar = betweenRows && Inventory.isHotbarSlot(source.getContainerSlot());
         var targets = new ArrayList<Target>();
+        var vanillaOrder = new ArrayList<Slot>();
         boolean hasReservation = false;
         boolean hasMatchingSpace = false;
         boolean skippedReservedSpace = false;
@@ -61,6 +62,7 @@ public final class Routing {
             ItemStack pattern = deposit ? ender.icon(index) : reservations.icon(index);
             hasReservation |= !pattern.isEmpty();
             if (!accepts(slot, incoming)) continue;
+            if (holdingStack) vanillaOrder.add(slot);
             int group = (deposit ? ender : reservations).rank(index, incoming);
             if (protect && group == ReservationRule.OVERFLOW) {
                 skippedReservedSpace = true;
@@ -77,21 +79,43 @@ public final class Routing {
                 return Result.VANILLA;
         }
         if (targets.isEmpty()) return skippedReservedSpace ? Result.RESERVED_SPACE : Result.HANDLED;
-        // Vanilla quick-move can run with a held stack. Never pick up another stack over it.
-        if (holdingStack) return skippedReservedSpace ? Result.CURSOR_BUSY : Result.VANILLA;
         targets.sort(Comparator.comparingInt(Target::priority));
-        pickup.accept(source.index);
+        if (holdingStack) {
+            // Vanilla visits compatible stacks first, then empty slots, in reverse menu order.
+            vanillaOrder.sort(Comparator.comparing(slot -> !slot.hasItem()));
+            if (sameWithdrawal(vanillaOrder, targets, incoming)) return Result.VANILLA;
+            boolean busy = false;
+            for (Target target : targets) {
+                if (!source.hasItem()) return Result.HANDLED;
+                if (!HeldWithdrawal.move(menu, player, source, target.slot(), reservations, click)) busy = true;
+            }
+            if (!source.hasItem()) return Result.HANDLED;
+            if (busy) return Result.CURSOR_BUSY;
+            return skippedReservedSpace ? Result.RESERVED_SPACE : Result.HANDLED;
+        }
+        click.pickup(source.index, 0);
         for (Target target : targets) {
             ItemStack carried = menu.getCarried();
             if (carried.isEmpty()) break;
-            if (accepts(target.slot(), carried)) pickup.accept(target.slot().index);
+            if (accepts(target.slot(), carried)) click.pickup(target.slot().index, 0);
         }
         // A partial transfer returns its remainder to the source, just like a vanilla shift-click.
         if (!menu.getCarried().isEmpty()) {
-            pickup.accept(source.index);
+            click.pickup(source.index, 0);
             if (skippedReservedSpace) return Result.RESERVED_SPACE;
         }
         return Result.HANDLED;
+    }
+
+    private static boolean sameWithdrawal(List<Slot> vanilla, List<Target> allowed, ItemStack incoming) {
+        int remaining = incoming.getCount();
+        for (int i = 0; i < vanilla.size(); i++) {
+            Slot slot = vanilla.get(i);
+            if (i >= allowed.size() || allowed.get(i).slot() != slot) return false;
+            remaining -= slot.getMaxStackSize(incoming) - slot.getItem().getCount();
+            if (remaining <= 0) break;
+        }
+        return true;
     }
 
     private static boolean accepts(Slot slot, ItemStack stack) {

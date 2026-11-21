@@ -2,6 +2,8 @@
 
 ## 0.1.6 — Withdrawal protection
 
+- Fixed protected bulk withdrawals with a stack on the cursor. Shift-double-click now checks the available room for each matching stack and leaves excess in storage.
+
 - Added **Protect reserved slots when withdrawing**, off by default. Shift-clicks from storage can now leave excess items in the source slot when the only available player slots are reserved for something else.
 - Added a brief in-inventory message when protection limits a withdrawal. Matching reservations and normal stack merges still work.
 - Open the global setting through the reservation editor or through the optional Mod Menu integration. The choice persists across restarts.

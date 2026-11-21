@@ -18,7 +18,7 @@ Player inventory reservations are shared across worlds and servers within one Mi
 
 Hold **R** over a player slot, choose **Settings**, and turn on **Protect reserved slots when withdrawing**. If you have Mod Menu installed, you can also open **Mods → Inventory Tweaks → Configure**. The switch defaults to off and saves immediately for this Minecraft instance, across worlds and servers.
 
-With protection on, shift-clicking out of storage fills matching homes and ordinary slots. If only nonmatching reserved space is available, the item stays in storage and a brief message appears. If your ordinary cobblestone stack contains 60, four can merge and the rest stay in the source slot. A nonmatching reserved slot is protected even if you manually put a compatible stack there. Set down a held cursor stack if the screen asks you to do so.
+With protection on, shift-clicking out of storage fills matching homes and ordinary slots. If only nonmatching reserved space is available, the item stays in storage and a brief message appears. If your ordinary cobblestone stack contains 60, four can merge and the rest stay in the source slot. A nonmatching reserved slot is protected even if you manually put a compatible stack there. With a stack on the cursor, **Shift + double-left-click** a storage stack to withdraw matching stacks into available homes and ordinary space. The cursor keeps its original item and count. In a packed inventory, the mod may ask you to set down the cursor if it cannot safely complete a remaining merge.
 
 Protection applies to withdrawals from chests, barrels, ender chests, shulker boxes, hoppers, droppers and dispensers. Ground pickups and deposits can still use reserved slots as overflow. You can still place items by hand.
 
