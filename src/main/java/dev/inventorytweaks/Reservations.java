@@ -18,7 +18,7 @@ public final class Reservations {
     public static final int SIZE = 40;
     private final int size;
     private final Path path;
-    private final Map<Integer, ItemStack> icons = new HashMap<>();
+    private final Map<Integer, ReservationRule> rules = new HashMap<>();
     private HolderLookup.Provider registries;
     private JsonObject saved;
     private boolean readable;
@@ -29,7 +29,7 @@ public final class Reservations {
     public void load(HolderLookup.Provider current) {
         if (registries == current) return;
         registries = current;
-        icons.clear();
+        rules.clear();
         readable = false;
         try {
             saved = Files.notExists(path) ? new JsonObject() : JsonParser.parseString(Files.readString(path)).getAsJsonObject();
@@ -37,9 +37,8 @@ public final class Reservations {
             for (int i = 0; i < size; i++) {
                 var entry = saved.get(Integer.toString(i));
                 if (entry != null) {
-                    var result = ItemStack.CODEC.parse(ops, entry);
-                    if (result.isSuccess()) icons.put(i, result.getOrThrow());
-                    else LoggerFactory.getLogger("Inventory Tweaks").warn("Could not decode reservation {} in this world", i);
+                    try { rules.put(i, ReservationRule.decode(ops, entry)); }
+                    catch (RuntimeException e) { LoggerFactory.getLogger("Inventory Tweaks").warn("Could not decode reservation {}", i, e); }
                 }
             }
             readable = true;
@@ -48,7 +47,12 @@ public final class Reservations {
         }
     }
 
-    public ItemStack icon(int index) { return icons.getOrDefault(index, ItemStack.EMPTY); }
+    public ReservationRule rule(int index) { return rules.get(index); }
+    public ItemStack icon(int index) { return rule(index) == null ? ItemStack.EMPTY : rule(index).icon(); }
+    public int rank(int index, ItemStack stack) {
+        var rule = rule(index);
+        return rule == null ? ReservationRule.ORDINARY : rule.rank(stack);
+    }
 
     public static boolean matches(ItemStack pattern, ItemStack stack) {
         return !pattern.isEmpty() && ItemStack.isSameItem(pattern, stack)
@@ -58,22 +62,18 @@ public final class Reservations {
     }
 
     public boolean toggle(int index, ItemStack stack) {
+        if (!readable) return false;
+        if (saved.has(Integer.toString(index))) return set(index, null);
+        return !stack.isEmpty() && set(index, ReservationRule.exact(stack));
+    }
+
+    public boolean set(int index, ReservationRule rule) {
         if (!readable || index < 0 || index >= size) return false;
         String key = Integer.toString(index);
-        boolean clearing = saved.has(key);
-        if (!clearing && stack.isEmpty()) return false;
         var next = saved.deepCopy();
-        var sample = ItemStack.EMPTY;
         try {
-            if (clearing) {
-                next.remove(key);
-            } else {
-                sample = new ItemStack(stack.getItem());
-                sample.copyFrom(DataComponents.CUSTOM_NAME, stack);
-                sample.copyFrom(DataComponents.ENCHANTMENTS, stack);
-                sample.copyFrom(DataComponents.STORED_ENCHANTMENTS, stack);
-                next.add(key, ItemStack.CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), sample).getOrThrow());
-            }
+            if (rule == null) next.remove(key);
+            else next.add(key, rule.encode(registries.createSerializationContext(JsonOps.INSTANCE)));
             Files.createDirectories(path.getParent());
             Path temp = Files.createTempFile(path.getParent(), "inventory-tweaks-", ".tmp");
             try {
@@ -91,8 +91,8 @@ public final class Reservations {
             return false;
         }
         saved = next;
-        if (clearing) icons.remove(index);
-        else icons.put(index, sample);
+        if (rule == null) rules.remove(index);
+        else rules.put(index, rule);
         return true;
     }
 }

@@ -24,6 +24,10 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     @Unique private int inventorytweaks$flashSlot = -1;
     @Unique private long inventorytweaks$flashUntil;
     @Unique private int inventorytweaks$consumedButton = -1;
+    @Unique private Slot inventorytweaks$pressed;
+    @Unique private long inventorytweaks$pressedAt;
+    @Unique private boolean inventorytweaks$openingEditor;
+    @Unique private static final long INVENTORYTWEAKS_HOLD = 450_000_000L;
     @Unique private ItemStack[] inventorytweaks$view;
 
     @Inject(method = {"extractSlots", "extractTooltip"}, at = @At("HEAD"))
@@ -51,7 +55,8 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
             && !(mc.gui.screen() instanceof CreativeModeInventoryScreen) && Routing.supported(menu);
     }
 
-    @Override public boolean inventorytweaks$toggleAt(double x, double y, boolean repeat) {
+    @Override public boolean inventorytweaks$press(double x, double y, boolean repeat) {
+        if (repeat) return inventorytweaks$pressed != null;
         Minecraft mc = Minecraft.getInstance();
         if (!inventorytweaks$active(mc)) return false;
         Slot slot = inventorytweaks$hover(x, y);
@@ -59,19 +64,58 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         boolean playerSlot = Routing.reservableSlot(slot, mc.player.getInventory());
         Reservations ender = EnderChestReservations.forMenu(menu);
         if (!playerSlot && ender == null) return false;
-        if (repeat) return true;
-        boolean changed = playerSlot ? ClientReservations.store(mc).toggle(slot.getContainerSlot(), slot.getItem())
-            : ender.toggle(slot.getContainerSlot(), slot.getItem());
-        if (!changed) return false;
+        inventorytweaks$pressed = slot;
+        inventorytweaks$pressedAt = System.nanoTime();
+        return true;
+    }
+
+    @Override public boolean inventorytweaks$release() {
+        Slot slot = inventorytweaks$pressed;
+        if (slot == null) return false;
+        inventorytweaks$finishPress(slot, System.nanoTime() - inventorytweaks$pressedAt >= INVENTORYTWEAKS_HOLD, false);
+        return true;
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void inventorytweaks$hold(CallbackInfo ci) {
+        if (!Minecraft.getInstance().isWindowActive()) inventorytweaks$pressed = null;
+        if (inventorytweaks$pressed != null && System.nanoTime() - inventorytweaks$pressedAt >= INVENTORYTWEAKS_HOLD)
+            inventorytweaks$finishPress(inventorytweaks$pressed, true, true);
+    }
+
+    @Unique private void inventorytweaks$finishPress(Slot slot, boolean held, boolean stillDown) {
+        inventorytweaks$pressed = null;
+        Minecraft mc = Minecraft.getInstance();
+        if (!inventorytweaks$active(mc)) return;
+        boolean own = Routing.reservableSlot(slot, mc.player.getInventory());
+        Reservations store = own ? ClientReservations.store(mc) : EnderChestReservations.forMenu(menu);
+        if (store == null) return;
+        if (held) {
+            inventorytweaks$openingEditor = true;
+            try {
+                mc.gui.setScreen(new ReservationEditor((AbstractContainerScreen<?>)(Object)this, slot, store, own, stillDown,
+                        () -> inventorytweaks$feedback(mc, slot)));
+            } finally { inventorytweaks$openingEditor = false; }
+        } else if (store.toggle(slot.getContainerSlot(), slot.getItem())) inventorytweaks$feedback(mc, slot);
+    }
+
+    @Inject(method = "removed", at = @At("HEAD"), cancellable = true)
+    private void inventorytweaks$leaveScreen(CallbackInfo ci) {
+        inventorytweaks$pressed = null;
+        inventorytweaks$consumedButton = -1;
+        // The editor temporarily replaces the screen while its server-side menu stays open.
+        if (inventorytweaks$openingEditor) ci.cancel();
+    }
+
+    @Unique private void inventorytweaks$feedback(Minecraft mc, Slot slot) {
         inventorytweaks$flashSlot = slot.index;
         inventorytweaks$flashUntil = System.nanoTime() + 200_000_000L;
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.15F, 0.22F));
-        return true;
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$mouseBind(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (ClientReservations.TOGGLE.matchesMouse(event) && inventorytweaks$toggleAt(event.x(), event.y(), false)) {
+        if (ClientReservations.TOGGLE.matchesMouse(event) && inventorytweaks$press(event.x(), event.y(), false)) {
             inventorytweaks$consumedButton = event.button();
             cir.setReturnValue(true);
         }
@@ -81,6 +125,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     private void inventorytweaks$release(MouseButtonEvent event, CallbackInfoReturnable<Boolean> cir) {
         if (inventorytweaks$consumedButton == event.button()) {
             inventorytweaks$consumedButton = -1;
+            inventorytweaks$release();
             cir.setReturnValue(true);
         }
     }

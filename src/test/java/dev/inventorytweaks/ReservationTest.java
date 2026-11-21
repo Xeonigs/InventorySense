@@ -523,6 +523,65 @@ class ReservationTest {
         assertTrue(ItemStack.matches(helmet, inventory.getItem(2)));
     }
 
+    @Test void materialAndCustomRulesPersistAlongsideLegacyExactItems() {
+        var axe = new ItemStack(Items.DIAMOND_AXE);
+        var swords = registries.lookupOrThrow(Registries.ENCHANTMENT);
+        var sharp = new ItemStack(Items.NETHERITE_SWORD);
+        sharp.set(DataComponents.CUSTOM_NAME, Component.literal("Twin"));
+        var smite = sharp.copy();
+        var weaker = sharp.copy();
+        sharp.enchant(swords.getOrThrow(Enchantments.SHARPNESS), 5);
+        smite.enchant(swords.getOrThrow(Enchantments.SMITE), 5);
+        weaker.enchant(swords.getOrThrow(Enchantments.SHARPNESS), 4);
+        var entries = java.util.List.of(new ReservationRule.Entry(silk, false), new ReservationRule.Entry(axe, true),
+                new ReservationRule.Entry(sharp, false), new ReservationRule.Entry(smite, false));
+        assertTrue(homes.toggle(8, fortune));
+        assertTrue(homes.set(7, ReservationRule.list(entries)));
+        assertTrue(homes.set(6, ReservationRule.swords()));
+        for (int i = 0; i < ReservationRule.MATERIALS.size(); i++)
+            assertTrue(homes.set(i + 10, ReservationRule.material(ReservationRule.MATERIALS.get(i))));
+        homes = reopen();
+        assertEquals(ReservationRule.Mode.SWORDS, homes.rule(6).mode());
+        assertEquals(1, homes.rank(7, sharp));
+        assertEquals(1, homes.rank(7, smite));
+        assertEquals(ReservationRule.OVERFLOW, homes.rank(7, weaker));
+        assertEquals(0, homes.rank(8, fortune));
+        assertEquals(ReservationRule.OVERFLOW, homes.rank(7, fortune));
+        silk.setDamageValue(240);
+        assertEquals(1, homes.rank(7, silk));
+        axe.set(DataComponents.CUSTOM_NAME, Component.literal("Lumber"));
+        assertEquals(2, homes.rank(7, axe));
+        for (int i = 0; i < ReservationRule.MATERIALS.size(); i++) {
+            var named = new ItemStack(ReservationRule.MATERIALS.get(i));
+            named.set(DataComponents.CUSTOM_NAME, Component.literal("Blade"));
+            assertEquals(2, homes.rank(i + 10, named));
+            assertEquals(ReservationRule.OVERFLOW, homes.rank(i + 10, axe));
+        }
+        assertTrue(homes.toggle(7, ItemStack.EMPTY));
+        assertNull(reopen().rule(7));
+    }
+
+    @Test void exactAndListedSwordsBeatMaterialDuringWithdrawalAndPickup() {
+        var menu = ChestMenu.threeRows(1, inventory);
+        var blade = new ItemStack(Items.NETHERITE_SWORD);
+        blade.set(DataComponents.CUSTOM_NAME, Component.literal("Blade"));
+        homes.set(8, ReservationRule.material(Items.NETHERITE_SWORD));
+        homes.set(5, ReservationRule.list(java.util.List.of(new ReservationRule.Entry(blade, false))));
+        homes.toggle(4, blade);
+        menu.getSlot(0).set(blade.copy());
+        shift(menu, menu.getSlot(0));
+        assertTrue(ItemStack.matches(blade, inventory.getItem(4)));
+        var batch = new PickupBatch();
+        collect(batch, 8, blade, 1);
+        assertTrue(ItemStack.matches(blade, batch.preview(player, menu, homes)[5]));
+        route(batch, menu);
+        assertTrue(ItemStack.matches(blade, inventory.getItem(5)));
+        assertTrue(inventory.getItem(8).isEmpty());
+        menu.getSlot(0).set(new ItemStack(Items.NETHERITE_SWORD));
+        shift(menu, menu.getSlot(0));
+        assertTrue(inventory.getItem(8).is(Items.NETHERITE_SWORD));
+    }
+
     @Test void signatureAndPersistence() {
         fortune.set(DataComponents.CUSTOM_NAME, Component.literal("Miner"));
         fortune.setDamageValue(450);

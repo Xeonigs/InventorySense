@@ -4,7 +4,7 @@ Client-side slot reservations for Minecraft Java **26.3**, Fabric Loader **0.19.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.1.4.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.1.5.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -13,6 +13,18 @@ For example, reserve hotbar slot 2 for a Fortune pickaxe and slot 5 for Silk Tou
 With your survival inventory open, shift-click transfers between the hotbar and the main inventory. With storage open, shift-clicking a player slot deposits into storage. A withdrawal checks the matching home first, then ordinary slots, then other reserved slots as overflow. Manually placed items keep their slots. Compatible stacks merge up to the normal stack limit.
 
 Player inventory reservations are shared across worlds and servers within one Minecraft instance. They are saved immediately to `config/inventory-tweaks.json`, indexed by player inventory slot. Key bindings are saved by Minecraft in `options.txt`.
+
+## Custom reservations
+
+Hover over an occupied or empty player slot and **hold R for about half a second**. The editor opens for the slot where you started holding the key. The same gesture works with a rebound reservation key and in your ender chest. A short tap still sets or clears an exact reservation.
+
+- **Any sword** accepts items in Minecraft’s swords tag, regardless of name, enchantments or wear.
+- **Material** lets you pick a wooden, stone, copper, iron, golden, diamond or netherite sword. All variants of that sword match.
+- **Custom list** accepts any one of the entries you select. Use **Exact copies** to pick items visible in the inventory or storage screen. These entries remember item type, custom name and enchantments. Use **Item types** to search the catalog and include every variant of an item. **Selected** lets you review and remove entries, including items you no longer carry.
+
+For example, add two differently enchanted netherite swords from **Exact copies** and add **Diamond Axe** from **Item types**. The slot now accepts either specific sword or any diamond axe. Hover over an item in the picker to see its details. **Save** applies the rule. **Cancel** or Escape discards your edits.
+
+When several available slots match, an exact reservation comes first, followed by an exact entry in a custom list, a material or item-type match, and finally **Any sword**. A matching armor reservation still has equipment priority. The faded slot icon shows one representative item; hold the key again to inspect the whole rule.
 
 ## Armor reservations
 
@@ -44,7 +56,7 @@ See [features and acceptance criteria](FEATURES.md) for scope and verification s
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.1.4.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.1.5.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

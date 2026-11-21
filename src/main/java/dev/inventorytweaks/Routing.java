@@ -55,10 +55,9 @@ public final class Routing {
             ItemStack pattern = deposit ? ender.icon(index) : reservations.icon(index);
             hasReservation |= !pattern.isEmpty();
             if (!accepts(slot, incoming)) continue;
-            boolean home = Reservations.matches(pattern, incoming);
-            hasMatchingSpace |= home;
+            int group = (deposit ? ender : reservations).rank(index, incoming);
+            hasMatchingSpace |= group < ReservationRule.ORDINARY;
             // Within each group, fill an existing compatible stack before opening a new one.
-            int group = home ? 0 : pattern.isEmpty() ? 1 : 2;
             targets.add(new Target(slot, group * 2 + (slot.hasItem() ? 0 : 1)));
         }
         if (!hasReservation) return false;

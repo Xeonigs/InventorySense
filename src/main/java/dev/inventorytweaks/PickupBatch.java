@@ -167,7 +167,7 @@ public final class PickupBatch {
                     moved = true;
                     continue;
                 }
-                int sourceRank = rank(homes.icon(from), item);
+                int sourceRank = homes.rank(from, item);
                 if (sourceRank == 0 || !source.mayPickup(player)) continue;
 
                 int target = bestDestination(slots, contents, homes, item, sourceRank);
@@ -197,7 +197,7 @@ public final class PickupBatch {
         } while (moved);
         // Keep a blocked pickup eligible if another slot update frees its home shortly afterwards.
         for (int i = 0; i < fresh.length; i++) {
-            if (fresh[i] > 0 && rank(homes.icon(i), contents[i]) != 0)
+            if (fresh[i] > 0 && homes.rank(i, contents[i]) != 0)
                 remaining[i] = new Gain(contents[i], fresh[i], expires[i]);
         }
         return new Plan(contents, remaining, moves);
@@ -216,7 +216,7 @@ public final class PickupBatch {
         for (int i = 0; i < slots.length; i++) {
             Slot slot = slots[i];
             if (slot == null || !slot.mayPlace(item) || capacity(slot, contents[i], item) == 0) continue;
-            int targetRank = rank(homes.icon(i), item);
+            int targetRank = homes.rank(i, item);
             if (targetRank >= sourceRank) continue;
             int score = targetRank * 2 + (contents[i].isEmpty() ? 1 : 0);
             if (score < best) {
@@ -238,16 +238,13 @@ public final class PickupBatch {
             Slot other = slots[i];
             ItemStack displaced = contents[i];
             if (fresh[i] != displaced.getCount() || displaced.has(DataComponents.BUNDLE_CONTENTS)) continue;
-            if (!Reservations.matches(homes.icon(i), item) || Reservations.matches(homes.icon(i), displaced)) continue;
+            int targetRank = homes.rank(i, item);
+            if (targetRank >= ReservationRule.ORDINARY || targetRank >= homes.rank(from, item)
+                    || homes.rank(i, displaced) < ReservationRule.ORDINARY) continue;
             if (other.mayPickup(player)
                     && other.mayPlace(item) && source.mayPlace(displaced)) return i;
         }
         return -1;
-    }
-
-    private static int rank(ItemStack pattern, ItemStack item) {
-        if (pattern.isEmpty()) return 1;
-        return Reservations.matches(pattern, item) ? 0 : 2;
     }
 
     private static int capacity(Slot slot, ItemStack current, ItemStack item) {

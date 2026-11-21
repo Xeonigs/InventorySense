@@ -26,6 +26,7 @@ public final class ClientReservations implements ClientModInitializer {
     }
 
     public interface HoverAction {
-        boolean inventorytweaks$toggleAt(double x, double y, boolean repeat);
+        boolean inventorytweaks$press(double x, double y, boolean repeat);
+        boolean inventorytweaks$release();
     }
 }

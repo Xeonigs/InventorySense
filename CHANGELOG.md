@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.1.5 — Custom reservations
+
+- Hold the reservation binding over a slot for 450 milliseconds to edit its rule. Tapping still sets or clears an exact reservation.
+- Choose any sword, one sword material, or a list mixing specific named or enchanted items with whole item types. The editor supports search, saved selections, Save and Cancel.
+- Shift-clicks, ground pickups and pickup prediction use the same rule priorities. Existing exact reservations load from the original files. Ender chest layouts keep their existing player and server scope.
+
 ## 0.1.4 — Armor slot reservations
 
 - Fixed the held sword fading to its reservation icon after shift-clicking armor out of a chest. The client now keeps later slot moves when Minecraft confirms the intermediate equip state.

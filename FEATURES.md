@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 20 November 2026. Covers version 0.1.4, including armor slot reservations.
+Updated 21 November 2026. Covers version 0.1.5, including custom reservation rules.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 37 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 39 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -91,6 +91,15 @@ Prediction begins after a matching inventory increase confirms a pickup. It uses
 | A4 | Keep worn armor in place and handle a spare normally. An empty slot with a cleared reservation leaves ground pickups in ordinary inventory. | Occupied helmet withdrawal and pickup after clearing passed in-game. An unrelated named occupant and mismatched incoming pieces passed automatically. |
 | A5 | Keep armor reservations and cleared slots across a Minecraft restart. | In-game passed after a fresh client launch. Three reserved pieces equipped again, and the helmet whose reservation had been cleared went into ordinary inventory. |
 | A6 | The selected sword stays visible after a helmet withdrawal without clicking the sword or closing the chest. | In a full-inventory survival test, the original build missed the sword in 262 of 264 frames. The patched build drew it in all 264 frames over 2.2 seconds. Client and server both retained the sword. Automated checks cover later manual moves, unrelated corrections and expired equip predictions. |
+
+## 0.1.5 custom reservations
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| C1 | Tap the binding to reserve an item exactly or clear an existing rule. Hold it for 450 ms to configure the original hovered slot, including an empty slot. Save commits the draft and Cancel discards it. | Passed in local survival for R, a rebound G key and a right mouse binding. Editing and clearing a saved list passed. The editor also returned to the same open chest. |
+| C2 | Accept any sword, a selected material, or a custom list of specific item signatures and item types. Exact entries distinguish names and enchantments and ignore wear. | Automated persistence and matching passed across all seven materials. In-game tests selected two named swords and a diamond axe type in the editor. |
+| C3 | Prioritize matching armor, then exact homes, exact list entries, material or type matches, and finally any sword. Apply the rule to pickup prediction, ground pickups and shift-click. | Automated pickup prediction and shift-click tests passed. Local survival withdrawals selected the correct overlapping homes; ground pickups used the saved rules after a client restart. |
+| C4 | Keep personal ender chest rules in their existing per-player and per-world or server layout. Limit armor slot choices to compatible items. | Implemented using the existing scoped storage and vanilla slot acceptance. Ender chest custom-rule UI and the armor picker have not been separately exercised in-game. |
 
 ## Deferred features
 

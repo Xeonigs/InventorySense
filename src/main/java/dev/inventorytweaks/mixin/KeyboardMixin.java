@@ -19,7 +19,15 @@ abstract class KeyboardMixin {
         if (mc.gui.screen() instanceof ClientReservations.HoverAction screen && ClientReservations.TOGGLE.matches(event)) {
             double x = mc.mouseHandler.getScaledXPos(mc.getWindow());
             double y = mc.mouseHandler.getScaledYPos(mc.getWindow());
-            if (screen.inventorytweaks$toggleAt(x, y, action == InputConstants.REPEAT)) ci.cancel();
+            if (screen.inventorytweaks$press(x, y, action == InputConstants.REPEAT)) ci.cancel();
         }
+    }
+
+    @Inject(method = "keyPress", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/gui/screens/Screen;keyReleased(Lnet/minecraft/client/input/KeyEvent;)Z"),
+        cancellable = true)
+    private void inventorytweaks$keyUp(long window, int action, KeyEvent event, CallbackInfo ci) {
+        if (Minecraft.getInstance().gui.screen() instanceof ClientReservations.HoverAction screen
+                && ClientReservations.TOGGLE.matches(event) && screen.inventorytweaks$release()) ci.cancel();
     }
 }

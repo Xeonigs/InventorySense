@@ -15,7 +15,7 @@ public final class ArmorReservations {
         int index = wearable.slot().getIndex(Inventory.INVENTORY_SIZE);
         if (index < Inventory.INVENTORY_SIZE || index >= Reservations.SIZE
                 || Inventory.EQUIPMENT_SLOT_MAPPING.get(index) != wearable.slot()) return null;
-        if (!Reservations.matches(homes.icon(index), item) || !player.getInventory().getItem(index).isEmpty()) return null;
+        if (homes.rank(index, item) >= ReservationRule.ORDINARY || !player.getInventory().getItem(index).isEmpty()) return null;
         InventoryMenu inventoryMenu = menu instanceof InventoryMenu visible ? visible : player.inventoryMenu;
         if (inventoryMenu != menu) {
             // Storage menus have no clickable armor slots. Only use items that normally equip from the hand.
