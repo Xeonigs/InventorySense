@@ -2,7 +2,15 @@ plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
+        filter { includeModule 'com.terraformersmc', 'modmenu' }
+    }
+}
+
 dependencies {
+    compileOnly('com.terraformersmc:modmenu:21.0.1') { transitive = false }
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     // Bundle only the Fabric modules used by the client, including Resource Loader's base dependency.

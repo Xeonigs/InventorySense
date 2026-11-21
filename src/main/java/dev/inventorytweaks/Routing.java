@@ -30,23 +30,29 @@ public final class Routing {
 
     private record Target(Slot slot, int priority) {}
 
-    public static boolean transfer(AbstractContainerMenu menu, Slot source, Player player,
+    public enum Result { VANILLA, HANDLED, RESERVED_SPACE, CURSOR_BUSY }
+
+    public static Result transfer(AbstractContainerMenu menu, Slot source, Player player,
                                    Reservations reservations, Reservations ender,
-                                   IntConsumer pickup) {
-        if (!supported(menu) || source == null || !source.hasItem() || !menu.getCarried().isEmpty()
-                || !source.mayPickup(player)) return false;
+                                   boolean protectWithdrawals, IntConsumer pickup) {
+        if (!supported(menu) || source == null || !source.hasItem()
+                || !source.mayPickup(player)) return Result.VANILLA;
         Inventory inventory = player.getInventory();
         boolean betweenRows = menu instanceof InventoryMenu;
         boolean fromPlayer = playerSlot(source, inventory);
-        if (betweenRows && !fromPlayer) return false;
+        if (betweenRows && !fromPlayer) return Result.VANILLA;
         boolean deposit = !betweenRows && fromPlayer;
-        if (deposit && ender == null) return false;
+        if (deposit && ender == null) return Result.VANILLA;
 
+        boolean protect = protectWithdrawals && !betweenRows && !fromPlayer;
+        boolean holdingStack = !menu.getCarried().isEmpty();
+        if (holdingStack && !protect) return Result.VANILLA;
         ItemStack incoming = source.getItem();
         boolean fromHotbar = betweenRows && Inventory.isHotbarSlot(source.getContainerSlot());
         var targets = new ArrayList<Target>();
         boolean hasReservation = false;
         boolean hasMatchingSpace = false;
+        boolean skippedReservedSpace = false;
         var ordered = betweenRows || deposit ? menu.slots : menu.slots.reversed();
         for (Slot slot : ordered) {
             if (!slot.isActive() || (deposit ? slot.container == inventory : !playerSlot(slot, inventory))) continue;
@@ -56,17 +62,23 @@ public final class Routing {
             hasReservation |= !pattern.isEmpty();
             if (!accepts(slot, incoming)) continue;
             int group = (deposit ? ender : reservations).rank(index, incoming);
+            if (protect && group == ReservationRule.OVERFLOW) {
+                skippedReservedSpace = true;
+                continue;
+            }
             hasMatchingSpace |= group < ReservationRule.ORDINARY;
             // Within each group, fill an existing compatible stack before opening a new one.
             targets.add(new Target(slot, group * 2 + (slot.hasItem() ? 0 : 1)));
         }
-        if (!hasReservation) return false;
+        if (!hasReservation) return Result.VANILLA;
         if (betweenRows && !hasMatchingSpace) {
             EquipmentSlot equipment = player.getEquipmentSlotForItem(incoming);
             if ((equipment.isArmor() || equipment == EquipmentSlot.OFFHAND) && player.getItemBySlot(equipment).isEmpty())
-                return false;
+                return Result.VANILLA;
         }
-        if (targets.isEmpty()) return true;
+        if (targets.isEmpty()) return skippedReservedSpace ? Result.RESERVED_SPACE : Result.HANDLED;
+        // Vanilla quick-move can run with a held stack. Never pick up another stack over it.
+        if (holdingStack) return skippedReservedSpace ? Result.CURSOR_BUSY : Result.VANILLA;
         targets.sort(Comparator.comparingInt(Target::priority));
         pickup.accept(source.index);
         for (Target target : targets) {
@@ -75,8 +87,11 @@ public final class Routing {
             if (accepts(target.slot(), carried)) pickup.accept(target.slot().index);
         }
         // A partial transfer returns its remainder to the source, just like a vanilla shift-click.
-        if (!menu.getCarried().isEmpty()) pickup.accept(source.index);
-        return true;
+        if (!menu.getCarried().isEmpty()) {
+            pickup.accept(source.index);
+            if (skippedReservedSpace) return Result.RESERVED_SPACE;
+        }
+        return Result.HANDLED;
     }
 
     private static boolean accepts(Slot slot, ItemStack stack) {

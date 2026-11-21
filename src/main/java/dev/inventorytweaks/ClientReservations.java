@@ -12,6 +12,11 @@ public final class ClientReservations implements ClientModInitializer {
     public static final KeyMapping TOGGLE = new KeyMapping("key.inventorytweaks.toggle",
         InputConstants.Type.KEYBOARD, InputConstants.KEY_R,
         KeyMapping.Category.register(Identifier.fromNamespaceAndPath("inventorytweaks", "inventory")));
+    static final WithdrawalSettings SETTINGS = new WithdrawalSettings(
+            FabricLoader.getInstance().getConfigDir().resolve("inventory-tweaks/settings.properties"));
+
+    public static boolean protectWithdrawals() { return SETTINGS.enabled(); }
+
     private static final Reservations STORE = new Reservations(
         FabricLoader.getInstance().getConfigDir().resolve("inventory-tweaks.json"));
 

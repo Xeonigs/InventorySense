@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.1.6 — Withdrawal protection
+
+- Added **Protect reserved slots when withdrawing**, off by default. Shift-clicks from storage can now leave excess items in the source slot when the only available player slots are reserved for something else.
+- Added a brief in-inventory message when protection limits a withdrawal. Matching reservations and normal stack merges still work.
+- Open the global setting through the reservation editor or through the optional Mod Menu integration. The choice persists across restarts.
+
 ## 0.1.5 — Custom reservations
 
 - Hold the reservation binding over a slot for 450 milliseconds to edit its rule. Tapping still sets or clears an exact reservation.

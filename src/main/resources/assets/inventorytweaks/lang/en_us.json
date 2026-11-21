@@ -1,4 +1,10 @@
 {
   "key.category.inventorytweaks.inventory": "Inventory Tweaks",
-  "key.inventorytweaks.toggle": "Toggle slot reservation"
+  "key.inventorytweaks.toggle": "Toggle slot reservation",
+  "inventorytweaks.settings.title": "Inventory Tweaks settings",
+  "inventorytweaks.settings.protect": "Protect reserved slots when withdrawing: %s",
+  "inventorytweaks.settings.hint": "Keep nonmatching items in storage when only reserved slots are free.",
+  "inventorytweaks.settings.save_failed": "Could not save this setting.",
+  "inventorytweaks.withdraw.reserved": "Only reserved slots are free.",
+  "inventorytweaks.withdraw.cursor": "Set down your held stack to withdraw safely."
 }

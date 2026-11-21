@@ -4,15 +4,23 @@ Client-side slot reservations for Minecraft Java **26.3**, Fabric Loader **0.19.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.1.5.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.1.6.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
 For example, reserve hotbar slot 2 for a Fortune pickaxe and slot 5 for Silk Touch. Shift-click both into a chest. Shift-click them back in either order. Each goes to its own available home. The reservation compares item type, custom name and enchantment levels, so tool wear and anvil repair cost do not affect it.
 
-With your survival inventory open, shift-click transfers between the hotbar and the main inventory. With storage open, shift-clicking a player slot deposits into storage. A withdrawal checks the matching home first, then ordinary slots, then other reserved slots as overflow. Manually placed items keep their slots. Compatible stacks merge up to the normal stack limit.
+With your survival inventory open, shift-click transfers between the hotbar and the main inventory. With storage open, shift-clicking a player slot deposits into storage. By default, a withdrawal checks the matching home first, then ordinary slots, then other reserved slots as overflow. Manually placed items keep their slots. Compatible stacks merge up to the normal stack limit.
 
 Player inventory reservations are shared across worlds and servers within one Minecraft instance. They are saved immediately to `config/inventory-tweaks.json`, indexed by player inventory slot. Key bindings are saved by Minecraft in `options.txt`.
+
+## Protect reserved slots when withdrawing
+
+Hold **R** over a player slot, choose **Settings**, and turn on **Protect reserved slots when withdrawing**. If you have Mod Menu installed, you can also open **Mods → Inventory Tweaks → Configure**. The switch defaults to off and saves immediately for this Minecraft instance, across worlds and servers.
+
+With protection on, shift-clicking out of storage fills matching homes and ordinary slots. If only nonmatching reserved space is available, the item stays in storage and a brief message appears. If your ordinary cobblestone stack contains 60, four can merge and the rest stay in the source slot. A nonmatching reserved slot is protected even if you manually put a compatible stack there. Set down a held cursor stack if the screen asks you to do so.
+
+Protection applies to withdrawals from chests, barrels, ender chests, shulker boxes, hoppers, droppers and dispensers. Ground pickups and deposits can still use reserved slots as overflow. You can still place items by hand.
 
 ## Custom reservations
 
@@ -57,7 +65,7 @@ See [features and acceptance criteria](FEATURES.md) for scope and verification s
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.1.5.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.1.6.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.*;
@@ -29,6 +30,8 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     @Unique private boolean inventorytweaks$openingEditor;
     @Unique private static final long INVENTORYTWEAKS_HOLD = 450_000_000L;
     @Unique private ItemStack[] inventorytweaks$view;
+    @Unique private Component inventorytweaks$notice;
+    @Unique private long inventorytweaks$noticeUntil;
 
     @Inject(method = {"extractSlots", "extractTooltip"}, at = @At("HEAD"))
     private void inventorytweaks$beginDisplay(CallbackInfo ci) { inventorytweaks$view = PickupDisplay.current(); }
@@ -142,8 +145,25 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
             return;
         }
         Reservations ender = EnderChestReservations.forMenu(menu);
-        if (Routing.transfer(menu, slot, mc.player, ClientReservations.store(mc), ender,
-            index -> mc.gameMode.handleContainerInput(menu.containerId, index, 0, ContainerInput.PICKUP, mc.player))) ci.cancel();
+        var result = Routing.transfer(menu, slot, mc.player, ClientReservations.store(mc), ender,
+            ClientReservations.protectWithdrawals(),
+            index -> mc.gameMode.handleContainerInput(menu.containerId, index, 0, ContainerInput.PICKUP, mc.player));
+        if (result != Routing.Result.VANILLA) ci.cancel();
+        if (result == Routing.Result.RESERVED_SPACE || result == Routing.Result.CURSOR_BUSY) {
+            inventorytweaks$notice = Component.translatable(result == Routing.Result.RESERVED_SPACE
+                    ? "inventorytweaks.withdraw.reserved" : "inventorytweaks.withdraw.cursor");
+            inventorytweaks$noticeUntil = System.nanoTime() + 1_500_000_000L;
+        }
+    }
+
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void inventorytweaks$withdrawalNotice(GuiGraphicsExtractor g, int x, int y, float delta, CallbackInfo ci) {
+        if (inventorytweaks$notice == null || System.nanoTime() >= inventorytweaks$noticeUntil) return;
+        var font = Minecraft.getInstance().font;
+        int middle = g.guiWidth() / 2;
+        int half = font.width(inventorytweaks$notice) / 2 + 5;
+        g.fill(middle - half, 2, middle + half, 7 + font.lineHeight, 0xE0202020);
+        g.centeredText(font, inventorytweaks$notice, middle, 5, 0xFFFFFFFF);
     }
 
     @Inject(method = "extractSlot", at = @At("TAIL"))

@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 21 November 2026. Covers version 0.1.5, including custom reservation rules.
+Updated 21 November 2026. Covers version 0.1.6, including optional withdrawal protection.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 41 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 53 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -34,7 +34,7 @@ This document records the agreed behavior, release scope and available verificat
 | P6 | In survival inventory, shift-click a tool from main inventory into its available matching hotbar home even when an earlier ordinary slot is empty. | Automated passed. |
 | P7 | In survival inventory, shift-click a tool from hotbar into its exact reserved main inventory slot. | Automated passed. |
 | P8 | A tool already in its home can leave by shift-click. With a chest open, it can leave for the chest and return to its player home. Its reservation persists. | Automated passed. |
-| P9 | Unrelated items prefer ordinary slots and use empty reserved slots as overflow. An unrelated occupant stays in place and an incoming matching tool uses another available slot. | Automated passed. Occupied-home ground pickup also passed in-game. |
+| P9 | By default, unrelated items prefer ordinary slots and use empty reserved slots as overflow. An unrelated occupant stays in place and an incoming matching tool uses another available slot. | Automated passed. Occupied-home ground pickup also passed in-game. |
 | P10 | Compatible stacks merge up to normal limits and untransferred quantities stay available. | Automated passed. |
 | P11 | Controls shows category Inventory Tweaks and action Toggle slot reservation, default R. Rebinding takes effect immediately and persists after restart. | Implemented. Complete rebind and restart acceptance run pending. |
 | P12 | Reserved slots have a persistent small marker and show a faded item icon when empty. | Implemented. Prediction rendering tests confirmed absence of an overlapping ghost on a displayed pickup. Complete visual acceptance run pending. |
@@ -101,6 +101,14 @@ Prediction begins after a matching inventory increase confirms a pickup. It uses
 | C3 | Prioritize matching armor, exact homes, exact list entries, individual item types, individual families and finally broad groups. | Local survival passed for nine overlapping homes on chest withdrawal and ground pickup after restart. Both client and server agreed on the positions of the iron and enchanted diamond pickaxes, spear, mace, axe, shovel, hoe, bow and sword. Automated pickup prediction and shift-click tests passed. |
 | C4 | Keep personal ender chest rules in their existing per-player and per-world or server layout. Limit armor slot choices to compatible items. | Local survival passed for a family reservation inside an ender chest, an axe deposited into it, a named axe withdrawn into a custom-list slot, and a named diamond helmet equipped through a saved item-type rule. Remote multiplayer verification is pending. |
 
+## 0.1.6 withdrawal protection
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| W1 | Keep nonmatching items in storage when only protected slots have capacity. Allow matching homes, ordinary space and partial merges. | Automated checks passed for all supported storage menu types, an occupied nonmatching reserved stack, returning remainders and sending zero clicks on a fully blocked withdrawal. |
+| W2 | Keep the setting off by default and apply it only to storage withdrawals. | Automated checks passed for both persisted values, ender chest deposits, transfers between player inventory rows and protecting a stack held on the cursor. Local survival confirmed a ground pickup could use a reserved overflow slot with protection on. |
+| W3 | Offer the same setting through the reservation editor and optional Mod Menu integration. Preserve the open storage menu and persist changes immediately. | Local Minecraft 26.3 passed without Mod Menu and with Mod Menu 21.0.1 after restart. The chest stayed open, a matching pickaxe withdrew, four cobblestone merged, twelve stayed in the chest and the blocked notice was set. Turning protection off restored overflow on the integrated server. |
+
 ## Deferred features
 
 - Hotbar refill.
@@ -119,6 +127,8 @@ Development evidence retained beside the project includes `../../work/display-ch
 The 0.1.4 armor checks are recorded in `../../work/armor-check/run-release/first-pass.ok` and `../../work/armor-check/run-release/restart.ok`.
 
 The expanded family editor checks are recorded in `../../work/family-check/release/first-pass.ok` and `../../work/family-check/release/restart.ok`. The ender chest, armor and mixed-list checks are in `../../work/family-check/release/ender-list.ok`.
+
+Withdrawal protection runs are recorded in `../../work/withdrawal-check/verified/first-pass.ok` and `../../work/withdrawal-check/verified/restart.ok`.
 
 Next verification should cover a remote vanilla server, the remaining control and persistence workflows, visual feedback across GUI scales, and the display cases marked pending above.
 

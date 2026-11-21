@@ -130,8 +130,9 @@ public final class ReservationEditor extends Screen {
         previous = button(0, 161, 30, "<", () -> { page--; refreshGrid(); });
         next = button(262, 161, 30, ">", () -> { page++; refreshGrid(); });
         previous.visible = next.visible = mode != Mode.EXACT;
-        button(0, 194, 140, "Cancel", this::onClose);
-        save = button(152, 194, 140, "Save", this::save);
+        button(0, 194, 92, "Cancel", this::onClose);
+        button(100, 194, 92, "Settings", () -> minecraft.gui.setScreen(new SettingsScreen(this)));
+        save = button(200, 194, 92, "Save", this::save);
         choices = options();
         refreshGrid();
     }
@@ -206,7 +207,7 @@ public final class ReservationEditor extends Screen {
         refreshGrid();
     }
 
-    private boolean valid() {
+    boolean valid() {
         return minecraft.player != null && minecraft.player.isAlive() && minecraft.player.containerMenu == parent.getMenu();
     }
 

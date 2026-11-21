@@ -5,7 +5,10 @@
   "name": "Inventory Tweaks",
   "description": "Reserve player and ender chest slots, route shift-clicks, and send ground pickups to their player inventory homes.",
   "environment": "client",
-  "entrypoints": { "client": ["dev.inventorytweaks.ClientReservations"] },
+  "entrypoints": {
+    "client": ["dev.inventorytweaks.ClientReservations"],
+    "modmenu": ["dev.inventorytweaks.ModMenuIntegration"]
+  },
   "mixins": ["inventorytweaks.client.mixins.json"],
   "depends": { "minecraft": "${minecraft}", "fabricloader": ">=${loader}", "java": ">=25" }
 }
