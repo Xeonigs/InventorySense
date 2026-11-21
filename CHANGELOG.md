@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.1.7 — Offhand reservations
+
+- Reserve or clear the offhand with the reservation binding in the survival inventory. Holding the binding opens the custom rule editor.
+- Route matching storage withdrawals and new pickups into an empty offhand. Top up compatible stacks while respecting stack limits, exact signatures and manually equipped items.
+- Show the offhand in pickup prediction and keep manual hand swaps in control. A consumed totem does not trigger a search for spares in the backpack.
+
 ## 0.1.6 — Withdrawal protection
 
 - Fixed protected bulk withdrawals with a stack on the cursor. Shift-double-click now checks the available room for each matching stack and leaves excess in storage.

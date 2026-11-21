@@ -27,6 +27,12 @@ abstract class HotbarDisplayMixin {
         return PickupDisplay.forInventory(inventorytweaks$view, inventory, slot, original.call(inventory, slot));
     }
 
+    @WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;getOffhandItem()Lnet/minecraft/world/item/ItemStack;"))
+    private ItemStack inventorytweaks$offhand(net.minecraft.world.entity.player.Player player, Operation<ItemStack> original) {
+        return PickupDisplay.forInventory(inventorytweaks$view, player.getInventory(), Inventory.SLOT_OFFHAND, original.call(player));
+    }
+
     @WrapOperation(method = "tick()V", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/player/Inventory;getSelectedItem()Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack inventorytweaks$itemName(Inventory inventory, Operation<ItemStack> original) {

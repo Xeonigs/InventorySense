@@ -15,7 +15,7 @@ import java.util.Objects;
 
 public final class Reservations {
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
-    public static final int SIZE = 40;
+    public static final int SIZE = net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND + 1;
     private final int size;
     private final Path path;
     private final Map<Integer, ReservationRule> rules = new HashMap<>();

@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 21 November 2026. Covers version 0.1.6, including optional withdrawal protection.
+Updated 21 November 2026. Covers version 0.1.7, including offhand reservations.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 67 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 82 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -110,6 +110,14 @@ Prediction begins after a matching inventory increase confirms a pickup. It uses
 | W3 | Offer the same setting through the reservation editor and optional Mod Menu integration. Preserve the open storage menu and persist changes immediately. | Local Minecraft 26.3 passed without Mod Menu and with Mod Menu 21.0.1 after restart. The chest stayed open, a matching pickaxe withdrew, four cobblestone merged, twelve stayed in the chest and the blocked notice was set. Turning protection off restored overflow on the integrated server. |
 | W4 | Shift-double-click with an item on the cursor to withdraw all matching stacks that fit. Keep the held stack and skip nonmatching reserved slots. | Local survival passed for 97 cobblestone across three stacks with a named emerald on the cursor. With four units of room, four transferred and fourteen stayed behind. A second partial withdrawal preserved a 13-cobblestone cursor. The integrated server confirmed counts and the protected slot. Automated checks cover all supported storage menu types, same-type cursor splits, backpack targets, matching homes and restoring an occupied offhand. |
 
+## 0.1.7 offhand reservations
+
+| ID | Acceptance criterion | Verification |
+| --- | --- | --- |
+| O1 | Tap the binding over the survival offhand to reserve or clear it. Hold to edit a custom rule. Persist the rule through restart. | Local survival passed for an exact shield, a custom torch item type, a restart and clearing the rule. The marker and ghost use the same slot renderer as player reservations. Their offhand appearance across GUI scales is pending. |
+| O2 | Return matching withdrawals and freshly picked-up items to an available offhand, preserving a manual choice and respecting normal stack limits. | Local survival passed for shield withdrawal, shield pickup, an F-key swap, a torch kept in the offhand and a 60-to-64 torch merge. A protected shift-double-click with a named emerald on the cursor left fourteen excess torches in storage. Automated checks passed for the supported storage types, exact signature matching, occupied offhand, pickup preview, partial merges and cursor preservation. |
+| O3 | Move only the newly collected quantity. Consuming or removing an offhand item must leave spares in the backpack. | Automated checks passed for a consumed totem, offhand pickup receipts, predicted quantities and older inventory stacks. Local survival confirmed a backpack spare stayed put while idle, including after restart. |
+
 ## Deferred features
 
 - Hotbar refill.
@@ -132,6 +140,8 @@ The expanded family editor checks are recorded in `../../work/family-check/relea
 Withdrawal protection runs are recorded in `../../work/withdrawal-check/verified/first-pass.ok` and `../../work/withdrawal-check/verified/restart.ok`.
 
 The bulk withdrawal hotfix runs are recorded in `../../work/bulk-check/verified/first-pass.ok` and `../../work/bulk-check/verified/same-cursor.ok`.
+
+Offhand survival and restart checks are recorded in `../../work/offhand-check/live/first-pass.ok` and `../../work/offhand-check/live/restart.ok`. The protected bulk check is in `../../work/offhand-check/live/bulk.ok`.
 
 Next verification should cover a remote vanilla server, the remaining control and persistence workflows, visual feedback across GUI scales, and the display cases marked pending above.
 

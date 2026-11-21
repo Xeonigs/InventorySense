@@ -1,6 +1,7 @@
 package dev.inventorytweaks.mixin;
 
 import dev.inventorytweaks.ClientReservations;
+import dev.inventorytweaks.OffhandReservations;
 import dev.inventorytweaks.ArmorEquipSync;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import java.util.List;
@@ -11,6 +12,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -62,7 +64,9 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
         if (!(mc.level.getEntity(packet.getItemId()) instanceof ItemEntity entity)) return;
         if (inventorytweaks$menu != player.containerMenu) inventorytweaks$cancelPickups();
         inventorytweaks$menu = player.containerMenu;
-        inventorytweaks$batch.collected(entity.getItem(), packet.getAmount());
+        var held = player.getInventory().getItem(Inventory.SLOT_OFFHAND);
+        boolean eligible = OffhandReservations.capacity(ClientReservations.store(mc), entity.getItem(), held) > 0;
+        inventorytweaks$batch.collected(entity.getItem(), packet.getAmount(), eligible);
     }
 
     @Inject(method = "handleContainerSetSlot", at = @At(value = "INVOKE",
@@ -73,7 +77,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
         AbstractContainerMenu menu = packet.getContainerId() == 0 ? player.inventoryMenu : player.containerMenu;
         if (menu.containerId != packet.getContainerId() || packet.getSlot() < 0 || packet.getSlot() >= menu.slots.size()) return;
         Slot slot = menu.getSlot(packet.getSlot());
-        if (Routing.playerSlot(slot, player.getInventory()))
+        if (Routing.playerSlot(slot, player.getInventory()) || (slot.container == player.getInventory() && slot.getContainerSlot() == Inventory.SLOT_OFFHAND))
             inventorytweaks$batch.updated(slot.getContainerSlot(), slot.getItem(), packet.getItem());
     }
 
@@ -81,7 +85,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
         target = "Lnet/minecraft/network/protocol/game/ClientboundSetPlayerInventoryPacket;slot()I", ordinal = 0))
     private void inventorytweaks$inventoryChange(ClientboundSetPlayerInventoryPacket packet, CallbackInfo ci) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && inventorytweaks$menu == player.containerMenu && packet.slot() >= 0 && packet.slot() < 36)
+        if (player != null && inventorytweaks$menu == player.containerMenu && packet.slot() >= 0 && (packet.slot() < Inventory.INVENTORY_SIZE || packet.slot() == Inventory.SLOT_OFFHAND))
             inventorytweaks$batch.updated(packet.slot(), player.getInventory().getItem(packet.slot()), packet.contents());
     }
 

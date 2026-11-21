@@ -228,6 +228,136 @@ class ReservationTest {
         assertTrue(ItemStack.matches(held, menu.getCarried()));
     }
 
+    @ParameterizedTest @ValueSource(strings = {"chest", "double chest", "barrel", "ender chest", "shulker", "hopper", "dropper", "dispenser"})
+    void matchingWithdrawalReachesOffhandWithoutDisplacingAnOccupant(String type) {
+        int hand = Inventory.SLOT_OFFHAND;
+        var menu = storageMenu(type);
+        var shield = new ItemStack(Items.SHIELD);
+        shield.set(DataComponents.CUSTOM_NAME, Component.literal("Guard"));
+        homes.toggle(hand, shield);
+        homes.toggle(5, shield);
+        homes = reopen();
+        shield.setDamageValue(20);
+        menu.getSlot(0).set(shield.copy());
+        menu.setCarried(new ItemStack(Items.DIAMOND, 3));
+        assertEquals(Routing.Result.HANDLED, transfer(menu, menu.getSlot(0), null, true));
+        assertTrue(ItemStack.matches(shield, inventory.getItem(hand)));
+        assertEquals(3, menu.getCarried().getCount());
+        inventory.setItem(hand, new ItemStack(Items.TORCH, 8));
+        menu.setCarried(ItemStack.EMPTY);
+        menu.getSlot(1).set(shield.copy());
+        shift(menu, menu.getSlot(1));
+        assertTrue(ItemStack.matches(shield, inventory.getItem(5)));
+        assertEquals(8, inventory.getItem(hand).getCount());
+        inventory.setItem(hand, ItemStack.EMPTY);
+        menu.getSlot(0).set(new ItemStack(Items.SHIELD));
+        shift(menu, menu.getSlot(0));
+        assertTrue(inventory.getItem(hand).isEmpty());
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true,false})
+    void onlyFreshPickupAmountCanTopUpOffhand(boolean storageOpen) {
+        int hand = Inventory.SLOT_OFFHAND;
+        AbstractContainerMenu menu = storageOpen ? ChestMenu.threeRows(1, inventory) : new InventoryMenu(inventory, false, player);
+        homes.set(hand, ReservationRule.type(Items.TORCH));
+        var torch = new ItemStack(Items.TORCH);
+        inventory.setItem(hand, torch.copyWithCount(50));
+        inventory.setItem(6, torch.copyWithCount(27));
+        for (int i = 9; i < 36; i++) inventory.setItem(i, new ItemStack(Items.IRON_INGOT, i));
+        var batch = new PickupBatch();
+        collect(batch, 6, torch, 4);
+        var view = batch.preview(player, menu, homes);
+        assertEquals(54, view[hand].getCount());
+        assertEquals(27, view[6].getCount());
+        route(batch, menu);
+        assertEquals(54, inventory.getItem(hand).getCount());
+        assertEquals(27, inventory.getItem(6).getCount());
+        collect(batch, 6, torch, 15);
+        route(batch, menu);
+        assertEquals(64, inventory.getItem(hand).getCount());
+        assertEquals(32, inventory.getItem(6).getCount());
+        for (int i = 9; i < 36; i++) assertEquals(i, inventory.getItem(i).getCount());
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true,false})
+    void offhandMergeHonorsWithdrawalProtectionAndCursor(boolean holding) {
+        int hand = Inventory.SLOT_OFFHAND;
+        var menu = ChestMenu.threeRows(1, inventory);
+        var rockets = new ItemStack(Items.FIREWORK_ROCKET);
+        homes.toggle(hand, rockets);
+        homes.toggle(8, silk);
+        for (int i = 0; i < 36; i++) if (i != 8) inventory.setItem(i, new ItemStack(Items.DIRT, 64));
+        inventory.setItem(hand, rockets.copyWithCount(60));
+        var held = holding ? new ItemStack(Items.EMERALD, 3) : ItemStack.EMPTY;
+        menu.setCarried(held.copy());
+        menu.getSlot(0).set(rockets.copyWithCount(12));
+        assertEquals(Routing.Result.RESERVED_SPACE, transfer(menu, menu.getSlot(0), null, true));
+        assertEquals(64, inventory.getItem(hand).getCount());
+        assertEquals(8, menu.getSlot(0).getItem().getCount());
+        assertTrue(ItemStack.matches(held, menu.getCarried()));
+        for (int i = 0; i < 36; i++) if (i != 8) assertEquals(64, inventory.getItem(i).getCount());
+        assertTrue(inventory.getItem(8).isEmpty());
+    }
+
+    @Test void offhandIsEditableAndManualMovesDoNotRefillIt() {
+        int hand = Inventory.SLOT_OFFHAND;
+        var menu = new InventoryMenu(inventory, false, player);
+        Slot slot = menu.getSlot(InventoryMenu.SHIELD_SLOT);
+        assertTrue(Routing.reservableSlot(slot, inventory));
+        assertEquals(hand, slot.getContainerSlot());
+        var totem = new ItemStack(Items.TOTEM_OF_UNDYING);
+        homes.toggle(hand, totem);
+        inventory.setItem(4, totem.copy());
+        var batch = new PickupBatch();
+        batch.updated(4, ItemStack.EMPTY, totem); // Manual move without a pickup receipt.
+        route(batch, menu);
+        assertTrue(inventory.getItem(hand).isEmpty());
+        assertTrue(inventory.getItem(4).is(Items.TOTEM_OF_UNDYING));
+        shift(menu, at(menu, 4));
+        assertTrue(inventory.getItem(hand).is(Items.TOTEM_OF_UNDYING));
+        shift(menu, slot);
+        assertTrue(inventory.getItem(hand).isEmpty());
+        assertNotNull(reopen().rule(hand));
+        assertTrue(homes.toggle(hand, ItemStack.EMPTY));
+        assertNull(reopen().rule(hand));
+    }
+
+    @Test void consumingATotemDoesNotReconsiderAnEarlierBlockedPickup() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var totem = new ItemStack(Items.TOTEM_OF_UNDYING);
+        int hand = Inventory.SLOT_OFFHAND;
+        homes.toggle(hand, totem);
+        var batch = new PickupBatch();
+        inventory.setItem(hand, totem.copy());
+        collect(batch, 1, totem, 1);
+        inventory.setItem(hand, ItemStack.EMPTY);
+        batch.updated(hand, totem, ItemStack.EMPTY);
+        route(batch, menu);
+        assertTrue(inventory.getItem(hand).isEmpty());
+        assertTrue(inventory.getItem(1).is(Items.TOTEM_OF_UNDYING));
+        collect(batch, 2, totem, 1);
+        route(batch, menu);
+        assertTrue(inventory.getItem(hand).is(Items.TOTEM_OF_UNDYING));
+        assertTrue(inventory.getItem(2).isEmpty());
+        assertTrue(inventory.getItem(1).is(Items.TOTEM_OF_UNDYING));
+    }
+
+    @Test void vanillaOffhandMergeConsumesItsPickupReceipt() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        var torch = new ItemStack(Items.TORCH);
+        int hand = Inventory.SLOT_OFFHAND;
+        homes.toggle(hand, torch);
+        batch.collected(torch, 6, true);
+        batch.updated(hand, torch.copyWithCount(50), torch.copyWithCount(56));
+        inventory.setItem(hand, torch.copyWithCount(56));
+        batch.updated(2, ItemStack.EMPTY, torch.copyWithCount(6));
+        inventory.setItem(2, torch.copyWithCount(6));
+        route(batch, menu);
+        assertEquals(6, inventory.getItem(2).getCount());
+        assertEquals(56, inventory.getItem(hand).getCount());
+    }
+
     @Test void enderDepositsAndPlayerWithdrawals() {
         var menu = ChestMenu.threeRows(1, inventory);
         int home = 26;
@@ -305,7 +435,7 @@ class ReservationTest {
     void collect(PickupBatch batch, int index, ItemStack item, int amount) {
         ItemStack before = inventory.getItem(index);
         ItemStack after = item.copyWithCount(before.getCount() + amount);
-        batch.collected(item, amount);
+        batch.collected(item, amount, OffhandReservations.capacity(homes, item, inventory.getItem(Inventory.SLOT_OFFHAND)) > 0);
         batch.updated(index, before, after);
         inventory.setItem(index, after);
     }
@@ -415,11 +545,11 @@ class ReservationTest {
         inventory.setItem(0, fortune.copy());
         route(batch, menu);
         assertTrue(inventory.getItem(4).isEmpty());
-        batch.collected(silk, 1);
+        batch.collected(silk, 1, false);
         for (int i = 0; i < 20; i++) batch.tickReceipt();
         batch.updated(1, ItemStack.EMPTY, silk);
         assertFalse(batch.hasGains());
-        batch.collected(silk, 1);
+        batch.collected(silk, 1, false);
         batch.updated(2, ItemStack.EMPTY, fortune);
         assertFalse(batch.hasGains());
     }
@@ -435,7 +565,7 @@ class ReservationTest {
             int[] order = {a, b, c, 6-a-b-c};
             inventory.clearContent();
             var batch = new PickupBatch();
-            for (ItemStack item : tools) batch.collected(item, 1);
+            for (ItemStack item : tools) batch.collected(item, 1, false);
             for (int i = 0; i < order.length; i++) {
                 ItemStack item = tools[order[i]];
                 batch.updated(landed[i], ItemStack.EMPTY, item);
@@ -486,10 +616,10 @@ class ReservationTest {
         var menu = new InventoryMenu(inventory, false, player);
         var stone = new ItemStack(Items.COBBLESTONE);
         homes.toggle(20, stone);
-        batch.collected(stone, 9);
+        batch.collected(stone, 9, false);
         for (int i = 0; i < 19; i++) batch.tickReceipt();
-        batch.collected(stone, 3);
-        batch.collected(stone, 4);
+        batch.collected(stone, 3, false);
+        batch.collected(stone, 4, false);
         batch.tickReceipt();
         for (int i = 0; i < 2; i++) {
             ItemStack after = stone.copyWithCount(5);
@@ -507,7 +637,7 @@ class ReservationTest {
         homes.toggle(2, fortune);
         inventory.setItem(2, silk.copy());
         collect(batch, 7, fortune, 1);
-        batch.collected(silk, 1);
+        batch.collected(silk, 1, false);
         route(batch, menu);
         batch.clear();
         inventory.setItem(2, ItemStack.EMPTY);
@@ -525,7 +655,7 @@ class ReservationTest {
         inventory.setItem(0, stone.copyWithCount(12));
         inventory.setItem(20, stone.copyWithCount(61));
         var batch = new PickupBatch();
-        batch.collected(stone, 5);
+        batch.collected(stone, 5, false);
         assertNull(batch.preview(player, menu, homes));
         ItemStack after = stone.copyWithCount(17);
         batch.updated(0, inventory.getItem(0), after);

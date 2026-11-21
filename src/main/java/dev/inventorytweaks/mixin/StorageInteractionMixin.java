@@ -23,8 +23,12 @@ abstract class StorageInteractionMixin {
             target = "net/minecraft/network/protocol/game/ServerboundContainerClickPacket"))
     private ServerboundContainerClickPacket inventorytweaks$trackLaterClicks(ServerboundContainerClickPacket packet) {
         var mc = Minecraft.getInstance();
-        if (mc.player != null && mc.getConnection() instanceof ArmorEquipSync.Session session)
-            session.inventorytweaks$equipSync().clicked(mc.player.containerMenu, packet.changedSlots().keySet());
+        if (mc.player != null && mc.getConnection() instanceof ArmorEquipSync.Session session) {
+            var sync = session.inventorytweaks$equipSync();
+            sync.clicked(mc.player.containerMenu, packet.changedSlots().keySet());
+            if (packet.containerInput() == net.minecraft.world.inventory.ContainerInput.SWAP
+                    && packet.buttonNum() == net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND) sync.swappedOffhand();
+        }
         return packet;
     }
     @Inject(method = "handleContainerInput", at = @At("HEAD"))

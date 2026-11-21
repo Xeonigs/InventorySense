@@ -80,6 +80,7 @@ public final class ReservationEditor extends Screen {
         if (!own) return "Ender chest " + (i + 1);
         if (i < 9) return "Hotbar " + (i + 1);
         if (i < Inventory.INVENTORY_SIZE) return "Inventory " + (i - 8);
+        if (i == Inventory.SLOT_OFFHAND) return "Offhand";
         return switch (i) { case 36 -> "Boots"; case 37 -> "Leggings"; case 38 -> "Chest"; default -> "Head"; };
     }
 

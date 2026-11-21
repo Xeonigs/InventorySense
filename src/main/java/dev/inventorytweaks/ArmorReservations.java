@@ -13,7 +13,7 @@ public final class ArmorReservations {
         var wearable = item.get(DataComponents.EQUIPPABLE);
         if (wearable == null) return null;
         int index = wearable.slot().getIndex(Inventory.INVENTORY_SIZE);
-        if (index < Inventory.INVENTORY_SIZE || index >= Reservations.SIZE
+        if (index < Inventory.INVENTORY_SIZE || index >= Inventory.SLOT_OFFHAND
                 || Inventory.EQUIPMENT_SLOT_MAPPING.get(index) != wearable.slot()) return null;
         if (homes.rank(index, item) >= ReservationRule.ORDINARY || !player.getInventory().getItem(index).isEmpty()) return null;
         InventoryMenu inventoryMenu = menu instanceof InventoryMenu visible ? visible : player.inventoryMenu;

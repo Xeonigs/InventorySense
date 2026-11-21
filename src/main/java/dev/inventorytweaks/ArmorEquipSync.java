@@ -57,6 +57,10 @@ public final class ArmorEquipSync {
         }
     }
 
+    public void swappedOffhand() {
+        for (Equip equip : pending) equip.laterClicks().set(Inventory.SLOT_OFFHAND);
+    }
+
     public List<ItemStack> reconcile(InventoryMenu menu, List<ItemStack> received) {
         Equip equip = pending.peekFirst();
         if (equip == null || received.size() != menu.slots.size()) return received;

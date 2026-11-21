@@ -4,7 +4,7 @@ Client-side slot reservations for Minecraft Java **26.3**, Fabric Loader **0.19.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.1.6.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.1.7.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -34,6 +34,14 @@ Hover over an occupied or empty player slot and **hold R for about half a second
 For example, add two differently enchanted netherite swords from **Exact copies** and add **Diamond Axe** from **Item types**. The slot now accepts either specific sword or any diamond axe. Hover over an item in the picker to see its details. **Save** applies the rule. **Cancel** or Escape discards your edits.
 
 When several available slots match, an exact reservation comes first, followed by an exact entry in a custom list, a specific item type, a family such as **Pickaxes**, then a broader group such as **Any weapon**. Existing sword-family and sword-material reservations still load. A matching armor reservation still has equipment priority. The faded slot icon shows one representative item; hold the key again to inspect the whole rule.
+
+## Offhand reservations
+
+In your survival inventory, hover over the **offhand slot** and tap **R** to reserve the item in it. Tap again to clear the rule, even when the slot is empty. Hold **R** to choose a family, an item type or a custom list.
+
+A matching shield, totem or other item can go straight to the empty offhand on a storage withdrawal or successful ground pickup. On a vanilla server, Minecraft still decides whether the player can pick up a drop. Stackable items such as torches and rockets can top up a compatible offhand stack to its normal limit. Any excess follows your normal inventory and withdrawal rules. Shift-clicking a matching item in your own inventory can also send it to the offhand.
+
+**F** still swaps hands. If you put a torch in a shield's reserved offhand, the torch stays there and an incoming shield uses ordinary routing. Consuming a totem leaves the slot empty until a fresh matching pickup or a deliberate transfer. If an item matches several homes, a matching armor slot takes priority, followed by the offhand and then the normal player inventory.
 
 ## Armor reservations
 
@@ -65,7 +73,7 @@ See [features and acceptance criteria](FEATURES.md) for scope and verification s
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.1.6.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.1.7.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

@@ -24,8 +24,10 @@ public final class Routing {
     }
 
     public static boolean reservableSlot(Slot slot, Inventory inventory) {
-        return playerSlot(slot, inventory) || (slot instanceof ArmorSlot && slot.container == inventory
-                && slot.getContainerSlot() >= Inventory.INVENTORY_SIZE && slot.getContainerSlot() < Reservations.SIZE);
+        return slot != null && slot.container == inventory && (playerSlot(slot, inventory)
+                || slot.getContainerSlot() == Inventory.SLOT_OFFHAND
+                || (slot instanceof ArmorSlot && slot.getContainerSlot() >= Inventory.INVENTORY_SIZE
+                    && slot.getContainerSlot() < Inventory.SLOT_OFFHAND));
     }
 
     private record Target(Slot slot, int priority) {}
@@ -46,6 +48,12 @@ public final class Routing {
 
         boolean protect = protectWithdrawals && !betweenRows && !fromPlayer;
         boolean holdingStack = !menu.getCarried().isEmpty();
+        if (!deposit && !player.isCreative() && !player.isSpectator()) {
+            int amount = Math.min(source.getItem().getCount(), OffhandReservations.capacity(
+                    reservations, source.getItem(), inventory.getItem(Inventory.SLOT_OFFHAND)));
+            if (amount > 0 && OffhandReservations.move(player, menu, source, amount, reservations, click)
+                    && !source.hasItem()) return Result.HANDLED;
+        }
         if (holdingStack && !protect) return Result.VANILLA;
         ItemStack incoming = source.getItem();
         boolean fromHotbar = betweenRows && Inventory.isHotbarSlot(source.getContainerSlot());
@@ -72,10 +80,13 @@ public final class Routing {
             // Within each group, fill an existing compatible stack before opening a new one.
             targets.add(new Target(slot, group * 2 + (slot.hasItem() ? 0 : 1)));
         }
-        if (!hasReservation) return Result.VANILLA;
+        boolean reservedOffhand = betweenRows && reservations.rule(Inventory.SLOT_OFFHAND) != null
+                && inventory.getItem(Inventory.SLOT_OFFHAND).isEmpty()
+                && player.getEquipmentSlotForItem(incoming) == EquipmentSlot.OFFHAND;
+        if (!hasReservation && !reservedOffhand) return Result.VANILLA;
         if (betweenRows && !hasMatchingSpace) {
             EquipmentSlot equipment = player.getEquipmentSlotForItem(incoming);
-            if ((equipment.isArmor() || equipment == EquipmentSlot.OFFHAND) && player.getItemBySlot(equipment).isEmpty())
+            if ((equipment.isArmor() || (equipment == EquipmentSlot.OFFHAND && !reservedOffhand)) && player.getItemBySlot(equipment).isEmpty())
                 return Result.VANILLA;
         }
         if (targets.isEmpty()) return skippedReservedSpace ? Result.RESERVED_SPACE : Result.HANDLED;
