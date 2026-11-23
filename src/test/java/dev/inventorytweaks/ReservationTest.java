@@ -38,6 +38,21 @@ class ReservationTest {
         net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(registries).forEach(pending -> pending.apply());
     }
 
+    @Test void fullChestSortFinishesInOneCall() {
+        var menu = storageMenu("double chest");
+        player.containerMenu = menu;
+        for (int i = 0; i < 54; i++) {
+            var stack = new ItemStack(Items.STONE, 1 + (i + 1) % 54);
+            stack.set(DataComponents.CUSTOM_NAME, Component.literal(String.format("%02d", stack.getCount())));
+            menu.getSlot(i).set(stack);
+        }
+        var job = InventorySort.plan(menu, player, true, null, InventorySort.Mode.NAME, java.util.List.of());
+        assertEquals(InventorySort.State.DONE, job.execute(player,
+                (id, button, action) -> menu.clicked(id, button, action, player)));
+        for (int i = 0; i < 54; i++) assertEquals(i + 1, menu.getSlot(i).getItem().getCount());
+        assertTrue(menu.getCarried().isEmpty());
+    }
+
     @Test void overlappingCustomHomesCanAllBeFilled() {
         var menu = new InventoryMenu(inventory, false, player);
         var apple = new ReservationRule.Entry(new ItemStack(Items.APPLE), true);

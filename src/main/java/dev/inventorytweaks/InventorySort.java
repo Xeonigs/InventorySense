@@ -119,6 +119,14 @@ public final class InventorySort {
             this.moves = moves;
         }
 
+        public State execute(Player player, PickupBatch.Click click) {
+            State state;
+            do {
+                state = step(player, click);
+            } while (state == State.RUNNING);
+            return state;
+        }
+
         // End every step with an empty cursor. Recheck the entire section between steps:
         // a hopper, another player, or a server correction can change the layout.
         public State step(Player player, PickupBatch.Click click) {

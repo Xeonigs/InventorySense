@@ -1,5 +1,9 @@
 # Inventory Tweaks changelog
 
+## 0.2.2 — Faster inventory sorting
+
+- Clicking **Sort** now applies the planned moves in one client update. Large inventories no longer take one game tick per stack move. The client uses ordinary inventory clicks and checks the expected contents before each move.
+
 ## 0.2.1 — Inventory sorting
 
 - Press **K** to sort the hotbar and backpack or the storage side of a supported container. Choose item ID, displayed name, rarity or a saved custom item order.

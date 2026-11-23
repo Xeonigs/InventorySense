@@ -58,17 +58,24 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
             && !(mc.gui.screen() instanceof CreativeModeInventoryScreen) && Routing.supported(menu);
     }
 
-    @Unique private InventorySort.Job inventorytweaks$sortJob;
+    @Unique private void inventorytweaks$sort(InventorySort.Job job) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!inventorytweaks$active(mc) || mc.gameMode == null) return;
+        var result = job.execute(mc.player, (id, key, input) ->
+                mc.gameMode.handleContainerInput(menu.containerId, id, key, input, mc.player));
+        inventorytweaks$notice = Component.literal(result == InventorySort.State.DONE
+                ? "Sorted" : "Inventory changed. Sort again to continue.");
+        inventorytweaks$noticeUntil = System.nanoTime() + 1_500_000_000L;
+    }
 
     @Override public boolean inventorytweaks$openSort(double x, double y) {
         Minecraft mc = Minecraft.getInstance();
         if (!inventorytweaks$active(mc) || mc.player.isCreative() || mc.player.isSpectator()) return false;
-        inventorytweaks$sortJob = null;
         Slot hover = inventorytweaks$hover(x, y);
         boolean storage = !(menu instanceof InventoryMenu) && (hover == null || hover.container != mc.player.getInventory());
         inventorytweaks$openingEditor = true;
         try {
-            mc.gui.setScreen(new SortScreen((AbstractContainerScreen<?>)(Object)this, storage, job -> inventorytweaks$sortJob = job));
+            mc.gui.setScreen(new SortScreen((AbstractContainerScreen<?>)(Object)this, storage, this::inventorytweaks$sort));
         } finally { inventorytweaks$openingEditor = false; }
         return true;
     }
@@ -96,20 +103,6 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void inventorytweaks$hold(CallbackInfo ci) {
-        if (inventorytweaks$sortJob != null) {
-            Minecraft mc = Minecraft.getInstance();
-            if (!inventorytweaks$active(mc) || mc.gameMode == null) inventorytweaks$sortJob = null;
-            else {
-                var result = inventorytweaks$sortJob.step(mc.player, (id, key, input) ->
-                        mc.gameMode.handleContainerInput(menu.containerId, id, key, input, mc.player));
-                if (result != InventorySort.State.RUNNING) {
-                    inventorytweaks$sortJob = null;
-                    inventorytweaks$notice = Component.literal(result == InventorySort.State.DONE
-                            ? "Sorted" : "Inventory changed. Sort again to continue.");
-                    inventorytweaks$noticeUntil = System.nanoTime() + 1_500_000_000L;
-                }
-            }
-        }
         if (!Minecraft.getInstance().isWindowActive()) inventorytweaks$pressed = null;
         if (inventorytweaks$pressed != null && System.nanoTime() - inventorytweaks$pressedAt >= INVENTORYTWEAKS_HOLD)
             inventorytweaks$finishPress(inventorytweaks$pressed, true, true);
@@ -135,7 +128,6 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     private void inventorytweaks$leaveScreen(CallbackInfo ci) {
         inventorytweaks$pressed = null;
         inventorytweaks$consumedButton = -1;
-        inventorytweaks$sortJob = null;
         // The editor temporarily replaces the screen while its server-side menu stays open.
         if (inventorytweaks$openingEditor) ci.cancel();
     }
@@ -171,7 +163,6 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$quickMove(Slot slot, int id, int button, ContainerInput action, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        inventorytweaks$sortJob = null;
         if (action != ContainerInput.QUICK_MOVE || !inventorytweaks$active(mc) || mc.gameMode == null) return;
         if (ArmorReservations.withdraw(mc.player, menu, slot, ClientReservations.store(mc),
                 (index, key, input) -> mc.gameMode.handleContainerInput(menu.containerId, index, key, input, mc.player),
