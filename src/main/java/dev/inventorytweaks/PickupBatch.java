@@ -53,6 +53,7 @@ public final class PickupBatch {
     private final ArrayList<PendingSwap> swaps = new ArrayList<>();
     private int tick;
     private boolean changed;
+    private boolean justConfirmed;
     private int routeAfter;
     private int firstChange;
 
@@ -120,6 +121,7 @@ public final class PickupBatch {
         if (left > 0) increases.addLast(new Increase(increase.slot(), increase.contents(), left, increase.expires()));
         int confirmed = increase.count() - left;
         if (confirmed > 0 && increase.slot() != Inventory.SLOT_OFFHAND) {
+            justConfirmed = true;
             Gain old = gains[increase.slot()];
             gains[increase.slot()] = new Gain(increase.contents(), confirmed + (old == null ? 0 : old.count()),
                     old == null ? increase.expires() : old.expires(), forOffhand + (old == null ? 0 : old.forOffhand()));
@@ -208,12 +210,43 @@ public final class PickupBatch {
         swaps.clear();
         tick = 0;
         changed = false;
+        justConfirmed = false;
     }
 
     public void route(Player player, AbstractContainerMenu menu, Reservations homes, Click click, Runnable useHeld) {
         if (!changed) return;
         if (!menu.getCarried().isEmpty()) { clear(); return; }
+        apply(plan(player, menu, homes), player, menu, homes, click, useHeld);
+    }
+
+    /** Called after vanilla has applied the packet, including every slot in a full snapshot. */
+    public boolean takeImmediateCandidate() {
+        boolean confirmed = justConfirmed;
+        justConfirmed = false;
+        if (!confirmed || !changed || !receipts.isEmpty() || !increases.isEmpty() || !swaps.isEmpty()) return false;
+        int stacks = 0;
+        for (Gain gain : gains) {
+            if (gain == null) continue;
+            if (++stacks > 1 || gain.count() != gain.contents().getCount()) return false;
+        }
+        return stacks == 1;
+    }
+
+    public void routeImmediate(Player player, AbstractContainerMenu menu, Reservations homes, Click click, Runnable useHeld) {
+        if (!menu.getCarried().isEmpty()) return;
         Plan plan = plan(player, menu, homes);
+        if (plan.moves().size() != 1 || !(plan.moves().getFirst() instanceof Transfer move)
+                || move.swap() || !move.sourceAfter().isEmpty() || move.target().hasItem()) return;
+        int to = move.target().getContainerSlot();
+        int from = move.source().getContainerSlot();
+        // Only shortcut the single vanilla swap for which we track both expected slot values.
+        if (!Routing.playerSlot(move.target(), player.getInventory())
+                || !(Inventory.isHotbarSlot(from) || Inventory.isHotbarSlot(to))
+                || homes.rank(to, move.targetAfter()) >= ReservationRule.ORDINARY) return;
+        apply(plan, player, menu, homes, click, useHeld);
+    }
+
+    private void apply(Plan plan, Player player, AbstractContainerMenu menu, Reservations homes, Click click, Runnable useHeld) {
         Gain[] original = gains.clone();
         changed = false;
         Arrays.fill(gains, null);

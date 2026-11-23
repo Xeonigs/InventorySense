@@ -714,6 +714,103 @@ class ReservationTest {
         inventory.setItem(index, after);
     }
 
+    private int afterPacket(PickupBatch batch, AbstractContainerMenu menu) {
+        var clicks = new java.util.ArrayList<ContainerInput>();
+        if (batch.takeImmediateCandidate()) {
+            batch.routeImmediate(player, menu, homes, (id, button, action) -> {
+                clicks.add(action);
+                menu.clicked(id, button, action, player);
+            }, () -> fail("Unexpected equipment interaction"));
+        }
+        for (var action : clicks) assertEquals(ContainerInput.SWAP, action);
+        return clicks.size();
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void selectedToolIsUsableOnTheConfirmingPacket(boolean receiptLast) {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        homes.toggle(4, silk);
+        inventory.setSelectedSlot(4);
+        if (receiptLast) serverSlot(batch, 0, silk);
+        else batch.collected(silk, 1, false);
+        assertEquals(0, afterPacket(batch, menu));
+        if (receiptLast) batch.collected(silk, 1, false);
+        else serverSlot(batch, 0, silk);
+        assertEquals(1, afterPacket(batch, menu));
+        assertTrue(ItemStack.matches(silk, inventory.getSelectedItem()));
+        assertTrue(inventory.getItem(0).isEmpty());
+        assertTrue(menu.getCarried().isEmpty());
+        serverSlot(batch, 4, silk);
+        serverSlot(batch, 0, ItemStack.EMPTY);
+        assertEquals(0, afterPacket(batch, menu));
+        settle(batch, menu);
+        assertTrue(ItemStack.matches(silk, inventory.getSelectedItem()));
+    }
+
+    @Test void earlySwapReconcilesAnotherPickupInTheVacatedSlot() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        homes.toggle(4, silk);
+        homes.toggle(5, fortune);
+        collect(batch, 0, silk, 1);
+        assertEquals(1, afterPacket(batch, menu));
+        batch.collected(fortune, 1, false);
+        serverSlot(batch, 4, silk);
+        serverSlot(batch, 0, fortune);
+        assertEquals(0, afterPacket(batch, menu));
+        settle(batch, menu);
+        assertTrue(ItemStack.matches(silk, inventory.getItem(4)));
+        assertTrue(ItemStack.matches(fortune, inventory.getItem(5)));
+        assertTrue(inventory.getItem(0).isEmpty());
+    }
+
+    @Test void incompletePileWaitsAndRoutesBothConfirmedTools() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        homes.toggle(4, silk);
+        homes.toggle(5, fortune);
+        batch.collected(fortune, 1, false);
+        collect(batch, 0, silk, 1);
+        assertEquals(0, afterPacket(batch, menu));
+        serverSlot(batch, 1, fortune);
+        assertEquals(0, afterPacket(batch, menu));
+        settle(batch, menu);
+        assertTrue(ItemStack.matches(silk, inventory.getItem(4)));
+        assertTrue(ItemStack.matches(fortune, inventory.getItem(5)));
+    }
+
+    @Test void earlyPickupLeavesParkedItemsAndTheCursorAlone() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        homes.toggle(4, silk);
+        inventory.setItem(4, fortune.copy());
+        collect(batch, 0, silk, 1);
+        assertEquals(0, afterPacket(batch, menu));
+        assertTrue(ItemStack.matches(fortune, inventory.getItem(4)));
+        inventory.setItem(4, ItemStack.EMPTY);
+        batch.clear();
+        inventory.setItem(0, ItemStack.EMPTY);
+        collect(batch, 0, silk, 1);
+        menu.setCarried(new ItemStack(Items.STONE));
+        assertEquals(0, afterPacket(batch, menu));
+        assertTrue(menu.getCarried().is(Items.STONE));
+        assertTrue(inventory.getItem(4).isEmpty());
+    }
+
+    @Test void earlyPickupLeavesMergedQuantitiesToTheBatch() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        var stone = new ItemStack(Items.STONE);
+        homes.toggle(4, stone);
+        inventory.setItem(0, stone.copyWithCount(12));
+        collect(batch, 0, stone, 5);
+        assertEquals(0, afterPacket(batch, menu));
+        settle(batch, menu);
+        assertEquals(5, inventory.getItem(4).getCount());
+        assertEquals(12, inventory.getItem(0).getCount());
+    }
+
     private InventoryMenu stoneMenu() {
         homes.toggle(3, silk);
         for (int i = 0; i < 36; i++)

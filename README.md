@@ -4,7 +4,7 @@ Client-side slot reservations for Minecraft Java **26.3**, Fabric Loader **0.19.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.2.2.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.2.3.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -68,6 +68,8 @@ Chest withdrawals work with the chest open. The mod uses Minecraft’s normal eq
 
 ## Ground pickups
 
+If your shovel belongs in the selected hotbar slot, you can use it as soon as the client receives both the pickup notice and its inventory update. For an isolated whole stack with an empty matching home, the mod sends one vanilla swap immediately when either end of the move is in the hotbar. Overlapping pickups, stack splits, and equipment moves still use the grouped pickup logic. Multiplayer latency still affects when the server receives the swap and subsequent item use.
+
 The hotbar and inventory show a confirmed pickup at its expected destination while the move completes. This also applies to the player slots in a storage screen. An occupied home keeps showing its occupant. Manual inventory clicks cancel the preview, and a server correction restores the actual layout.
 
 Reserve a hotbar or main inventory slot with **R**, move the item out, then walk over a matching dropped item. It goes to an available matching player slot automatically. For example, if you already have 12 cobblestone elsewhere and pick up 5 more, the reserved slot receives 5 and the original stack keeps 12. A full or occupied home falls back to ordinary inventory space.
@@ -90,7 +92,7 @@ See [features and acceptance criteria](FEATURES.md) for scope and verification s
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.2.2.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.2.3.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

@@ -139,7 +139,16 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void inventorytweaks$routePickups(CallbackInfo ci) {
-        if (inventorytweaks$menu == null) return;
+        inventorytweaks$dispatch(false);
+    }
+
+    @Inject(method = {"handleTakeItemEntity", "handleContainerSetSlot", "handleSetPlayerInventory", "handleContainerContent"}, at = @At("RETURN"))
+    private void inventorytweaks$afterPickupPacket(CallbackInfo ci) {
+        if (inventorytweaks$batch.takeImmediateCandidate()) inventorytweaks$dispatch(true);
+    }
+
+    @Unique private void inventorytweaks$dispatch(boolean immediate) {
+        if (inventorytweaks$menu == null || inventorytweaks$routing) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.gameMode == null || !player.isAlive() || player.isSpectator() || player.isCreative()
@@ -147,14 +156,16 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
             inventorytweaks$cancelPickups();
             return;
         }
-        inventorytweaks$batch.tickReceipt();
-        if (inventorytweaks$batch.ready()) {
+        if (!immediate) inventorytweaks$batch.tickReceipt();
+        if (immediate || inventorytweaks$batch.ready()) {
             inventorytweaks$routing = true;
             try {
-                inventorytweaks$batch.route(player, player.containerMenu, ClientReservations.store(mc),
-                    (id, button, action) -> mc.gameMode.handleContainerInput(player.containerMenu.containerId,
-                        id, button, action, player),
-                    () -> ArmorEquipSync.use(mc, player));
+                var homes = ClientReservations.store(mc);
+                PickupBatch.Click click = (id, button, action) -> mc.gameMode.handleContainerInput(
+                        player.containerMenu.containerId, id, button, action, player);
+                Runnable useHeld = () -> ArmorEquipSync.use(mc, player);
+                if (immediate) inventorytweaks$batch.routeImmediate(player, player.containerMenu, homes, click, useHeld);
+                else inventorytweaks$batch.route(player, player.containerMenu, homes, click, useHeld);
             } finally {
                 inventorytweaks$routing = false;
             }

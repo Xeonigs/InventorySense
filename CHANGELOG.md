@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.2.3 — Faster reserved-slot pickups
+
+- A single confirmed ground pickup can move into its empty reserved slot on the same client update. When one vanilla hotbar swap can complete the move, a tool in the selected slot is ready for use immediately.
+- Overlapping pickups and partial stacks keep their existing quantity and slot checks. Items you placed in an occupied home stay there.
+
 ## 0.2.2 — Faster inventory sorting
 
 - Clicking **Sort** now applies the planned moves in one client update. Large inventories no longer take one game tick per stack move. The client uses ordinary inventory clicks and checks the expected contents before each move.
