@@ -748,6 +748,85 @@ class ReservationTest {
         assertTrue(ItemStack.matches(silk, inventory.getSelectedItem()));
     }
 
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void emptyOffhandReceivesWholeStackOnConfirmation(boolean storageOpen) {
+        AbstractContainerMenu menu = storageOpen ? ChestMenu.threeRows(1, inventory) : new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        var rockets = new ItemStack(Items.FIREWORK_ROCKET, 16);
+        homes.toggle(Inventory.SLOT_OFFHAND, rockets);
+        homes.toggle(4, rockets);
+        serverSlot(batch, 12, rockets);
+        assertEquals(0, afterPacket(batch, menu));
+        batch.collected(rockets, 16, true);
+        assertEquals(1, afterPacket(batch, menu));
+        assertTrue(ItemStack.matches(rockets, inventory.getItem(Inventory.SLOT_OFFHAND)));
+        assertTrue(inventory.getItem(12).isEmpty());
+        assertTrue(menu.getCarried().isEmpty());
+        // A server rollback can retry this confirmed stack with its original offhand eligibility.
+        serverSlot(batch, Inventory.SLOT_OFFHAND, ItemStack.EMPTY);
+        serverSlot(batch, 12, rockets);
+        settle(batch, menu);
+        assertTrue(ItemStack.matches(rockets, inventory.getItem(Inventory.SLOT_OFFHAND)));
+        assertTrue(inventory.getItem(12).isEmpty());
+        assertTrue(inventory.getItem(4).isEmpty());
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void earlyArmorRestoresTheSourceAndKeepsTheSelectedHand(boolean fromBackpack) {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        var boots = new ItemStack(Items.DIAMOND_BOOTS);
+        int worn = EquipmentSlot.FEET.getIndex(Inventory.INVENTORY_SIZE);
+        when(player.canUseSlot(EquipmentSlot.FEET)).thenReturn(true);
+        when(player.isEquippableInSlot(any(), eq(EquipmentSlot.FEET))).thenReturn(true);
+        homes.toggle(worn, boots);
+        homes.toggle(Inventory.SLOT_OFFHAND, boots);
+        inventory.setItem(0, fortune.copy());
+        int from = fromBackpack ? 9 : 1;
+        collect(batch, from, boots, 1);
+        assertTrue(batch.takeImmediateCandidate());
+        batch.routeImmediate(player, menu, homes, (id, button, action) -> menu.clicked(id, button, action, player),
+                () -> fail("Visible armor slot can be equipped directly"));
+        assertTrue(ItemStack.matches(boots, inventory.getItem(worn)));
+        assertTrue(inventory.getItem(from).isEmpty());
+        assertTrue(inventory.getItem(Inventory.SLOT_OFFHAND).isEmpty());
+        assertTrue(ItemStack.matches(fortune, inventory.getSelectedItem()));
+        assertTrue(menu.getCarried().isEmpty());
+        serverSlot(batch, from, boots);
+        serverSlot(batch, worn, ItemStack.EMPTY);
+        settle(batch, menu);
+        assertTrue(ItemStack.matches(boots, inventory.getItem(worn)));
+        assertTrue(inventory.getItem(from).isEmpty());
+    }
+
+    @Test void spareCollectedBeforeTotemConsumptionIsNotAnOffhandRollback() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        var totem = new ItemStack(Items.TOTEM_OF_UNDYING);
+        homes.toggle(Inventory.SLOT_OFFHAND, totem);
+        collect(batch, 1, totem, 1);
+        assertEquals(1, afterPacket(batch, menu));
+        batch.collected(totem, 1, false);
+        serverSlot(batch, 1, totem);
+        serverSlot(batch, Inventory.SLOT_OFFHAND, ItemStack.EMPTY);
+        settle(batch, menu);
+        assertTrue(inventory.getItem(Inventory.SLOT_OFFHAND).isEmpty());
+        assertTrue(ItemStack.matches(totem, inventory.getItem(1)));
+    }
+
+    @Test void occupiedOffhandDefersTopUpUntilBatch() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        var torch = new ItemStack(Items.TORCH);
+        homes.toggle(Inventory.SLOT_OFFHAND, torch);
+        inventory.setItem(Inventory.SLOT_OFFHAND, torch.copyWithCount(2));
+        collect(batch, 0, torch, 5);
+        assertEquals(0, afterPacket(batch, menu));
+        assertEquals(2, inventory.getItem(Inventory.SLOT_OFFHAND).getCount());
+        settle(batch, menu);
+        assertEquals(7, inventory.getItem(Inventory.SLOT_OFFHAND).getCount());
+    }
+
     @Test void earlySwapReconcilesAnotherPickupInTheVacatedSlot() {
         var menu = new InventoryMenu(inventory, false, player);
         var batch = new PickupBatch();

@@ -65,8 +65,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
     }
 
     @Unique private void inventorytweaks$observe(LocalPlayer player, Slot slot, ItemStack received) {
-        if (Routing.playerSlot(slot, player.getInventory()) || (slot.container == player.getInventory()
-                && slot.getContainerSlot() == Inventory.SLOT_OFFHAND))
+        if (Routing.reservableSlot(slot, player.getInventory()))
             inventorytweaks$batch.updated(slot.getContainerSlot(), slot.getItem(), received);
     }
 
@@ -133,7 +132,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
         target = "Lnet/minecraft/network/protocol/game/ClientboundSetPlayerInventoryPacket;slot()I", ordinal = 0))
     private void inventorytweaks$inventoryChange(ClientboundSetPlayerInventoryPacket packet, CallbackInfo ci) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (inventorytweaks$tracking(player) && packet.slot() >= 0 && (packet.slot() < Inventory.INVENTORY_SIZE || packet.slot() == Inventory.SLOT_OFFHAND))
+        if (inventorytweaks$tracking(player) && packet.slot() >= 0 && packet.slot() <= Inventory.SLOT_OFFHAND)
             inventorytweaks$batch.updated(packet.slot(), player.getInventory().getItem(packet.slot()), packet.contents());
     }
 

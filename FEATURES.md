@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 23 November 2026. Covers version 0.2.3, including immediate hotbar swaps for isolated pickups.
+Updated 23 November 2026. Covers version 0.2.4, including immediate reserved armor and offhand pickups.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 123 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 129 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -185,4 +185,13 @@ Remote vanilla multiplayer verification remains pending.
 | Route tool piles while respecting occupied homes and manual hotbar swaps. | Local survival passed for all 24 pickup orders of four tools, distinct enchanted pickaxes, a partial-stack pickup, a pickup with a chest open, an occupied home and a manual number-key swap. The integrated server confirmed the resulting inventories. |
 
 Remote vanilla multiplayer timing remains pending.
+
+## 0.2.4 immediate equipment pickups
+
+| Behavior | Verification |
+| --- | --- |
+| Equip one confirmed whole pickup in an empty matching armor or offhand reservation on the confirming client update. | Local survival passed for boots, leggings, chestplate, helmet and shield with the inventory closed and again with a chest open. The driver inspected the equipment before the packet handler returned. The integrated server confirmed the equipped item, emptied source, selected sword and empty cursor for each pickup. |
+| Preserve equipment priority, stack counts and prior offhand eligibility during server corrections. | Automated checks passed for armor ahead of a matching offhand reservation, full-stack offhand swaps from a backpack, retries after rejected equipment moves, ordinary offhand top-ups and a spare totem picked up before the equipped one was consumed. |
+
+Timing on a remote vanilla multiplayer server remains pending.
 

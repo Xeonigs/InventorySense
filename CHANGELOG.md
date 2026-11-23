@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.2.4 — Faster armor and offhand pickups
+
+- An isolated ground pickup now equips into an empty matching armor or offhand reservation on the update that confirms the pickup. This works while walking and with a storage screen open. A whole stack can move to an empty offhand in one swap.
+- Overlapping pickups, split stacks and top-ups of an occupied offhand still use the grouped pickup checks.
+
 ## 0.2.3 — Faster reserved-slot pickups
 
 - A single confirmed ground pickup can move into its empty reserved slot on the same client update. When one vanilla hotbar swap can complete the move, a tool in the selected slot is ready for use immediately.

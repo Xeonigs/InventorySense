@@ -65,7 +65,7 @@ public final class PickupBatch {
     }
 
     public void updated(int index, ItemStack before, ItemStack after) {
-        if (index < 0 || (index >= Inventory.INVENTORY_SIZE && index != Inventory.SLOT_OFFHAND)) return;
+        if (index < 0 || index > Inventory.SLOT_OFFHAND) return;
         for (PendingSwap swap : swaps) {
             if (!swap.touches(index)) continue;
             if (index == swap.from) swap.reportedSource = after.copy();
@@ -83,6 +83,8 @@ public final class PickupBatch {
     }
 
     private void recordChange(int index, ItemStack before, ItemStack after) {
+        // Armor updates confirm equipment moves. Vanilla ground pickups cannot land in worn slots.
+        if (index >= Inventory.INVENTORY_SIZE && index != Inventory.SLOT_OFFHAND) return;
         if (ItemStack.matches(before, after)) return;
         schedule();
         Gain prior = gains[index];
@@ -167,6 +169,13 @@ public final class PickupBatch {
             if (bothReported && !expired && ItemStack.isSameItemSameComponents(source, swap.moved)) {
                 int atTarget = ItemStack.isSameItemSameComponents(target, swap.moved) ? target.getCount() : 0;
                 returned = Math.min(source.getCount(), Math.max(0, swap.moved.getCount() - atTarget));
+                if (swap.to == Inventory.SLOT_OFFHAND && target.isEmpty()) {
+                    // A consumed totem and a freshly collected spare can resemble a rollback.
+                    // Match known new units to their receipts before retrying any returned units.
+                    int newUnits = receipts.stream().filter(r -> ItemStack.isSameItemSameComponents(r.remaining(), source))
+                            .mapToInt(r -> r.remaining().getCount()).sum();
+                    returned = Math.min(returned, Math.max(0, source.getCount() - newUnits));
+                }
             }
             // A rollback returns already-confirmed units. A second stack at the source
             // while the first remains at the target requires a separate pickup receipt.
@@ -178,7 +187,8 @@ public final class PickupBatch {
                 recordChange(swap.to, baseline, target);
             }
             if (returned > 0) {
-                gains[swap.from] = new Gain(known, returned, swap.expires, 0);
+                int forOffhand = swap.to == Inventory.SLOT_OFFHAND ? returned : 0;
+                gains[swap.from] = new Gain(known, returned, swap.expires, forOffhand);
                 schedule();
             }
             if (swap.reportedSource != null) recordChange(swap.from, known, source);
@@ -235,14 +245,14 @@ public final class PickupBatch {
     public void routeImmediate(Player player, AbstractContainerMenu menu, Reservations homes, Click click, Runnable useHeld) {
         if (!menu.getCarried().isEmpty()) return;
         Plan plan = plan(player, menu, homes);
-        if (plan.moves().size() != 1 || !(plan.moves().getFirst() instanceof Transfer move)
-                || move.swap() || !move.sourceAfter().isEmpty() || move.target().hasItem()) return;
-        int to = move.target().getContainerSlot();
-        int from = move.source().getContainerSlot();
-        // Only shortcut the single vanilla swap for which we track both expected slot values.
-        if (!Routing.playerSlot(move.target(), player.getInventory())
-                || !(Inventory.isHotbarSlot(from) || Inventory.isHotbarSlot(to))
-                || homes.rank(to, move.targetAfter()) >= ReservationRule.ORDINARY) return;
+        if (plan.moves().size() != 1) return;
+        Step step = plan.moves().getFirst();
+        if (step instanceof Transfer move) {
+            int to = move.target().getContainerSlot();
+            if (!move.wholeToTrackedHome() || homes.rank(to, move.targetAfter()) >= ReservationRule.ORDINARY) return;
+        } else if (step instanceof OffhandTransfer move) {
+            if (!move.sourceAfter().isEmpty() || !player.getInventory().getItem(Inventory.SLOT_OFFHAND).isEmpty()) return;
+        }
         apply(plan, player, menu, homes, click, useHeld);
     }
 
@@ -258,17 +268,20 @@ public final class PickupBatch {
                 swaps.removeIf(swap -> swap.touches(from) || swap.touches(to));
                 rebaseIncreases(from, transfer.source().getItem(), transfer.sourceAfter());
                 rebaseIncreases(to, transfer.target().getItem(), transfer.targetAfter());
-                if (!transfer.swap() && transfer.sourceAfter().isEmpty() && !transfer.target().hasItem()
-                        && Routing.playerSlot(transfer.target(), player.getInventory())
-                        && (Inventory.isHotbarSlot(from) || Inventory.isHotbarSlot(to))) {
+                if (transfer.wholeToTrackedHome()) {
                     int expires = original[from] == null ? tick + MAX_AGE : original[from].expires();
                     expected = new PendingSwap(from, to, transfer.targetAfter(), expires);
                 }
             } else if (step instanceof OffhandTransfer transfer) {
                 int from = transfer.source().getContainerSlot();
-                swaps.removeIf(swap -> swap.touches(from));
+                swaps.removeIf(swap -> swap.touches(from) || swap.touches(Inventory.SLOT_OFFHAND));
                 rebaseIncreases(from, transfer.source().getItem(), transfer.sourceAfter());
-                rebaseIncreases(Inventory.SLOT_OFFHAND, player.getInventory().getItem(Inventory.SLOT_OFFHAND), transfer.targetAfter());
+                ItemStack offhand = player.getInventory().getItem(Inventory.SLOT_OFFHAND);
+                rebaseIncreases(Inventory.SLOT_OFFHAND, offhand, transfer.targetAfter());
+                if (transfer.sourceAfter().isEmpty() && offhand.isEmpty()) {
+                    int expires = original[from] == null ? tick + MAX_AGE : original[from].expires();
+                    expected = new PendingSwap(from, Inventory.SLOT_OFFHAND, transfer.targetAfter(), expires);
+                }
             }
             if (!step.apply(player, menu, homes, click, useHeld)) return;
             if (expected != null) swaps.add(expected);
@@ -303,6 +316,11 @@ public final class PickupBatch {
     }
 
     private record Transfer(Slot source, Slot target, int count, boolean swap, ItemStack sourceAfter, ItemStack targetAfter) implements Step {
+        boolean wholeToTrackedHome() {
+            return !swap && sourceAfter.isEmpty() && !target.hasItem() && (target instanceof ArmorSlot
+                    || Inventory.isHotbarSlot(source.getContainerSlot()) || Inventory.isHotbarSlot(target.getContainerSlot()));
+        }
+
         public boolean apply(Player player, AbstractContainerMenu menu, Reservations homes, Click click, Runnable useHeld) {
             if (target instanceof ArmorSlot && !(menu instanceof InventoryMenu))
                 ArmorReservations.equipFromHand(player, menu, source, click, useHeld);
