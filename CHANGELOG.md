@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.2.5 — Sorting reservations, stacks and controls
+
+- Sorting replaces a misplaced occupant when a matching stack is available in the same section. It can repair crossed reservations in a full inventory.
+- Sorting tops up reserved stacks and consolidates compatible items to their normal stack limits. Item components such as custom names and bundle contents are preserved.
+- Tap the sort binding (default **K**) for an immediate sort using the saved order for the side under the pointer. Hold it for about 0.45 seconds to open sort settings.
+
 ## 0.2.4 — Faster armor and offhand pickups
 
 - An isolated ground pickup now equips into an empty matching armor or offhand reservation on the update that confirms the pickup. This works while walking and with a storage screen open. A whole stack can move to an empty offhand in one swap.

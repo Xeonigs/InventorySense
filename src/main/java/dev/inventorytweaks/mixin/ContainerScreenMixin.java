@@ -27,6 +27,9 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     @Unique private int inventorytweaks$consumedButton = -1;
     @Unique private Slot inventorytweaks$pressed;
     @Unique private long inventorytweaks$pressedAt;
+    @Unique private long inventorytweaks$sortPressedAt;
+    @Unique private boolean inventorytweaks$sortDown, inventorytweaks$sortStorage;
+    @Unique private int inventorytweaks$sortButton = -1;
     @Unique private boolean inventorytweaks$openingEditor;
     @Unique private static final long INVENTORYTWEAKS_HOLD = 450_000_000L;
     @Unique private ItemStack[] inventorytweaks$view;
@@ -68,16 +71,42 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         inventorytweaks$noticeUntil = System.nanoTime() + 1_500_000_000L;
     }
 
-    @Override public boolean inventorytweaks$openSort(double x, double y) {
+    @Override public boolean inventorytweaks$pressSort(double x, double y, boolean repeat) {
+        if (repeat || inventorytweaks$sortDown) return inventorytweaks$sortDown;
         Minecraft mc = Minecraft.getInstance();
-        if (!inventorytweaks$active(mc) || mc.player.isCreative() || mc.player.isSpectator()) return false;
+        if (!inventorytweaks$active(mc) || !mc.player.isAlive() || mc.player.isCreative() || mc.player.isSpectator()) return false;
         Slot hover = inventorytweaks$hover(x, y);
-        boolean storage = !(menu instanceof InventoryMenu) && (hover == null || hover.container != mc.player.getInventory());
+        inventorytweaks$sortStorage = !(menu instanceof InventoryMenu) && (hover == null || hover.container != mc.player.getInventory());
+        inventorytweaks$sortDown = true;
+        inventorytweaks$sortPressedAt = System.nanoTime();
+        return true;
+    }
+
+    @Override public boolean inventorytweaks$releaseSort() {
+        if (!inventorytweaks$sortDown) return false;
+        inventorytweaks$finishSort(System.nanoTime() - inventorytweaks$sortPressedAt >= INVENTORYTWEAKS_HOLD, false);
+        return true;
+    }
+
+    @Unique private void inventorytweaks$finishSort(boolean held, boolean stillDown) {
+        inventorytweaks$sortDown = false;
+        Minecraft mc = Minecraft.getInstance();
+        if (!inventorytweaks$active(mc) || !mc.player.isAlive() || mc.player.isCreative() || mc.player.isSpectator()) return;
+        if (!held) {
+            try {
+                var job = ClientReservations.savedSort(menu, inventorytweaks$sortStorage);
+                if (job != null) { inventorytweaks$sort(job); return; }
+                inventorytweaks$notice = Component.literal("Set down the stack on your cursor first.");
+            } catch (IllegalArgumentException invalidOrder) {
+                inventorytweaks$notice = Component.literal(invalidOrder.getMessage());
+            }
+            inventorytweaks$noticeUntil = System.nanoTime() + 1_500_000_000L;
+            return;
+        }
         inventorytweaks$openingEditor = true;
         try {
-            mc.gui.setScreen(new SortScreen((AbstractContainerScreen<?>)(Object)this, storage, this::inventorytweaks$sort));
+            mc.gui.setScreen(new SortScreen((AbstractContainerScreen<?>)(Object)this, inventorytweaks$sortStorage, stillDown, this::inventorytweaks$sort));
         } finally { inventorytweaks$openingEditor = false; }
-        return true;
     }
 
     @Override public boolean inventorytweaks$press(double x, double y, boolean repeat) {
@@ -103,7 +132,13 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void inventorytweaks$hold(CallbackInfo ci) {
-        if (!Minecraft.getInstance().isWindowActive()) inventorytweaks$pressed = null;
+        if (!Minecraft.getInstance().isWindowActive()) {
+            inventorytweaks$pressed = null;
+            inventorytweaks$sortDown = false;
+            return;
+        }
+        if (inventorytweaks$sortDown && System.nanoTime() - inventorytweaks$sortPressedAt >= INVENTORYTWEAKS_HOLD)
+            inventorytweaks$finishSort(true, true);
         if (inventorytweaks$pressed != null && System.nanoTime() - inventorytweaks$pressedAt >= INVENTORYTWEAKS_HOLD)
             inventorytweaks$finishPress(inventorytweaks$pressed, true, true);
     }
@@ -126,6 +161,8 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
 
     @Inject(method = "removed", at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$leaveScreen(CallbackInfo ci) {
+        inventorytweaks$sortDown = false;
+        inventorytweaks$sortButton = -1;
         inventorytweaks$pressed = null;
         inventorytweaks$consumedButton = -1;
         // The editor temporarily replaces the screen while its server-side menu stays open.
@@ -140,7 +177,8 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$mouseBind(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (ClientReservations.SORT.matchesMouse(event) && inventorytweaks$openSort(event.x(), event.y())) {
+        if (ClientReservations.SORT.matchesMouse(event) && inventorytweaks$pressSort(event.x(), event.y(), false)) {
+            inventorytweaks$sortButton = event.button();
             cir.setReturnValue(true);
             return;
         }
@@ -152,6 +190,12 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
 
     @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$release(MouseButtonEvent event, CallbackInfoReturnable<Boolean> cir) {
+        if (inventorytweaks$sortButton == event.button()) {
+            inventorytweaks$sortButton = -1;
+            inventorytweaks$releaseSort();
+            cir.setReturnValue(true);
+            return;
+        }
         if (inventorytweaks$consumedButton == event.button()) {
             inventorytweaks$consumedButton = -1;
             inventorytweaks$release();

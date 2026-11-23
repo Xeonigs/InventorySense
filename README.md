@@ -4,7 +4,7 @@ Client-side slot reservations for Minecraft Java **26.3**, Fabric Loader **0.19.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.2.4.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.2.5.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -16,7 +16,7 @@ Player inventory reservations are shared across worlds and servers within one Mi
 
 ## Inventory sorting
 
-Press **K** in your survival inventory or on a supported storage screen. The side under the pointer is selected when the menu opens. Choose **Player inventory** or **Storage**, choose an order, then click **Sort**. You can rebind **Open inventory sorting** under **Controls → Key Binds → Inventory Tweaks**.
+Tap **K** to sort immediately on release. Hover over your slots to sort your inventory, or over the container to sort storage. Each side uses its last saved order and defaults to **Item ID**. Hold **K** for about 0.45 seconds to open sort settings. Choose the side and order, then click **Sort** to apply them. **Cancel** returns to the inventory. Rebind **Sort inventory (hold for settings)** under **Controls → Key Binds → Inventory Tweaks**.
 
 Sorting works in chests (including double chests), ender chests, barrels, hoppers, dispensers, droppers and shulker boxes. Player sorting covers the 27 backpack slots and nine hotbar slots. Equipment, the crafting grid and the other side of the screen stay in place.
 
@@ -25,7 +25,9 @@ Sorting works in chests (including double chests), ender chests, barrels, hopper
 - **Rarity** puts the highest rarity first and uses item ID to break ties.
 - **Custom** lets you save named orders. For example, name an order **Mining** and enter `diamond, iron_ingot, coal`. Those item types appear first in the order you entered, followed by everything else in item-ID order. Use **Next saved order** to select an existing list or **New order** to add another. Player inventory and storage remember their last choices separately.
 
-Sort fills matching empty reservations first. Already occupied reservations keep their stacks, including anything you put there manually. An unmatched home stays empty even in a full container. When you click **Sort**, the client sends the planned inventory clicks together and displays the resulting layout immediately. The server processes those clicks in order and can correct the layout if the chest changes concurrently. The remaining whole stacks are arranged from left to right and top to bottom. Player sorting starts in the backpack. Set down anything on your cursor before starting. If the inventory changes during a sort, reopen Sort to continue with the new contents.
+Sort puts matching items into their reservations, even if something else occupies the slot. For example, if dirt is in your Fortune slot and the Fortune pickaxe is in your backpack, sorting moves the pickaxe home and sorts the dirt with your other items. An empty reservation with no matching item stays free.
+
+Sort tops up matching reserved stacks first, then combines compatible stacks up to their normal limit. For example, 40 and 30 stone become 64 and 6. Different item components, such as custom names, keep stacks separate. The remaining stacks follow your chosen order, starting in the backpack for a player sort. Set down anything on your cursor before sorting. If the server changes the inventory while sorting, tap the key again to sort the updated contents.
 
 ## Protect reserved slots when withdrawing
 
@@ -92,7 +94,7 @@ See [features and acceptance criteria](FEATURES.md) for scope and verification s
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.2.4.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.2.5.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

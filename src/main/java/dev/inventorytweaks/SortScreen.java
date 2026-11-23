@@ -4,6 +4,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.InventoryMenu;
 import java.util.List;
@@ -17,11 +19,13 @@ public final class SortScreen extends Screen {
     private InventorySort.Mode mode;
     private String profile, items, error = "";
     private int left, top;
+    private boolean openingBindDown;
 
-    public SortScreen(AbstractContainerScreen<?> parent, boolean storage, Consumer<InventorySort.Job> start) {
+    public SortScreen(AbstractContainerScreen<?> parent, boolean storage, boolean openingBindDown, Consumer<InventorySort.Job> start) {
         super(Component.literal("Sort inventory"));
         this.parent = parent;
         this.start = start;
+        this.openingBindDown = openingBindDown;
         load(storage);
     }
 
@@ -93,8 +97,7 @@ public final class SortScreen extends Screen {
             catch (IllegalArgumentException e) { error = e.getMessage(); return; }
         }
         if (!parent.getMenu().getCarried().isEmpty()) { error = "Set down the stack on your cursor first."; return; }
-        var homes = storage ? EnderChestReservations.forMenu(parent.getMenu()) : ClientReservations.store(minecraft);
-        var job = InventorySort.plan(parent.getMenu(), minecraft.player, storage, homes, mode, order);
+        var job = ClientReservations.planSort(parent.getMenu(), storage, mode, order);
         if (job == null) { error = "Sorting is unavailable here."; return; }
         if (!prefs.save(mode, profile, order)) { error = "Could not save your sort settings."; return; }
         minecraft.gui.setScreen(parent);
@@ -103,6 +106,17 @@ public final class SortScreen extends Screen {
 
     @Override public void tick() { if (!valid()) minecraft.gui.setScreen(null); }
     @Override public boolean isPauseScreen() { return false; }
+    @Override public boolean keyPressed(KeyEvent event) {
+        return (openingBindDown && ClientReservations.SORT.matches(event)) || super.keyPressed(event);
+    }
+    @Override public boolean keyReleased(KeyEvent event) {
+        if (openingBindDown && ClientReservations.SORT.matches(event)) { openingBindDown = false; return true; }
+        return super.keyReleased(event);
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (openingBindDown && ClientReservations.SORT.matchesMouse(event)) { openingBindDown = false; return true; }
+        return super.mouseReleased(event);
+    }
     @Override public void onClose() { minecraft.gui.setScreen(valid() ? parent : null); }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {

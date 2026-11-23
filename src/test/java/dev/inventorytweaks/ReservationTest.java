@@ -160,10 +160,108 @@ class ReservationTest {
         menu.getSlot(4).set(new ItemStack(Items.ARROW, 7));
         sort(menu, true, null, InventorySort.Mode.CUSTOM, "minecraft:bundle", "minecraft:stone");
         assertTrue(menu.getSlot(0).getItem().is(Items.BUNDLE));
-        assertEquals(47, menu.getSlot(1).getItem().getCount() + menu.getSlot(2).getItem().getCount());
-        assertEquals(2, menu.getSlot(3).getItem().getCount());
-        assertEquals(7, menu.getSlot(4).getItem().getCount());
+        assertEquals(47, menu.getSlot(1).getItem().getCount());
+        assertEquals(2, menu.getSlot(2).getItem().getCount());
+        assertEquals(7, menu.getSlot(3).getItem().getCount());
+        assertFalse(menu.getSlot(4).hasItem());
         assertEquals(contents, menu.getSlot(0).getItem().get(DataComponents.BUNDLE_CONTENTS));
+    }
+
+    @Test void sortingRepairsThreeOccupiedHomesInAFullHopper() {
+        var menu = storageMenu("hopper");
+        homes.toggle(0, fortune);
+        homes.toggle(1, silk);
+        homes.toggle(2, new ItemStack(Items.APPLE));
+        menu.getSlot(0).set(silk.copy());
+        menu.getSlot(1).set(new ItemStack(Items.APPLE, 9));
+        menu.getSlot(2).set(fortune.copy());
+        menu.getSlot(3).set(new ItemStack(Items.STONE, 40));
+        menu.getSlot(4).set(new ItemStack(Items.STONE, 45));
+        sort(menu, true, homes, InventorySort.Mode.ID);
+        assertTrue(ItemStack.matches(fortune, menu.getSlot(0).getItem()));
+        assertTrue(ItemStack.matches(silk, menu.getSlot(1).getItem()));
+        assertTrue(menu.getSlot(2).getItem().is(Items.APPLE));
+        assertEquals(9, menu.getSlot(2).getItem().getCount());
+        assertEquals(64, menu.getSlot(3).getItem().getCount());
+        assertEquals(21, menu.getSlot(4).getItem().getCount());
+    }
+
+    @Test void alreadyFilledFlexibleHomeCanReleaseTheOnlyExactMatch() {
+        var menu = new InventoryMenu(inventory, false, player);
+        homes.set(0, ReservationRule.type(Items.DIAMOND_PICKAXE));
+        homes.toggle(1, fortune);
+        inventory.setItem(0, fortune.copy());
+        inventory.setItem(1, new ItemStack(Items.DIRT, 3));
+        inventory.setItem(9, silk.copy());
+        sort(menu, false, homes, InventorySort.Mode.ID);
+        assertTrue(ItemStack.matches(silk, inventory.getItem(0)));
+        assertTrue(ItemStack.matches(fortune, inventory.getItem(1)));
+        assertTrue(ItemStack.matches(new ItemStack(Items.DIRT, 3), inventory.getItem(9)));
+    }
+
+    @Test void sortingTopUpsBothReservedStacksAndRespectsSixteenItemLimit() {
+        var menu = storageMenu("chest");
+        var pearl = new ItemStack(Items.ENDER_PEARL);
+        homes.toggle(0, pearl);
+        homes.toggle(1, pearl);
+        menu.getSlot(0).set(pearl.copyWithCount(4));
+        menu.getSlot(1).set(new ItemStack(Items.BREAD));
+        menu.getSlot(2).set(pearl.copyWithCount(12));
+        menu.getSlot(3).set(pearl.copyWithCount(16));
+        var named = pearl.copyWithCount(7);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Spare"));
+        menu.getSlot(4).set(named.copy());
+        sort(menu, true, homes, InventorySort.Mode.ID);
+        assertTrue(ItemStack.matches(pearl.copyWithCount(16), menu.getSlot(0).getItem()));
+        assertTrue(ItemStack.matches(pearl.copyWithCount(16), menu.getSlot(1).getItem()));
+        assertTrue(menu.getSlot(2).getItem().is(Items.BREAD));
+        assertTrue(ItemStack.matches(named, menu.getSlot(3).getItem()));
+        assertTrue(menu.getSlot(4).getItem().isEmpty());
+    }
+
+    @Test void displacedStackUsesSpaceFreedByMerging() {
+        var menu = storageMenu("hopper");
+        homes.toggle(0, fortune);
+        homes.toggle(1, silk);
+        menu.getSlot(0).set(new ItemStack(Items.APPLE, 2));
+        menu.getSlot(1).set(fortune.copy());
+        for (int i=2; i<5; i++) menu.getSlot(i).set(new ItemStack(Items.STONE, 30));
+        sort(menu, true, homes, InventorySort.Mode.ID);
+        assertTrue(ItemStack.matches(fortune, menu.getSlot(0).getItem()));
+        assertFalse(menu.getSlot(1).hasItem());
+        assertEquals(2, menu.getSlot(2).getItem().getCount());
+        assertTrue(menu.getSlot(2).getItem().is(Items.APPLE));
+        assertEquals(90, menu.getSlot(3).getItem().getCount()+menu.getSlot(4).getItem().getCount());
+    }
+
+    @Test void repeatedSortsPreserveQuantitiesAndNeedNoFurtherClicks() {
+        var menu = storageMenu("hopper");
+        player.containerMenu = menu;
+        var palette = java.util.List.of(Items.STONE, Items.APPLE, Items.ENDER_PEARL);
+        homes.toggle(0, new ItemStack(Items.STONE));
+        homes.toggle(1, new ItemStack(Items.APPLE));
+        var random = new java.util.Random(25);
+        for (int round = 0; round < 150; round++) {
+            int[] totals = new int[palette.size()];
+            for (int i = 0; i < 5; i++) {
+                int kind = random.nextInt(4);
+                var stack = kind == 3 ? ItemStack.EMPTY : new ItemStack(palette.get(kind));
+                if (!stack.isEmpty()) {
+                    stack.setCount(random.nextInt(stack.getMaxStackSize()) + 1);
+                    totals[kind] += stack.getCount();
+                }
+                menu.getSlot(i).set(stack);
+            }
+            var job = InventorySort.plan(menu, player, true, homes, InventorySort.Mode.NAME, java.util.List.of());
+            assertEquals(InventorySort.State.DONE, job.execute(player, (id, button, action) -> menu.clicked(id, button, action, player)));
+            for (int i = 0; i < 5; i++) {
+                ItemStack stack = menu.getSlot(i).getItem();
+                if (!stack.isEmpty()) totals[palette.indexOf(stack.getItem())] -= stack.getCount();
+            }
+            assertArrayEquals(new int[palette.size()], totals);
+            var again = InventorySort.plan(menu, player, true, homes, InventorySort.Mode.NAME, java.util.List.of());
+            assertEquals(InventorySort.State.DONE, again.execute(player, (id, button, action) -> fail("Already sorted")));
+        }
     }
 
     @Test void sortingUsesDisplayNameAndActualRarity() {

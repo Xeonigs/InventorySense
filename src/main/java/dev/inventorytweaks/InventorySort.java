@@ -32,7 +32,9 @@ public final class InventorySort {
         }
     }
 
-    private record Move(int from, int to) {}
+    private record Move(int from, int to, int merged) {
+        Move(int from, int to) { this(from, to, 0); }
+    }
     private record Home(int index, List<Integer> candidates, int bestRank) {}
 
     // Give the most specific homes first choice. If possible, reassign a flexible home
@@ -63,45 +65,116 @@ public final class InventorySort {
                 ? slot.container != player.getInventory() : Routing.playerSlot(slot, player.getInventory()))).toList();
         var expected = new ArrayList<ItemStack>();
         var ordinary = new ArrayList<Integer>();
-        var emptyHomes = new ArrayList<Integer>();
+        var reserved = new ArrayList<Integer>();
         for (int i = 0; i < slots.size(); i++) {
             Slot slot = slots.get(i);
             expected.add(slot.getItem().copy());
             if (homes == null || homes.rule(slot.getContainerSlot()) == null) ordinary.add(i);
-            else if (!slot.hasItem()) emptyHomes.add(i);
+            else reserved.add(i);
         }
-        var waiting = new ArrayList<Home>();
-        for (int dest : emptyHomes) {
-            Slot slot = slots.get(dest);
-            int index = slot.getContainerSlot();
-            List<Integer> choices = ordinary.stream().filter(i -> !expected.get(i).isEmpty()
-                    && homes.rank(index, expected.get(i)) < ReservationRule.ORDINARY && slot.mayPlace(expected.get(i)))
-                    .sorted(Comparator.comparingInt(i -> homes.rank(index, expected.get(i)))).toList();
-            if (!choices.isEmpty()) waiting.add(new Home(dest, choices, homes.rank(index, expected.get(choices.getFirst()))));
-        }
-        waiting.sort(Comparator.comparingInt(Home::bestRank).thenComparingInt(h -> h.candidates().size()));
-        Home[] owners = new Home[slots.size()];
-        for (Home home : waiting) assign(home, owners, new boolean[slots.size()]);
-
         var layout = new ArrayList<>(expected);
         var moves = new ArrayDeque<Move>();
-        for (int i : ordinary) {
+        var origins = fillHomes(slots, homes, ordinary, reserved, layout, moves);
+        compactStacks(slots, homes, ordinary, reserved, origins, layout, moves);
+        orderOrdinary(ordinary, layout, moves, mode.order(priority));
+        return new Job(menu, slots, expected, moves);
+    }
+
+    private static List<Integer> fillHomes(List<Slot> slots, Reservations homes, List<Integer> ordinary,
+                                           List<Integer> reserved, List<ItemStack> layout, Deque<Move> moves) {
+        var available = new ArrayList<>(ordinary);
+        available.addAll(reserved);
+        var waiting = new ArrayList<Home>();
+        Home[] owners = new Home[slots.size()];
+        for (int dest : reserved) {
+            Slot slot = slots.get(dest);
+            int index = slot.getContainerSlot();
+            List<Integer> choices = available.stream().filter(i -> !layout.get(i).isEmpty()
+                    && homes.rank(index, layout.get(i)) < ReservationRule.ORDINARY && slot.mayPlace(layout.get(i)))
+                    .sorted(Comparator.comparingInt(i -> homes.rank(index, layout.get(i)))).toList();
+            if (choices.isEmpty()) continue;
+            var home = new Home(dest, choices, homes.rank(index, layout.get(choices.getFirst())));
+            // Keep an already filled home unless another matching stack can replace its occupant.
+            if (choices.contains(dest)) owners[dest] = home;
+            else waiting.add(home);
+        }
+        waiting.sort(Comparator.comparingInt(Home::bestRank).thenComparingInt(h -> h.candidates().size()));
+        for (Home home : waiting) assign(home, owners, new boolean[slots.size()]);
+
+        var origins = new ArrayList<Integer>();
+        for (int i = 0; i < slots.size(); i++) origins.add(i);
+        for (int i : available) {
             if (owners[i] == null) continue;
             int dest = owners[i].index();
-            moves.add(new Move(i, dest));
-            Collections.swap(layout, i, dest);
+            int from = origins.indexOf(i);
+            if (from == dest) continue;
+            if (!ItemStack.isSameItemSameComponents(layout.get(from), layout.get(dest))) {
+                moves.add(new Move(from, dest));
+                Collections.swap(layout, from, dest);
+            }
+            Collections.swap(origins, from, dest);
         }
-        var sorted = ordinary.stream().map(layout::get).filter(s -> !s.isEmpty()).sorted(mode.order(priority)).toList();
+        return origins;
+    }
+
+    private static void compactStacks(List<Slot> slots, Reservations homes, List<Integer> ordinary, List<Integer> reserved,
+                                      List<Integer> origins, List<ItemStack> layout, Deque<Move> moves) {
+        // Fill correct homes first, then pack ordinary slots. Never drain a correct home.
+        var donors = new ArrayList<Integer>();
+        var destinations = new ArrayList<Integer>();
+        for (int i : reserved) {
+            if (layout.get(i).isEmpty()) continue;
+            if (homes.rank(slots.get(i).getContainerSlot(), layout.get(i)) < ReservationRule.ORDINARY) destinations.add(i);
+            else donors.add(i);
+        }
+        var misplaced = new ArrayList<>(donors);
+        donors.addAll(ordinary);
+        destinations.addAll(ordinary);
+        destinations.addAll(misplaced);
+        for (int to : destinations) {
+            donors.remove(Integer.valueOf(to));
+            ItemStack stack = layout.get(to);
+            if (stack.isEmpty() || !stack.isStackable()) continue;
+            for (int from : donors) {
+                int room = slots.get(to).getMaxStackSize(stack) - stack.getCount();
+                if (room <= 0) break;
+                ItemStack donor = layout.get(from);
+                if (!ItemStack.isSameItemSameComponents(stack, donor)) continue;
+                int amount = Math.min(room, donor.getCount());
+                moves.add(new Move(from, to, amount));
+                layout.set(from, donor.copyWithCount(donor.getCount() - amount));
+                stack = stack.copyWithCount(stack.getCount() + amount);
+                layout.set(to, stack);
+            }
+        }
+        // If fixing a home displaced its occupant into another wrong home, use newly freed space.
+        for (int from : misplaced) {
+            if (origins.get(from) == from || layout.get(from).isEmpty()) continue;
+            for (int to : ordinary) {
+                if (!layout.get(to).isEmpty()) continue;
+                moves.add(new Move(from, to));
+                Collections.swap(layout, from, to);
+                break;
+            }
+        }
+    }
+
+    private static void orderOrdinary(List<Integer> ordinary, List<ItemStack> layout, Deque<Move> moves,
+                                      Comparator<ItemStack> byMode) {
+        var order = byMode.thenComparing(Comparator.comparingInt(ItemStack::getCount).reversed());
+        var sorted = ordinary.stream().map(layout::get).filter(s -> !s.isEmpty()).sorted(order).toList();
         for (int i = 0; i < sorted.size(); i++) {
             int dest = ordinary.get(i);
-            if (ItemStack.isSameItemSameComponents(layout.get(dest), sorted.get(i))) continue;
+            if (ItemStack.matches(layout.get(dest), sorted.get(i))) continue;
             int j = i + 1;
-            while (!ItemStack.isSameItemSameComponents(layout.get(ordinary.get(j)), sorted.get(i))) j++;
+            while (!ItemStack.matches(layout.get(ordinary.get(j)), sorted.get(i))) j++;
             int from = ordinary.get(j);
-            moves.add(new Move(from, dest));
+            // Compatible stacks can exchange full/partial counts by filling the earlier slot.
+            int merged = ItemStack.isSameItemSameComponents(layout.get(from), layout.get(dest))
+                    ? layout.get(from).getCount() - layout.get(dest).getCount() : 0;
+            moves.add(new Move(from, dest, merged));
             Collections.swap(layout, from, dest);
         }
-        return new Job(menu, slots, expected, moves);
     }
 
     public enum State { RUNNING, DONE, CHANGED }
@@ -137,17 +210,25 @@ public final class InventorySort {
             Move move = moves.removeFirst();
             Slot from = slots.get(move.from()), to = slots.get(move.to());
             ItemStack incoming = expected.get(move.from()), displaced = expected.get(move.to());
-            if (!from.mayPickup(player) || !to.mayPlace(incoming) || to.getMaxStackSize(incoming) < incoming.getCount()
+            if (!from.mayPickup(player) || !to.mayPlace(incoming)) return State.CHANGED;
+            ItemStack afterFrom = displaced, afterTo = incoming;
+            if (move.merged() > 0) {
+                if (!ItemStack.isSameItemSameComponents(incoming, displaced)
+                        || to.getMaxStackSize(incoming) - displaced.getCount() < move.merged()) return State.CHANGED;
+                afterTo = displaced.copyWithCount(displaced.getCount() + move.merged());
+                afterFrom = incoming.copyWithCount(incoming.getCount() - move.merged());
+            } else if (to.getMaxStackSize(incoming) < incoming.getCount()
                     || (!displaced.isEmpty() && (!to.mayPickup(player) || !from.mayPlace(displaced)
                     || from.getMaxStackSize(displaced) < displaced.getCount()))) return State.CHANGED;
             click.pickup(from.index, 0);
             if (!ItemStack.matches(menu.getCarried(), incoming) || from.hasItem()) return State.CHANGED;
             // A secondary click swaps different occupied stacks without inserting into a bundle.
-            click.pickup(to.index, displaced.isEmpty() ? 0 : 1);
+            click.pickup(to.index, displaced.isEmpty() || move.merged() > 0 ? 0 : 1);
             if (!menu.getCarried().isEmpty() && !from.hasItem()) click.pickup(from.index, 0);
-            if (!menu.getCarried().isEmpty() || !ItemStack.matches(to.getItem(), incoming)
-                    || !ItemStack.matches(from.getItem(), displaced)) return State.CHANGED;
-            Collections.swap(expected, move.from(), move.to());
+            if (!menu.getCarried().isEmpty() || !ItemStack.matches(to.getItem(), afterTo)
+                    || !ItemStack.matches(from.getItem(), afterFrom)) return State.CHANGED;
+            expected.set(move.from(), afterFrom);
+            expected.set(move.to(), afterTo);
             return moves.isEmpty() ? State.DONE : State.RUNNING;
         }
     }

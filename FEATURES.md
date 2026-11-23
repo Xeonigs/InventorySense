@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 23 November 2026. Covers version 0.2.4, including immediate reserved armor and offhand pickups.
+Updated 23 November 2026. Covers version 0.2.5, including reservation repair, stack consolidation and tap-to-sort controls.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 129 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 134 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -166,7 +166,7 @@ Remote vanilla multiplayer verification remains pending.
 | Behavior | Verification |
 | --- | --- |
 | Sort player hotbar and backpack or the storage side separately. | Local survival passed in player inventory and physical chests, ender chests, barrels, hoppers, dispensers, droppers and shulker boxes. Double-chest menu passed automatically. |
-| Fill matching empty homes, preserve occupied homes and skip unmatched homes throughout the sort. | Player and ender chest homes passed in local survival. Overlapping custom rules, specific versus broad rules and full-container protection passed automatically. |
+| Fill matching empty homes and skip unmatched empty homes. Version 0.2.5 revised how sorting treats misplaced occupants. | Player and ender chest homes passed in local survival. Overlapping custom rules, specific versus broad rules and full-container protection passed automatically. |
 | Item ID, displayed name, highest rarity first and named custom item orders. | ID, Name and creation and use of a custom order passed in local survival. Rarity and reloading multiple named orders passed automatically. |
 | Preserve stack quantities, bundle contents, offhand, worn armor and held cursor. Stop stale moves when the section changes. | Automated checks passed. Remote vanilla multiplayer remains pending. |
 
@@ -194,4 +194,12 @@ Remote vanilla multiplayer timing remains pending.
 | Preserve equipment priority, stack counts and prior offhand eligibility during server corrections. | Automated checks passed for armor ahead of a matching offhand reservation, full-stack offhand swaps from a backpack, retries after rejected equipment moves, ordinary offhand top-ups and a spare totem picked up before the equipped one was consumed. |
 
 Timing on a remote vanilla multiplayer server remains pending.
+
+## 0.2.5 sorting corrections and controls
+
+| Behavior | Verification |
+| --- | --- |
+| Put a matching stack into a wrongly occupied reservation. | Local survival passed in player inventory and an ender chest. Automated tests cover a three-way cycle in a full container and an exact reservation sharing candidates with a broader rule. |
+| Combine compatible stacks while preserving item counts, stack limits and correctly filled homes. | Local survival passed for full and partial stone stacks. Automated tests cover 16-item limits, named variants, bundle contents, two reserved stacks and 150 seeded layouts with repeat-sort and quantity checks. |
+| Tap the sort key to execute the saved order for the selected side. Hold to open details. | Local survival exercised the default keyboard binding, checked that holding alone preserved contents, and verified immediate tap sorting. Mouse rebinding and remote multiplayer remain pending in-game. |
 
