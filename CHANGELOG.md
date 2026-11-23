@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.2.1 — Inventory sorting
+
+- Press **K** to sort the hotbar and backpack or the storage side of a supported container. Choose item ID, displayed name, rarity or a saved custom item order.
+- Sort fills matching empty reservations and keeps occupied homes in place. Unmatched reserved slots stay empty. Ender chest sorting uses that player's ender chest reservations.
+- Sorting keeps stacks intact and checks the selected section between moves.
+
 ## 0.1.9 — Overlapping ground pickups
 
 - Collecting a pile can fill a backpack slot while a hotbar swap is still on its way to the server. The mod now compares the two slots with the expected result and uses confirmed pickup quantities to route any displaced items.

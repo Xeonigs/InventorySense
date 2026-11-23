@@ -38,6 +38,158 @@ class ReservationTest {
         net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(registries).forEach(pending -> pending.apply());
     }
 
+    @Test void overlappingCustomHomesCanAllBeFilled() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var apple = new ReservationRule.Entry(new ItemStack(Items.APPLE), true);
+        var bread = new ReservationRule.Entry(new ItemStack(Items.BREAD), true);
+        var carrot = new ReservationRule.Entry(new ItemStack(Items.CARROT), true);
+        homes.set(0, ReservationRule.list(java.util.List.of(apple, bread)));
+        homes.set(1, ReservationRule.list(java.util.List.of(bread, carrot)));
+        homes.set(2, ReservationRule.list(java.util.List.of(apple, bread)));
+        inventory.setItem(9, apple.sample().copy());
+        inventory.setItem(10, bread.sample().copy());
+        inventory.setItem(11, carrot.sample().copy());
+        sort(menu, false, homes, InventorySort.Mode.ID);
+        for (int i = 0; i < 3; i++) assertTrue(homes.rank(i, inventory.getItem(i)) < ReservationRule.ORDINARY);
+        assertTrue(inventory.getItem(1).is(Items.CARROT));
+        var again = InventorySort.plan(menu, player, false, homes, InventorySort.Mode.ID, java.util.List.of());
+        assertEquals(InventorySort.State.DONE, again.step(player, (id, button, action) -> fail("Already sorted")));
+    }
+
+    @Test void nonmatchingReservedSpaceIsNeverUsedEvenDuringAFullSort() {
+        var menu = storageMenu("hopper");
+        homes.toggle(2, silk);
+        for (int i : new int[]{0, 1, 3, 4}) menu.getSlot(i).set(new ItemStack(i % 2 == 0 ? Items.STONE : Items.APPLE, 8));
+        player.containerMenu = menu;
+        var job = InventorySort.plan(menu, player, true, homes, InventorySort.Mode.ID, java.util.List.of());
+        InventorySort.State state;
+        do {
+            state = job.step(player, (id, button, action) -> {
+                assertNotEquals(2, id);
+                assertTrue(id >= 0 && id < 5);
+                menu.clicked(id, button, action, player);
+            });
+        } while (state == InventorySort.State.RUNNING);
+        assertEquals(InventorySort.State.DONE, state);
+        assertFalse(menu.getSlot(2).hasItem());
+    }
+
+    private void sort(AbstractContainerMenu menu, boolean storage, Reservations store, InventorySort.Mode mode, String... order) {
+        player.containerMenu = menu;
+        var job = InventorySort.plan(menu, player, storage, store, mode, java.util.List.of(order));
+        assertNotNull(job);
+        int steps = 0;
+        InventorySort.State state;
+        do {
+            state = job.step(player, (id, button, action) -> menu.clicked(id, button, action, player));
+            assertTrue(menu.getCarried().isEmpty());
+            assertTrue(++steps <= menu.slots.size() + 1);
+        } while (state == InventorySort.State.RUNNING);
+        assertEquals(InventorySort.State.DONE, state);
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"chest", "double chest", "barrel", "ender chest", "shulker", "hopper", "dropper", "dispenser"})
+    void sortStorageAndPlayerIndependently(String type) {
+        var menu = storageMenu(type);
+        var store = type.equals("ender chest") ? homes : null;
+        homes.toggle(1, silk);
+        inventory.setItem(1, new ItemStack(Items.STONE));
+        inventory.setItem(0, new ItemStack(Items.GOLD_INGOT));
+        inventory.setItem(30, new ItemStack(Items.APPLE));
+        menu.getSlot(0).set(new ItemStack(Items.STONE, 11));
+        menu.getSlot(2).set(silk.copy());
+        menu.getSlot(3).set(new ItemStack(Items.APPLE, 4));
+        sort(menu, true, store, InventorySort.Mode.ID);
+        assertTrue(menu.getSlot(0).getItem().is(Items.APPLE));
+        assertTrue(menu.getSlot(1).getItem().is(Items.DIAMOND_PICKAXE));
+        assertEquals(11, menu.getSlot(2).getItem().getCount());
+        assertTrue(inventory.getItem(30).is(Items.APPLE));
+        sort(menu, false, homes, InventorySort.Mode.CUSTOM, "minecraft:gold_ingot");
+        assertTrue(inventory.getItem(1).is(Items.STONE));
+        assertTrue(inventory.getItem(9).is(Items.GOLD_INGOT));
+        assertTrue(inventory.getItem(10).is(Items.APPLE));
+        assertEquals(4, menu.getSlot(0).getItem().getCount());
+    }
+
+    @Test void sortHonorsEmptyOccupiedAndOverlappingPlayerHomes() {
+        var menu = new InventoryMenu(inventory, false, player);
+        homes.set(0, ReservationRule.type(Items.DIAMOND_PICKAXE));
+        homes.toggle(1, fortune);
+        homes.toggle(2, new ItemStack(Items.APPLE));
+        homes.toggle(3, new ItemStack(Items.BREAD));
+        homes.toggle(Inventory.SLOT_OFFHAND, new ItemStack(Items.SHIELD));
+        homes.toggle(39, new ItemStack(Items.DIAMOND_HELMET));
+        inventory.setItem(3, new ItemStack(Items.DIRT, 13));
+        inventory.setItem(9, fortune.copy());
+        inventory.setItem(10, silk.copy());
+        inventory.setItem(11, new ItemStack(Items.SHIELD));
+        inventory.setItem(12, new ItemStack(Items.DIAMOND_HELMET));
+        sort(menu, false, homes, InventorySort.Mode.ID);
+        assertTrue(ItemStack.matches(silk, inventory.getItem(0)));
+        assertTrue(ItemStack.matches(fortune, inventory.getItem(1)));
+        assertTrue(inventory.getItem(2).isEmpty());
+        assertEquals(13, inventory.getItem(3).getCount());
+        assertTrue(inventory.getItem(Inventory.SLOT_OFFHAND).isEmpty());
+        assertTrue(inventory.getItem(39).isEmpty());
+    }
+
+    @Test void fullStorageCanSwapBundlesAndKeepStackCounts() {
+        var menu = storageMenu("hopper");
+        menu.getSlot(0).set(new ItemStack(Items.STONE, 39));
+        menu.getSlot(1).set(new ItemStack(Items.STONE, 8));
+        var bundle = new ItemStack(Items.BUNDLE);
+        var contents = new net.minecraft.world.item.component.BundleContents(java.util.List.of(new ItemStackTemplate(Items.DIAMOND, 3)));
+        bundle.set(DataComponents.BUNDLE_CONTENTS, contents);
+        menu.getSlot(2).set(bundle);
+        menu.getSlot(3).set(new ItemStack(Items.APPLE, 2));
+        menu.getSlot(4).set(new ItemStack(Items.ARROW, 7));
+        sort(menu, true, null, InventorySort.Mode.CUSTOM, "minecraft:bundle", "minecraft:stone");
+        assertTrue(menu.getSlot(0).getItem().is(Items.BUNDLE));
+        assertEquals(47, menu.getSlot(1).getItem().getCount() + menu.getSlot(2).getItem().getCount());
+        assertEquals(2, menu.getSlot(3).getItem().getCount());
+        assertEquals(7, menu.getSlot(4).getItem().getCount());
+        assertEquals(contents, menu.getSlot(0).getItem().get(DataComponents.BUNDLE_CONTENTS));
+    }
+
+    @Test void sortingUsesDisplayNameAndActualRarity() {
+        var menu = storageMenu("chest");
+        var a = new ItemStack(Items.STONE);
+        a.set(DataComponents.CUSTOM_NAME, Component.literal("A"));
+        var z = new ItemStack(Items.APPLE);
+        z.set(DataComponents.CUSTOM_NAME, Component.literal("Z"));
+        z.set(DataComponents.RARITY, Rarity.EPIC);
+        menu.getSlot(0).set(z);
+        menu.getSlot(1).set(a);
+        sort(menu, true, null, InventorySort.Mode.NAME);
+        assertTrue(menu.getSlot(0).getItem().is(Items.STONE));
+        sort(menu, true, null, InventorySort.Mode.RARITY);
+        assertTrue(menu.getSlot(0).getItem().is(Items.APPLE));
+    }
+
+    @Test void sortingStopsWhenTheContentsChangeOrCursorIsBusy() {
+        var menu = storageMenu("chest");
+        player.containerMenu = menu;
+        menu.getSlot(3).set(silk.copy());
+        var job = InventorySort.plan(menu, player, true, null, InventorySort.Mode.ID, java.util.List.of());
+        menu.getSlot(0).set(new ItemStack(Items.DIRT));
+        assertEquals(InventorySort.State.CHANGED, job.step(player, (id, button, action) -> fail("stale sort click")));
+        menu.setCarried(silk.copy());
+        assertNull(InventorySort.plan(menu, player, true, null, InventorySort.Mode.ID, java.util.List.of()));
+    }
+
+    @Test void namedOrdersPersistAcrossRestartAndValidateItemIds() {
+        var file = directory.resolve("settings.properties");
+        var prefs = new SortPreferences(new WithdrawalSettings(file), true);
+        assertTrue(prefs.save(InventorySort.Mode.CUSTOM, "Mining", SortPreferences.parse("diamond, iron_ingot, diamond")));
+        assertTrue(prefs.save(InventorySort.Mode.CUSTOM, "Building", SortPreferences.parse("stone oak_log")));
+        prefs = new SortPreferences(new WithdrawalSettings(file), true);
+        assertEquals(java.util.List.of("Building", "Mining"), prefs.profiles());
+        assertEquals("Building", prefs.selected());
+        assertEquals("minecraft:diamond, minecraft:iron_ingot", prefs.items("Mining"));
+        assertEquals(InventorySort.Mode.ID, new SortPreferences(new WithdrawalSettings(file), false).mode());
+        assertThrows(IllegalArgumentException.class, () -> SortPreferences.parse("missing_item"));
+    }
+
     @Test void twoLateReceiptsCanClaimDifferentPartsOfOneIncrease() {
         var menu = stoneMenu();
         var batch = new PickupBatch();

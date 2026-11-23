@@ -3,6 +3,8 @@ package dev.inventorytweaks;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.Properties;
+import java.util.Map;
+import java.util.Set;
 import org.slf4j.LoggerFactory;
 
 final class WithdrawalSettings {
@@ -23,9 +25,16 @@ final class WithdrawalSettings {
     boolean enabled() { return Boolean.parseBoolean(values.getProperty(KEY)); }
 
     boolean setEnabled(boolean enabled) {
+        return update(Map.of(KEY, Boolean.toString(enabled)));
+    }
+
+    String get(String key, String fallback) { return values.getProperty(key, fallback); }
+    Set<String> keys() { return values.stringPropertyNames(); }
+
+    boolean update(Map<String, String> changes) {
         var next = new Properties();
         next.putAll(values);
-        next.setProperty(KEY, Boolean.toString(enabled));
+        next.putAll(changes);
         try {
             Files.createDirectories(file.getParent());
             Path temp = Files.createTempFile(file.getParent(), "settings-", ".tmp");

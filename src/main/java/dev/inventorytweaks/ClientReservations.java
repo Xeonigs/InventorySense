@@ -12,6 +12,8 @@ public final class ClientReservations implements ClientModInitializer {
     public static final KeyMapping TOGGLE = new KeyMapping("key.inventorytweaks.toggle",
         InputConstants.Type.KEYBOARD, InputConstants.KEY_R,
         KeyMapping.Category.register(Identifier.fromNamespaceAndPath("inventorytweaks", "inventory")));
+    public static final KeyMapping SORT = new KeyMapping("key.inventorytweaks.sort",
+            InputConstants.Type.KEYBOARD, InputConstants.KEY_K, TOGGLE.getCategory());
     static final WithdrawalSettings SETTINGS = new WithdrawalSettings(
             FabricLoader.getInstance().getConfigDir().resolve("inventory-tweaks/settings.properties"));
 
@@ -23,6 +25,7 @@ public final class ClientReservations implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         KeyMappingHelper.registerKeyMapping(TOGGLE);
+        KeyMappingHelper.registerKeyMapping(SORT);
     }
 
     public static Reservations store(Minecraft client) {
@@ -33,5 +36,6 @@ public final class ClientReservations implements ClientModInitializer {
     public interface HoverAction {
         boolean inventorytweaks$press(double x, double y, boolean repeat);
         boolean inventorytweaks$release();
+        boolean inventorytweaks$openSort(double x, double y);
     }
 }

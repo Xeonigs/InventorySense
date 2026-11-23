@@ -1,5 +1,6 @@
 {
   "key.category.inventorytweaks.inventory": "Inventory Tweaks",
+  "key.inventorytweaks.sort": "Open inventory sorting",
   "key.inventorytweaks.toggle": "Toggle slot reservation",
   "inventorytweaks.settings.title": "Inventory Tweaks settings",
   "inventorytweaks.settings.protect": "Protect reserved slots when withdrawing: %s",

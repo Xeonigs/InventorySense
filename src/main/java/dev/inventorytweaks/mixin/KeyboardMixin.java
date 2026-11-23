@@ -16,10 +16,11 @@ abstract class KeyboardMixin {
         cancellable = true)
     private void inventorytweaks$hoverKey(long window, int action, KeyEvent event, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.gui.screen() instanceof ClientReservations.HoverAction screen && ClientReservations.TOGGLE.matches(event)) {
+        if (mc.gui.screen() instanceof ClientReservations.HoverAction screen) {
             double x = mc.mouseHandler.getScaledXPos(mc.getWindow());
             double y = mc.mouseHandler.getScaledYPos(mc.getWindow());
-            if (screen.inventorytweaks$press(x, y, action == InputConstants.REPEAT)) ci.cancel();
+            if (ClientReservations.SORT.matches(event) && action == InputConstants.PRESS && screen.inventorytweaks$openSort(x, y)) ci.cancel();
+            else if (ClientReservations.TOGGLE.matches(event) && screen.inventorytweaks$press(x, y, action == InputConstants.REPEAT)) ci.cancel();
         }
     }
 
