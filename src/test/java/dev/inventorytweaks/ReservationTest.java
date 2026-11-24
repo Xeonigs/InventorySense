@@ -53,6 +53,52 @@ class ReservationTest {
         assertTrue(menu.getCarried().isEmpty());
     }
 
+    private CraftPlanner.Recipe recipe(int id, Item output, int count, int slots, Item... choices) {
+        var inputs = new java.util.ArrayList<CraftPlanner.Input>();
+        for (int i = 0; i < slots; i++) inputs.add(new CraftPlanner.Input(i, java.util.List.of(choices)));
+        return new CraftPlanner.Recipe(new net.minecraft.world.item.crafting.display.RecipeDisplayId(id),
+                new ItemStack(output, count), inputs);
+    }
+
+    @Test void craftWithExistingPlanksAndDifferentWoodSpecies() {
+        var oak = recipe(1, Items.OAK_PLANKS, 4, 1, Items.OAK_LOG);
+        var birch = recipe(2, Items.BIRCH_PLANKS, 4, 1, Items.BIRCH_LOG);
+        var chest = recipe(3, Items.CHEST, 1, 8, Items.OAK_PLANKS, Items.BIRCH_PLANKS);
+        var recipes = java.util.List.of(oak, birch, chest);
+        var stock = java.util.Map.of(Items.OAK_PLANKS, 5, Items.BIRCH_LOG, 1);
+        var steps = new CraftPlanner(recipes, stock.keySet()).plan(chest, stock, 16000);
+        assertEquals(java.util.List.of(birch, chest), steps.stream().map(CraftPlanner.Step::recipe).toList());
+        assertEquals(5, steps.getLast().uses().stream().filter(u -> u.item() == Items.OAK_PLANKS).count());
+        assertEquals(3, steps.getLast().uses().stream().filter(u -> u.item() == Items.BIRCH_PLANKS).count());
+    }
+
+    @Test void craftRejectsShortagesAndCircularConversions() {
+        var oak = recipe(1, Items.OAK_PLANKS, 4, 1, Items.OAK_LOG);
+        var chest = recipe(2, Items.CHEST, 1, 8, Items.OAK_PLANKS);
+        var stock = java.util.Map.of(Items.OAK_LOG, 1);
+        assertTrue(new CraftPlanner(java.util.List.of(oak, chest), stock.keySet()).plan(chest, stock, 16000).isEmpty());
+        var pack = recipe(3, Items.IRON_BLOCK, 1, 9, Items.IRON_INGOT);
+        var unpack = recipe(4, Items.IRON_INGOT, 9, 1, Items.IRON_BLOCK);
+        stock = java.util.Map.of(Items.IRON_INGOT, 8);
+        assertTrue(new CraftPlanner(java.util.List.of(pack, unpack), stock.keySet()).plan(pack, stock, 16000).isEmpty());
+        stock = java.util.Map.of(Items.IRON_BLOCK, 1);
+        assertTrue(new CraftPlanner(java.util.List.of(pack, unpack), stock.keySet()).plan(pack, stock, 16000).isEmpty());
+    }
+
+    @Test void craftSharesIntermediateBatchesAcrossIngredients() {
+        var planks = recipe(1, Items.OAK_PLANKS, 4, 1, Items.OAK_LOG);
+        var sticks = recipe(2, Items.STICK, 4, 2, Items.OAK_PLANKS);
+        var tool = new CraftPlanner.Recipe(new net.minecraft.world.item.crafting.display.RecipeDisplayId(3),
+                new ItemStack(Items.WOODEN_SHOVEL), java.util.List.of(
+                new CraftPlanner.Input(0, java.util.List.of(Items.OAK_PLANKS)),
+                new CraftPlanner.Input(3, java.util.List.of(Items.STICK)),
+                new CraftPlanner.Input(6, java.util.List.of(Items.STICK))));
+        var stock = java.util.Map.of(Items.OAK_LOG, 1);
+        var plan = new CraftPlanner(java.util.List.of(planks, sticks, tool), stock.keySet()).plan(tool, stock, 16000);
+        assertEquals(java.util.List.of(planks, sticks, tool), plan.stream().map(CraftPlanner.Step::recipe).toList());
+        assertEquals(java.util.List.of(0, 3, 6), plan.getLast().uses().stream().map(CraftPlanner.Use::cell).toList());
+    }
+
     @Test void refillChoosesLargestIdenticalUnreservedBackpackStack() {
         var sample = new ItemStack(Items.COBBLESTONE);
         var renamed = sample.copyWithCount(64);

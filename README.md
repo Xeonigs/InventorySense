@@ -1,10 +1,10 @@
 # Inventory Tweaks
 
-Client-side slot reservations, sorting and hotbar refill for Minecraft Java **26.3**, Fabric Loader **0.19.5** and **Java 25**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs. Install just this JAR alongside Fabric Loader.
+Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **26.3**, Fabric Loader **0.19.5** and **Java 25**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs. Install just this JAR alongside Fabric Loader.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.3.3.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.4.0.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -97,6 +97,14 @@ Open an ender chest, hover over an item in its top three rows, and press **R**. 
 
 Every ender chest on the same server, including those in other dimensions, uses your personal layout. Ender chest layouts are saved under `config/inventory-tweaks/` by server address (or singleplayer world folder) and player UUID. Joining through a different server address can select a separate layout. Your original player slot reservations continue to use their 0.1.0 file.
 
+## Crafting Tweaks
+
+At a crafting table, open the recipe book with an empty grid and cursor. With two oak logs in your inventory, click **Chest** once. The mod crafts eight planks and puts one chest in your inventory. It uses existing ingredients first and keeps any surplus from intermediate batches. The inventory's 2×2 grid also works for recipes that fit, such as turning a log into sticks.
+
+Use a normal click for one multi-step batch. The book can show indirectly craftable recipes under **Show craftable**. **Show all** also lets you select a known target for a deeper search. A recipe you can already make keeps its usual vanilla click and Shift-click behavior.
+
+All steps must be unlocked crafting recipes that fit the open grid. The planner uses ordinary, unmodified ingredients outside reserved slots and checks room for the entire chain before starting. Named gear, recipes with special ingredient data, container returns and furnace steps are outside this version. Clicking another inventory slot or closing the screen stops the chain. Completed crafts stay in your inventory and Minecraft handles any materials left in the grid.
+
 ## Hotbar refill
 
 Place the last torch from your offhand, use your last main-hand block, or finish another stack in either hand. **Instant** (the default) refills the same hand as soon as the server confirms it is empty. Refill first looks for the largest identical stack in an unreserved backpack slot. If none is available, it takes the largest identical stack from another unreserved hotbar slot. Your selected slot stays selected, and refilling your offhand leaves the stack in your main hand alone. Item names and other stack data must match. Any reservation on the destination slot must accept the item.
@@ -115,7 +123,7 @@ Bows show how many regular, spectral and tipped arrows you carry across your hot
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.3.3.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.4.0.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

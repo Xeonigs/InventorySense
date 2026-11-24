@@ -3,7 +3,7 @@
   "id": "inventorytweaks",
   "version": "${version}",
   "name": "Inventory Tweaks",
-  "description": "Reserve player and ender chest slots, route pickups and transfers, sort your inventory, and refill your hotbar as you use items.",
+  "description": "Reserve slots, route pickups and transfers, sort your inventory, refill your hotbar, and craft through intermediate recipes from the crafting book.",
   "environment": "client",
   "entrypoints": {
     "client": ["dev.inventorytweaks.ClientReservations"],

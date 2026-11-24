@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.4.0 — Crafting Tweaks
+
+- Click a recipe in the vanilla crafting book to craft missing intermediates and collect one finished batch. Two logs can become a chest at a crafting table, or one log can become sticks in the inventory grid.
+- Chains use unlocked recipes, skip reserved ingredient stacks and check the required material quantities and storage space before starting.
+
 ## 0.3.3 — Refill from another hotbar slot
 
 - Instant and Extra right-click can refill either hand from another hotbar slot when the backpack has no eligible stack. Refill takes the largest identical unreserved stack and keeps the selected main-hand slot in place.

@@ -17,6 +17,7 @@ abstract class OffhandKeyMixin {
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void inventorytweaks$validateRefill(CallbackInfo ci) {
+        dev.inventorytweaks.CraftingChain.tick(Minecraft.getInstance());
         HotbarRefill.MAIN.active(Minecraft.getInstance());
         HotbarRefill.OFFHAND.active(Minecraft.getInstance());
     }

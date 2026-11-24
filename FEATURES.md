@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.3.3, including refill from another hotbar slot.
+Updated 24 November 2026. Covers version 0.4.0, including multi-step crafting from the recipe book.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 154 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 157 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -257,4 +257,15 @@ Remote multiplayer has not been playtested for this release.
 | Refill into the hand that used the item in Instant and Extra right-click modes. | Local survival confirmed main-hand swaps from hotbar slots 1, 2 and 9 and offhand torch refill while holding a pickaxe. The selected slot stayed selected. Held Use waited for a fresh press in Extra right-click mode. Off left the backup in place. |
 
 Remote multiplayer timing remains unverified.
+
+## 0.4.0 Crafting Tweaks
+
+| Behavior | Verification |
+| --- | --- |
+| Click a known, indirect crafting recipe once to collect one output batch. | Local survival with the vanilla recipe book and its craftable-only filter produced one chest from two oak logs, and one hopper from two logs and five iron ingots. The server confirmed the output, empty grid and empty cursor. |
+| Use existing ingredients, alternative materials and the current grid size. | Local survival made a chest from five oak planks and one birch log with a birch plank left over. One log produced four sticks and two spare planks in the 2×2 inventory. A directly craftable chest still used vanilla recipe placement. Automated tests cover shared intermediate batches, alternatives, shortages and conversion cycles. |
+| Check ingredients and inventory space before taking anything. | Local survival left materials untouched when only one log was available, the logs were reserved, or a full inventory had no room for the intermediate planks. |
+| Stop a chain when its crafting screen closes. | Closed the table while ingredients were in the grid for a hopper chain. The server confirmed that the wood and iron were accounted for and no hopper was made after closing. |
+
+The recipe book uses a bounded search to stay responsive. Normal clicks in the unfiltered book search further than the craftable-only preview. Custom server recipes and remote multiplayer latency still need verification.
 

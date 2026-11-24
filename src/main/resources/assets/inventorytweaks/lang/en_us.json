@@ -1,4 +1,6 @@
 {
+  "inventorytweaks.craft.space": "Free an inventory slot for the crafting result.",
+  "inventorytweaks.craft.stopped": "Crafting stopped. Check your crafting grid.",
   "key.category.inventorytweaks.inventory": "Inventory Tweaks",
   "key.inventorytweaks.sort": "Sort inventory (hold for settings)",
   "key.inventorytweaks.toggle": "Toggle slot reservation",
