@@ -48,23 +48,15 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     @WrapOperation(method = {"extractSlot", "extractTooltip"}, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/inventory/Slot;getItem()Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack inventorytweaks$displayedStack(Slot slot, Operation<ItemStack> original) {
-        ItemStack shown = CraftingChain.display(menu, slot);
-        if (shown == null) shown = PickupDisplay.forSlot(inventorytweaks$view, slot);
+        ItemStack shown = PickupDisplay.forSlot(inventorytweaks$view, slot);
         return shown == null ? original.call(slot) : shown;
     }
 
     @WrapOperation(method = "extractTooltip", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/inventory/Slot;hasItem()Z"))
     private boolean inventorytweaks$hasTooltip(Slot slot, Operation<Boolean> original) {
-        ItemStack shown = CraftingChain.display(menu, slot);
-        if (shown == null) shown = PickupDisplay.forSlot(inventorytweaks$view, slot);
+        ItemStack shown = PickupDisplay.forSlot(inventorytweaks$view, slot);
         return shown == null ? original.call(slot) : !shown.isEmpty();
-    }
-
-    @WrapOperation(method = "extractCarriedItem", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/inventory/AbstractContainerMenu;getCarried()Lnet/minecraft/world/item/ItemStack;"))
-    private ItemStack inventorytweaks$craftCursor(AbstractContainerMenu container, Operation<ItemStack> original) {
-        return CraftingChain.displayCursor(container, original.call(container));
     }
 
     @Unique private boolean inventorytweaks$active(Minecraft mc) {
@@ -102,7 +94,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     @Unique private void inventorytweaks$finishSort(boolean held, boolean stillDown) {
         inventorytweaks$sortDown = false;
         Minecraft mc = Minecraft.getInstance();
-        if (CraftingChain.busy(menu) || !inventorytweaks$active(mc) || !mc.player.isAlive() || mc.player.isCreative() || mc.player.isSpectator()) return;
+        if (!inventorytweaks$active(mc) || !mc.player.isAlive() || mc.player.isCreative() || mc.player.isSpectator()) return;
         if (!held) {
             try {
                 var job = ClientReservations.savedSort(menu, inventorytweaks$sortStorage);
@@ -157,7 +149,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     @Unique private void inventorytweaks$finishPress(Slot slot, boolean held, boolean stillDown) {
         inventorytweaks$pressed = null;
         Minecraft mc = Minecraft.getInstance();
-        if (!inventorytweaks$active(mc) || CraftingChain.busy(menu)) return;
+        if (!inventorytweaks$active(mc)) return;
         boolean own = Routing.reservableSlot(slot, mc.player.getInventory());
         Reservations store = own ? ClientReservations.store(mc) : EnderChestReservations.forMenu(menu);
         if (store == null) return;
@@ -172,7 +164,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
 
     @Inject(method = "removed", at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$leaveScreen(CallbackInfo ci) {
-        CraftingChain.manualInput();
+        CraftingChain.closed(menu);
         inventorytweaks$tookPreview = false;
         inventorytweaks$sortDown = false;
         inventorytweaks$sortButton = -1;
@@ -245,11 +237,6 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$quickMove(Slot slot, int id, int button, ContainerInput action, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (CraftingChain.busy(menu)) {
-            mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.finishing"));
-            ci.cancel();
-            return;
-        }
         if ((action != ContainerInput.QUICK_MOVE && action != ContainerInput.PICKUP_ALL)
                 || !inventorytweaks$active(mc) || mc.gameMode == null || mc.player.isCreative() || mc.player.isSpectator()) return;
         var homes = ClientReservations.store(mc);
@@ -299,8 +286,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         ItemStack icon = playerSlot ? ClientReservations.store(mc).icon(index) : ender.icon(index);
         int x = slot.x, y = slot.y;
         if (!icon.isEmpty()) {
-            ItemStack shown = CraftingChain.display(menu, slot);
-            if (shown == null) shown = PickupDisplay.forSlot(inventorytweaks$view, slot);
+            ItemStack shown = PickupDisplay.forSlot(inventorytweaks$view, slot);
             if (shown == null ? !slot.hasItem() : shown.isEmpty()) {
                 graphics.fakeItem(icon, x, y);
                 graphics.fill(x, y, x + 16, y + 16, 0x998B8B8B);

@@ -1,6 +1,7 @@
 {
   "inventorytweaks.craft.preview": "Click to craft once. Shift-click to craft as many as fit.",
-  "inventorytweaks.craft.finishing": "Finishing craft…",
+  "inventorytweaks.craft.clear_grid": "Clear the crafting grid and cursor to prepare this recipe.",
+  "inventorytweaks.craft.layered": "Multi-step recipe",
   "inventorytweaks.craft.bulk": "Shift-click to craft %s in total.",
   "inventorytweaks.craft.ingredient": "Material for the selected multi-step recipe",
   "inventorytweaks.craft.amount": "%s × %s",

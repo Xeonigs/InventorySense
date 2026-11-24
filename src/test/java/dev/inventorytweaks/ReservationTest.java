@@ -137,6 +137,21 @@ class ReservationTest {
         assertEquals(7, inventory.getItem(11).getCount());
     }
 
+    @Test void confirmedMultiStepOutputCanMoveInTheSameCall() {
+        inventory.setItem(9, new ItemStack(Items.OAK_LOG, 10));
+        homes.toggle(18, new ItemStack(Items.CHEST));
+        var table = new CraftingMenu(1, inventory);
+        player.containerMenu = table;
+        PickupBatch.Click click = (id, button, action) -> table.clicked(id, button, action, player);
+        var run = chestRun(true);
+        assertTrue(new CraftingChain(table, run, inventory, homes, click).execute());
+        click.pickup(table.findSlot(inventory, 18).orElseThrow(), 0);
+        click.pickup(table.findSlot(inventory, 25).orElseThrow(), 0);
+        assertTrue(ItemStack.matches(new ItemStack(Items.CHEST, 5), inventory.getItem(25)));
+        assertTrue(table.getInputGridSlots().stream().noneMatch(Slot::hasItem));
+        assertTrue(table.getCarried().isEmpty());
+    }
+
     @Test void bulkCraftStopsAtFullDestinationAndDoesNotSpendTheNextLog() {
         for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
         inventory.setItem(9, new ItemStack(Items.OAK_LOG, 12));

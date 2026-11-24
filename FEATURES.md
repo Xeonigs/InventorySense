@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.4.2, including bulk multi-step crafting.
+Updated 24 November 2026. Covers version 0.4.3, including whole-sequence crafting and multi-step recipe colors.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 161 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 162 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -293,3 +293,15 @@ Remote vanilla multiplayer timing remains unverified.
 | Preserve other recipe-book actions. | Local survival verified direct chest placement, normal-click sticks in the 2×2 grid and clearing a preview after its ingredients changed. |
 
 Timing on a remote vanilla multiplayer server remains unverified.
+
+## 0.4.3 Whole-sequence crafting and recipe-book colors
+
+| Behavior | Verification |
+| --- | --- |
+| Move a multi-step result immediately after confirming. | In five local survival trials per release, the driver Shift-clicked Hopper with 12 logs and 3 iron blocks, then picked up all five hoppers and put them in inventory slot index 25. Median time from confirmation to the successful client move was 577.5 ms on 0.4.2 and 3.3 ms on 0.4.3. All five 0.4.3 moves succeeded in the same client callback. The server confirmed the destination, two leftover logs, two ingots and an empty cursor and grid each time. |
+| Allow a follow-up move while the server is delayed and accept authoritative corrections. | A local test held the server thread, confirmed the recipe and moved the hoppers 150 ms later while the server was still held. After release, the server confirmed the move. A separate test removed the supplies on the server immediately before the batch, and the client converged to the server's empty inventory. |
+| Retain normal click, bulk crafting and grid-size behavior. | Local survival verified one hopper onto the cursor followed by immediate placement, a 32-hopper bulk craft and 16 sticks from two logs in the 2×2 grid. A checked-in test executes a whole chain and immediately moves five chests from their reserved slot. |
+| Keep recipes available after splitting a stack. | Reproduced Hopper disappearing in 0.4.2 when four of eight iron blocks were on the cursor. With the same split in 0.4.3, Hopper remained in the craftable list and the cursor retained its four blocks. |
+| Distinguish currently craftable multi-step recipes. | Compared the Hopper tile with logs and iron blocks (blue) and then with a chest and ingots (vanilla gray). The expanded Sticks picker showed the indirect plank recipe in blue alongside the directly craftable bamboo recipe in gray. |
+
+Timings include the client pickup and placement clicks. The older release was polled every 5 ms after the initial attempt. These are local survival measurements. Remote server latency, server-specific packet limits and custom recipe behavior remain unverified.

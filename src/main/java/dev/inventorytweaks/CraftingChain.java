@@ -1,6 +1,8 @@
 package dev.inventorytweaks;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
@@ -8,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AbstractCraftingMenu;
-import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -37,31 +38,22 @@ public final class CraftingChain {
     }
 
     private static Preview preview;
-    private static CraftingChain active;
-    private boolean clicking;
+    private static AbstractCraftingMenu listedMenu;
+    private static final Set<RecipeDisplayId> layeredRecipes = new HashSet<>();
     private final AbstractCraftingMenu menu;
-    private final Screen screen;
-    private final Run plan;
-    private final BitSet workingSlots = new BitSet(Inventory.INVENTORY_SIZE);
     private final Deque<Batch> batches;
-    private final ItemStack finalCursor;
-    private int repeats, waitTicks;
-    private boolean confirmedOutput;
-    private enum Phase { PLACE, TAKE, STORE }
-    private Phase phase = Phase.PLACE;
+    private final Inventory inventory;
+    private final Reservations homes;
+    private final PickupBatch.Click clicks;
 
     record Run(List<Batch> batches, ItemStack[] inventory, int crafts) {}
 
-    private CraftingChain(Preview selected, Run plan, boolean shift) {
-        this.menu = selected.menu;
-        this.screen = selected.screen;
-        this.plan = plan;
+    CraftingChain(AbstractCraftingMenu menu, Run plan, Inventory inventory, Reservations homes, PickupBatch.Click clicks) {
+        this.inventory = inventory;
+        this.homes = homes;
+        this.clicks = clicks;
+        this.menu = menu;
         this.batches = new ArrayDeque<>(plan.batches);
-        this.finalCursor = shift ? ItemStack.EMPTY : selected.output;
-        for (var batch : batches) {
-            for (var part : batch.placements) workingSlots.set(part.source);
-            for (var deposit : batch.deposits) workingSlots.set(deposit.slot);
-        }
     }
 
     private static boolean playing(Minecraft mc, AbstractCraftingMenu menu) {
@@ -93,7 +85,7 @@ public final class CraftingChain {
     private record Options(Map<Item, Integer> stock, CraftPlanner planner, ItemStack[] slots, Reservations homes) {}
 
     private static Options options(Minecraft mc, AbstractCraftingMenu menu, Book book) {
-        if (!playing(mc, menu) || !menu.getCarried().isEmpty() || menu.getInputGridSlots().stream().anyMatch(Slot::hasItem)) return null;
+        if (!playing(mc, menu)) return null;
         var homes = ClientReservations.store(mc);
         var inventory = mc.player.getInventory();
         ItemStack[] slots = new ItemStack[Inventory.INVENTORY_SIZE];
@@ -105,23 +97,41 @@ public final class CraftingChain {
     }
 
     public static void findCraftable(Minecraft mc, AbstractCraftingMenu menu, Book book) {
-        if (active != null) return;
+        listedMenu = menu;
+        layeredRecipes.clear();
         var options = options(mc, menu, book);
         if (options == null) return;
         for (var group : book.collections) {
             for (var entry : group.getSelectedRecipes(RecipeCollection.CraftableStatus.NOT_CRAFTABLE)) {
                 var steps = options.planner.plan(book.byId.get(entry.id()), options.stock, 256);
                 if (steps.size() > 1 && !simulate(steps, copy(options.slots), options.homes, steps.getLast().recipe(), true).isEmpty()) {
+                    layeredRecipes.add(entry.id());
                     ((dev.inventorytweaks.mixin.RecipeCollectionAccessor)group).inventorytweaks$craftable().add(entry.id());
                 }
             }
         }
     }
 
+    public static void tint(GuiGraphicsExtractor graphics, AbstractWidget button, RecipeDisplayId id) {
+        if (layered(id)) {
+            graphics.fill(button.getX() + 2, button.getY() + 2, button.getX() + button.getWidth() - 2,
+                    button.getY() + button.getHeight() - 2, 0x955493BF);
+        }
+    }
+
+    public static boolean layered(RecipeDisplayId id) {
+        var player = Minecraft.getInstance().player;
+        return player != null && player.containerMenu == listedMenu && layeredRecipes.contains(id);
+    }
+
     public static boolean prepare(Minecraft mc, AbstractCraftingMenu menu, Book book, RecipeDisplayId selected) {
         var options = options(mc, menu, book);
         if (options == null) return false;
-        if (menu.getResultSlot().hasItem()) return false;
+        if (!menu.getCarried().isEmpty() || menu.getResultSlot().hasItem() || menu.getInputGridSlots().stream().anyMatch(Slot::hasItem)) {
+            if (!layered(selected)) return false;
+            mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.clear_grid"));
+            return true;
+        }
         var target = book.byId.get(selected);
         var steps = options.planner.plan(target, options.stock, 16000);
         if (steps.size() < 2) return false;
@@ -175,8 +185,6 @@ public final class CraftingChain {
     }
 
     public static boolean takePreview(Minecraft mc, Slot slot, boolean shift) {
-        // Repeated clicks on the result while waiting for the server must not take an intermediate.
-        if (active != null && mc.gui.screen() == active.screen && slot == active.menu.getResultSlot()) return true;
         var selected = preview;
         if (selected == null || slot != selected.menu.getResultSlot()) return false;
         preview = null;
@@ -186,8 +194,10 @@ public final class CraftingChain {
             mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.space"));
             preview = selected;
         } else {
-            active = new CraftingChain(selected, run, shift);
-            tick(mc);
+            var job = new CraftingChain(selected.menu, run, mc.player.getInventory(), ClientReservations.store(mc),
+                    (id, button, action) -> mc.gameMode.handleContainerInput(selected.menu.containerId, id, button, action, mc.player));
+            if (!job.execute())
+                mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.stopped"));
         }
         return true;
     }
@@ -293,114 +303,87 @@ public final class CraftingChain {
 
     public static void manualInput() {
         preview = null;
-        if (active != null && !active.clicking) active = null;
     }
 
-    public static void resultUpdate(int menuId, int slot, ItemStack result) {
-        if (active != null && active.phase == Phase.TAKE && active.menu.containerId == menuId
-                && active.menu.getResultSlot().index == slot)
-            active.confirmedOutput = ItemStack.matches(active.batches.getFirst().output(), result);
-    }
-
-    public static ItemStack display(AbstractContainerMenu menu, Slot slot) {
-        if (active == null || active.menu != menu || slot == null) return null;
-        if (slot == active.menu.getResultSlot() || active.menu.getInputGridSlots().contains(slot)) return ItemStack.EMPTY;
-        if (slot.container == Minecraft.getInstance().player.getInventory() && active.workingSlots.get(slot.getContainerSlot()))
-            return active.plan.inventory[slot.getContainerSlot()];
-        return null;
-    }
-
-    public static ItemStack displayCursor(AbstractContainerMenu menu, ItemStack original) {
-        return active != null && active.menu == menu ? active.finalCursor : original;
-    }
-
-    public static boolean busy(AbstractContainerMenu menu) {
-        return active != null && active.menu == menu;
+    public static void closed(AbstractContainerMenu menu) {
+        preview = null;
+        if (menu == listedMenu) {
+            listedMenu = null;
+            layeredRecipes.clear();
+        }
     }
 
     public static void tick(Minecraft mc) {
         if (preview != null && !preview.valid(mc)) preview = null;
-        var job = active;
-        if (job == null) return;
-        if (mc.gui.screen() != job.screen || !playing(mc, job.menu)) { active = null; return; }
-        job.clicking = true;
-        try {
-            if (++job.waitTicks > 100 || !job.advance(mc)) {
-                active = null;
-                mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.stopped"));
-            }
-        } finally { job.clicking = false; }
     }
 
-    private boolean advance(Minecraft mc) {
-        var batch = batches.getFirst();
-        var inv = mc.player.getInventory();
+    boolean execute() {
+        while (!batches.isEmpty()) {
+            var batch = batches.getFirst();
+            int repeats = groupSize(batch);
+            if (!executeGroup(batch, repeats)) return false;
+            for (int n = 0; n < repeats; n++) batches.removeFirst();
+        }
+        return true;
+    }
+
+    private boolean executeGroup(Batch batch, int repeats) {
         var grid = menu.getInputGridSlots();
-        if (phase == Phase.PLACE) {
-            if (!menu.getCarried().isEmpty() || menu.getResultSlot().hasItem() || grid.stream().anyMatch(Slot::hasItem)) return true;
-            repeats = groupSize(batch);
-            int[] needed = new int[Inventory.INVENTORY_SIZE];
-            var homes = ClientReservations.store(mc);
-            for (var move : batch.placements) {
-                var source = inv.getItem(move.source);
-                needed[move.source] += repeats;
-                if (!source.is(move.item) || !source.getComponentsPatch().isEmpty() || homes.rule(move.source) != null
-                        || source.getCount() < needed[move.source]) return true;
-            }
-            int from = -1;
-            for (var move : batch.placements) {
-                if (from != move.source) {
-                    from = move.source;
-                    click(mc, menu.findSlot(inv, from).orElseThrow(), 0);
-                }
-                int cell = grid.get(move.cell).index;
-                if (menu.getCarried().getCount() == repeats) click(mc, cell, 0);
-                else for (int n = 0; n < repeats; n++) click(mc, cell, 1);
-                needed[from] -= repeats;
-                if (needed[from] == 0 && !menu.getCarried().isEmpty())
-                    click(mc, menu.findSlot(inv, from).orElseThrow(), 0);
-            }
-            phase = Phase.TAKE;
-            confirmedOutput = false;
-            waitTicks = 0;
-            return menu.getCarried().isEmpty();
+        if (!menu.getCarried().isEmpty() || menu.getResultSlot().hasItem() || grid.stream().anyMatch(Slot::hasItem)) return false;
+        int[] needed = new int[Inventory.INVENTORY_SIZE];
+        for (var move : batch.placements) {
+            var source = inventory.getItem(move.source);
+            needed[move.source] += repeats;
+            if (!source.is(move.item) || !source.getComponentsPatch().isEmpty() || homes.rule(move.source) != null
+                    || source.getCount() < needed[move.source]) return false;
         }
-        var total = batch.output.copyWithCount(repeats * batch.output.getCount());
-        if (phase == Phase.TAKE) {
-            if (!confirmedOutput || !ItemStack.matches(menu.getResultSlot().getItem(), batch.output)
-                    || !menu.getCarried().isEmpty() || grid.stream().filter(Slot::hasItem).count() != batch.placements.size()) return true;
-            for (var move : batch.placements) {
-                var input = grid.get(move.cell).getItem();
-                if (input.getCount() != repeats || !input.is(move.item)) return true;
+        int from = -1;
+        for (var move : batch.placements) {
+            if (from != move.source) {
+                from = move.source;
+                clicks.pickup(menu.findSlot(inventory, from).orElseThrow(), 0);
             }
-            // The server recalculates the same result for every remaining layer of this verified grid.
-            // All result clicks go out together. Never manufacture the result in the client menu.
-            for (int n = 0; n < repeats; n++) click(mc, menu.getResultSlot().index, 0);
-            phase = Phase.STORE;
-            waitTicks = 0;
+            int cell = grid.get(move.cell).index;
+            if (menu.getCarried().getCount() == repeats) clicks.pickup(cell, 0);
+            else for (int n = 0; n < repeats; n++) clicks.pickup(cell, 1);
+            needed[from] -= repeats;
+            if (needed[from] == 0 && !menu.getCarried().isEmpty())
+                clicks.pickup(menu.findSlot(inventory, from).orElseThrow(), 0);
         }
-        if (!ItemStack.matches(menu.getCarried(), total) || grid.stream().anyMatch(Slot::hasItem)) return true;
+        if (!menu.getCarried().isEmpty() || grid.stream().filter(Slot::hasItem).count() != batch.placements.size()) return false;
+        for (var move : batch.placements) {
+            var input = grid.get(move.cell).getItem();
+            if (input.getCount() != repeats || !input.is(move.item)) return false;
+        }
+
+        // Vanilla predicts input and cursor changes, but only the server fills the result slot.
+        // Supply the unlocked recipe's local preview before each normal result click. The server
+        // computes and grants its own result and vanilla applies all of its inventory corrections.
+        for (int n = 0; n < repeats; n++) {
+            menu.getResultSlot().set(batch.output.copy());
+            clicks.pickup(menu.getResultSlot().index, 0);
+            var held = menu.getCarried();
+            if (!ItemStack.isSameItemSameComponents(held, batch.output) || held.getCount() != (n + 1) * batch.output.getCount())
+                return false;
+        }
+        if (grid.stream().anyMatch(Slot::hasItem)) return false;
+        var total = menu.getCarried().copy();
         for (var deposit : batch.deposits) {
-            if (room(inv.getItem(deposit.slot), total) < deposit.count * repeats) return false;
+            if (room(inventory.getItem(deposit.slot), total) < deposit.count * repeats) return false;
         }
         for (var deposit : batch.deposits) {
             int count = deposit.count * repeats;
-            int slot = menu.findSlot(inv, deposit.slot).orElseThrow();
-            if (Math.min(menu.getCarried().getCount(), room(inv.getItem(deposit.slot), total)) == count) click(mc, slot, 0);
-            else for (int n = 0; n < count; n++) click(mc, slot, 1);
+            int slot = menu.findSlot(inventory, deposit.slot).orElseThrow();
+            if (Math.min(menu.getCarried().getCount(), room(inventory.getItem(deposit.slot), total)) == count) clicks.pickup(slot, 0);
+            else for (int n = 0; n < count; n++) clicks.pickup(slot, 1);
         }
         if (!batch.deposits.isEmpty() && !menu.getCarried().isEmpty()) return false;
-        for (int n = 0; n < repeats; n++) batches.removeFirst();
-        phase = Phase.PLACE;
-        waitTicks = 0;
-        if (batches.isEmpty()) active = null;
-        else return advance(mc);
         return true;
     }
 
     private int groupSize(Batch first) {
-        // Limit a single packet burst while permitting any number of bursts in the same Shift-click.
-        int limit = Math.min(16, first.output.getMaxStackSize() / first.output.getCount());
+        // Each group collects one cursor stack from stackable layers of the same recipe.
+        int limit = first.output.getMaxStackSize() / first.output.getCount();
         for (var move : first.placements) limit = Math.min(limit, move.item.getDefaultInstance().getMaxStackSize());
         int count = 0;
         for (var batch : batches) {
@@ -409,9 +392,5 @@ public final class CraftingChain {
             count++;
         }
         return count;
-    }
-
-    private void click(Minecraft mc, int slot, int button) {
-        mc.gameMode.handleContainerInput(menu.containerId, slot, button, ContainerInput.PICKUP, mc.player);
     }
 }

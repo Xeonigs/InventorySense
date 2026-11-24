@@ -144,7 +144,6 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
 
     @Inject(method = "handleContainerSetSlot", at = @At("RETURN"))
     private void inventorytweaks$refillSlot(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
-        dev.inventorytweaks.CraftingChain.resultUpdate(packet.getContainerId(), packet.getSlot(), packet.getItem());
         if (packet.getContainerId() == 0)
             HotbarRefill.inventoryUpdate(Minecraft.getInstance(), packet.getSlot() == InventoryMenu.SHIELD_SLOT
                     ? Inventory.SLOT_OFFHAND : packet.getSlot() - InventoryMenu.USE_ROW_SLOT_START, packet.getItem());
@@ -157,7 +156,6 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
 
     @Inject(method = "handleContainerContent", at = @At("RETURN"))
     private void inventorytweaks$refillSnapshot(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
-        if (!packet.items().isEmpty()) dev.inventorytweaks.CraftingChain.resultUpdate(packet.containerId(), 0, packet.items().getFirst());
         var mc = Minecraft.getInstance();
         if (packet.containerId() != 0 || mc.player == null || packet.items().size() != mc.player.inventoryMenu.slots.size()) return;
         int selected = mc.player.getInventory().getSelectedSlot();

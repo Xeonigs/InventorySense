@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.4.3 — Whole-sequence crafting
+
+- Confirming a multi-step craft sends the planned clicks in one sequence. You can move the output immediately, including the whole stack from a Shift-click craft.
+- Splitting an ingredient stack keeps multi-step recipes visible whenever the ingredients remaining in inventory suffice.
+- Craftable multi-step recipes have a blue background and a tooltip label. In a group of recipe variants, each displayed recipe uses its own shade.
+
 ## 0.4.2 — Bulk multi-step crafting
 
 - Shift-click a previewed result to craft as many as the available ingredients and inventory space permit. Hold Shift over the result to see the total output and material cost. A normal click still crafts one recipe batch onto the cursor.
