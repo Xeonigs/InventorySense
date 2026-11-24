@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.4.0, including multi-step crafting from the recipe book.
+Updated 24 November 2026. Covers version 0.4.1, including previews for multi-step crafting.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 157 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 158 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -260,6 +260,8 @@ Remote multiplayer timing remains unverified.
 
 ## 0.4.0 Crafting Tweaks
 
+Version 0.4.1 changes when a selected recipe starts crafting. See the preview checks below for current behavior.
+
 | Behavior | Verification |
 | --- | --- |
 | Click a known, indirect crafting recipe once to collect one output batch. | Local survival with the vanilla recipe book and its craftable-only filter produced one chest from two oak logs, and one hopper from two logs and five iron ingots. The server confirmed the output, empty grid and empty cursor. |
@@ -268,4 +270,15 @@ Remote multiplayer timing remains unverified.
 | Stop a chain when its crafting screen closes. | Closed the table while ingredients were in the grid for a hopper chain. The server confirmed that the wood and iron were accounted for and no hopper was made after closing. |
 
 The recipe book uses a bounded search to stay responsive. Normal clicks in the unfiltered book search further than the craftable-only preview. Custom server recipes and remote multiplayer latency still need verification.
+
+## 0.4.1 Multi-step crafting preview
+
+| Behavior | Verification |
+| --- | --- |
+| Selecting Hopper previews its raw materials and output. | In local survival the preview showed two oak logs, one iron block and one hopper. The server retained both ingredient stacks and confirmed an empty grid, result slot and cursor while the preview was open. An automated test covers a recipe that uses both existing and newly crafted planks from one stack. |
+| The result click confirms one batch. | In local survival a normal click delivered one hopper to the cursor and Shift-click delivered one hopper to the inventory. Each left four iron ingots. A repeated result click during crafting did not take an intermediate or start a second batch. |
+| Changing or closing the preview leaves the materials available. | Selected Chest after previewing Hopper, then closed and reopened the table. The ingredients remained available. Removing the iron block before confirmation cleared a fresh hopper preview. |
+| Direct recipes and the 2×2 grid follow the appropriate placement behavior. | With eight planks available, selecting Chest placed the planks in the table and waited for a result click. In the inventory grid, selecting Sticks from logs previewed the recipe, and taking it delivered four sticks to the cursor. |
+
+Remote vanilla multiplayer timing remains unverified.
 

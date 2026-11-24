@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.4.1 — Preview multi-step recipes
+
+- Selecting a multi-step recipe in the book previews the raw materials and finished item. You can browse recipes or close the screen with your supplies still in your inventory.
+- Click the previewed result to craft one batch onto your cursor, or Shift-click it to store that batch in your inventory. The result tooltip lists the materials and quantities.
+
 ## 0.4.0 — Crafting Tweaks
 
 - Click a recipe in the vanilla crafting book to craft missing intermediates and collect one finished batch. Two logs can become a chest at a crafting table, or one log can become sticks in the inventory grid.

@@ -99,6 +99,18 @@ class ReservationTest {
         assertEquals(java.util.List.of(0, 3, 6), plan.getLast().uses().stream().map(CraftPlanner.Use::cell).toList());
     }
 
+    @Test void previewCountsOnlyRawMaterialsWhenIntermediatePlanksMergeIntoExistingStack() {
+        var planks = new CraftingChain.Batch(new ItemStack(Items.OAK_PLANKS, 4),
+                java.util.List.of(new CraftingChain.Placement(9, 0, Items.OAK_LOG)), 10);
+        var chestInputs = java.util.stream.IntStream.range(0, 8)
+                .mapToObj(cell -> new CraftingChain.Placement(10, cell, Items.OAK_PLANKS)).toList();
+        var chest = new CraftingChain.Batch(new ItemStack(Items.CHEST), chestInputs, -1);
+        var materials = CraftingChain.materials(java.util.List.of(planks, chest));
+        assertEquals(2, materials.size());
+        assertTrue(ItemStack.matches(new ItemStack(Items.OAK_LOG), materials.getFirst()));
+        assertTrue(ItemStack.matches(new ItemStack(Items.OAK_PLANKS, 4), materials.getLast()));
+    }
+
     @Test void refillChoosesLargestIdenticalUnreservedBackpackStack() {
         var sample = new ItemStack(Items.COBBLESTONE);
         var renamed = sample.copyWithCount(64);

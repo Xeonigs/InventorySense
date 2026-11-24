@@ -1,5 +1,6 @@
 package dev.inventorytweaks.mixin;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.inventorytweaks.*;
@@ -21,10 +22,12 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 @Mixin(AbstractContainerScreen.class)
 abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     @Shadow @Final protected AbstractContainerMenu menu;
+    @Shadow protected Slot hoveredSlot;
     @Invoker("getHoveredSlot") protected abstract Slot inventorytweaks$hover(double x, double y);
     @Unique private int inventorytweaks$flashSlot = -1;
     @Unique private long inventorytweaks$flashUntil;
     @Unique private int inventorytweaks$consumedButton = -1;
+    @Unique private boolean inventorytweaks$tookPreview;
     @Unique private Slot inventorytweaks$pressed;
     @Unique private long inventorytweaks$pressedAt;
     @Unique private long inventorytweaks$sortPressedAt;
@@ -161,6 +164,8 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
 
     @Inject(method = "removed", at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$leaveScreen(CallbackInfo ci) {
+        CraftingChain.manualInput();
+        inventorytweaks$tookPreview = false;
         inventorytweaks$sortDown = false;
         inventorytweaks$sortButton = -1;
         inventorytweaks$pressed = null;
@@ -177,6 +182,12 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$mouseBind(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT
+                && CraftingChain.takePreview(Minecraft.getInstance(), inventorytweaks$hover(event.x(), event.y()), event.hasShiftDown())) {
+            inventorytweaks$tookPreview = true;
+            cir.setReturnValue(true);
+            return;
+        }
         if (ClientReservations.SORT.matchesMouse(event) && inventorytweaks$pressSort(event.x(), event.y(), false)) {
             inventorytweaks$sortButton = event.button();
             cir.setReturnValue(true);
@@ -190,6 +201,11 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
 
     @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$release(MouseButtonEvent event, CallbackInfoReturnable<Boolean> cir) {
+        if (inventorytweaks$tookPreview && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            inventorytweaks$tookPreview = false;
+            cir.setReturnValue(true);
+            return;
+        }
         if (inventorytweaks$sortButton == event.button()) {
             inventorytweaks$sortButton = -1;
             inventorytweaks$releaseSort();
@@ -255,6 +271,13 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     @Inject(method = "extractSlot", at = @At("TAIL"))
     private void inventorytweaks$decorate(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
+        var preview = CraftingChain.ghost(menu, slot);
+        if (!preview.isEmpty()) {
+            graphics.fakeItem(preview, slot.x, slot.y);
+            graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x668B8B8B);
+            graphics.itemDecorations(mc.font, preview, slot.x, slot.y);
+            return;
+        }
         if (!inventorytweaks$active(mc)) return;
         boolean playerSlot = Routing.reservableSlot(slot, mc.player.getInventory());
         Reservations ender = EnderChestReservations.forMenu(menu);
@@ -274,5 +297,11 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         if (slot.index == inventorytweaks$flashSlot && System.nanoTime() < inventorytweaks$flashUntil) {
             graphics.fill(x, y, x + 16, y + 16, 0x80FFE593);
         }
+    }
+
+    @Inject(method = "extractTooltip", at = @At("HEAD"))
+    private void inventorytweaks$craftTooltip(GuiGraphicsExtractor graphics, int x, int y, CallbackInfo ci) {
+        var lines = CraftingChain.tooltip(menu, hoveredSlot);
+        if (!lines.isEmpty()) graphics.setComponentTooltipForNextFrame(Minecraft.getInstance().font, lines, x, y);
     }
 }

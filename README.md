@@ -4,7 +4,7 @@ Client-side slot reservations, sorting, hotbar refill and multi-step crafting fo
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.4.0.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.4.1.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -99,9 +99,11 @@ Every ender chest on the same server, including those in other dimensions, uses 
 
 ## Crafting Tweaks
 
-At a crafting table, open the recipe book with an empty grid and cursor. With two oak logs in your inventory, click **Chest** once. The mod crafts eight planks and puts one chest in your inventory. It uses existing ingredients first and keeps any surplus from intermediate batches. The inventory's 2×2 grid also works for recipes that fit, such as turning a log into sticks.
+At a crafting table, open the recipe book with an empty grid and cursor. With **two oak logs and one iron block**, click **Hopper**. Faded icons show the materials in the grid and a hopper in the result slot. Your stacks stay in your inventory. Hover over the hopper to see the materials and quantities.
 
-Use a normal click for one multi-step batch. The book can show indirectly craftable recipes under **Show craftable**. **Show all** also lets you select a known target for a deeper search. A recipe you can already make keeps its usual vanilla click and Shift-click behavior.
+Click the previewed hopper to craft one and take it on your cursor. **Shift-click the result** to send one batch to your inventory. The four spare iron ingots stay in your inventory. You can select another recipe or close the screen before taking the result. A change to your supplies clears the preview.
+
+The inventory's 2×2 grid works the same way for recipes that fit, such as making sticks from a log. The book's **Show craftable** filter includes supported multi-step recipes. **Show all** allows a deeper search. For a recipe you can make directly, clicking the book places the actual ingredients in the grid as usual.
 
 All steps must be unlocked crafting recipes that fit the open grid. The planner uses ordinary, unmodified ingredients outside reserved slots and checks room for the entire chain before starting. Named gear, recipes with special ingredient data, container returns and furnace steps are outside this version. Clicking another inventory slot or closing the screen stops the chain. Completed crafts stay in your inventory and Minecraft handles any materials left in the grid.
 
@@ -123,7 +125,7 @@ Bows show how many regular, spectral and tipped arrows you carry across your hot
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.4.0.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.4.1.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 
