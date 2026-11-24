@@ -56,7 +56,6 @@ public final class Routing {
             if (amount > 0 && OffhandReservations.move(player, menu, source, amount, reservations, click)
                     && !source.hasItem()) return Result.HANDLED;
         }
-        if (holdingStack && !protect && !removingEquipment) return Result.VANILLA;
         ItemStack incoming = source.getItem();
         boolean fromHotbar = betweenRows && Inventory.isHotbarSlot(source.getContainerSlot());
         var targets = new ArrayList<Target>();
@@ -96,14 +95,12 @@ public final class Routing {
         if (holdingStack) {
             // Vanilla visits compatible stacks first, then empty slots, in reverse menu order.
             vanillaOrder.sort(Comparator.comparing(slot -> !slot.hasItem()));
-            if (!removingEquipment && sameWithdrawal(vanillaOrder, targets, incoming)) return Result.VANILLA;
-            boolean busy = false;
+            if (!personalMenu && !deposit && sameWithdrawal(vanillaOrder, targets, incoming)) return Result.VANILLA;
             for (Target target : targets) {
                 if (!source.hasItem()) return Result.HANDLED;
-                if (!HeldWithdrawal.move(menu, player, source, target.slot(), reservations, click)) busy = true;
+                if (!HeldWithdrawal.move(menu, player, source, target.slot(), reservations, click)) return Result.CURSOR_BUSY;
             }
             if (!source.hasItem()) return Result.HANDLED;
-            if (busy) return Result.CURSOR_BUSY;
             return skippedReservedSpace ? Result.RESERVED_SPACE : Result.HANDLED;
         }
         click.pickup(source.index, 0);

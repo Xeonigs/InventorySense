@@ -203,21 +203,37 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         }
     }
 
+    @WrapOperation(method = "mouseReleased", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/inventory/AbstractContainerMenu;canItemQuickReplace(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;Z)Z"))
+    private boolean inventorytweaks$bulkSource(Slot candidate, ItemStack stack, boolean allowFull, Operation<Boolean> original,
+                                               MouseButtonEvent event) {
+        if (menu instanceof InventoryMenu && inventorytweaks$active(Minecraft.getInstance())) {
+            Slot origin = inventorytweaks$hover(event.x(), event.y());
+            var inventory = Minecraft.getInstance().player.getInventory();
+            if (Routing.playerSlot(origin, inventory) && (!Routing.playerSlot(candidate, inventory)
+                    || net.minecraft.world.entity.player.Inventory.isHotbarSlot(origin.getContainerSlot())
+                    != net.minecraft.world.entity.player.Inventory.isHotbarSlot(candidate.getContainerSlot()))) return false;
+        }
+        return original.call(candidate, stack, allowFull);
+    }
+
     @Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V",
         at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$quickMove(Slot slot, int id, int button, ContainerInput action, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (action != ContainerInput.QUICK_MOVE || !inventorytweaks$active(mc) || mc.gameMode == null) return;
-        if (ArmorReservations.withdraw(mc.player, menu, slot, ClientReservations.store(mc),
-                (index, key, input) -> mc.gameMode.handleContainerInput(menu.containerId, index, key, input, mc.player),
-                () -> ArmorEquipSync.use(mc, mc.player))) {
-            ci.cancel();
-            return;
-        }
+        if ((action != ContainerInput.QUICK_MOVE && action != ContainerInput.PICKUP_ALL)
+                || !inventorytweaks$active(mc) || mc.gameMode == null || mc.player.isCreative() || mc.player.isSpectator()) return;
+        var homes = ClientReservations.store(mc);
+        PickupBatch.Click click = (index, key, input) -> mc.gameMode.handleContainerInput(menu.containerId, index, key, input, mc.player);
         Reservations ender = EnderChestReservations.forMenu(menu);
-        var result = Routing.transfer(menu, slot, mc.player, ClientReservations.store(mc), ender,
-            ClientReservations.protectWithdrawals(),
-            (index, key, input) -> mc.gameMode.handleContainerInput(menu.containerId, index, key, input, mc.player));
+        Routing.Result result;
+        if (action == ContainerInput.PICKUP_ALL) {
+            result = CursorGather.gather(menu, slot, button, mc.player, homes, ender, click);
+        } else {
+            result = ArmorReservations.withdraw(mc.player, menu, slot, homes, click, () -> ArmorEquipSync.use(mc, mc.player));
+            if (result == Routing.Result.VANILLA)
+                result = Routing.transfer(menu, slot, mc.player, homes, ender, ClientReservations.protectWithdrawals(), click);
+        }
         if (result != Routing.Result.VANILLA) ci.cancel();
         if (result == Routing.Result.RESERVED_SPACE || result == Routing.Result.CURSOR_BUSY) {
             inventorytweaks$notice = Component.translatable(result == Routing.Result.RESERVED_SPACE

@@ -7,5 +7,5 @@
   "inventorytweaks.settings.hint": "Keep nonmatching items in storage when only reserved slots are free.",
   "inventorytweaks.settings.save_failed": "Could not save this setting.",
   "inventorytweaks.withdraw.reserved": "Only reserved slots are free.",
-  "inventorytweaks.withdraw.cursor": "Set down your held stack to withdraw safely."
+  "inventorytweaks.withdraw.cursor": "Set down the stack on your cursor to continue."
 }

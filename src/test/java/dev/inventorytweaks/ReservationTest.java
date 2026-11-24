@@ -587,17 +587,101 @@ class ReservationTest {
         assertTrue(ItemStack.matches(held, menu.getCarried()));
     }
 
-    @Test void matchingHomeBeatsAnEarlierEmptySlotWithCursorHeld() {
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void matchingHomeBeatsAnEarlierEmptySlotWithCursorHeld(boolean protect) {
         var menu = ChestMenu.threeRows(1, inventory);
         homes.toggle(12, fortune);
         menu.getSlot(0).set(fortune.copy());
         var held = new ItemStack(Items.DIAMOND, 5);
         menu.setCarried(held.copy());
-        withdrawHeld(menu, menu.getSlot(0));
+        assertEquals(Routing.Result.HANDLED, transfer(menu, menu.getSlot(0), null, protect));
         assertTrue(ItemStack.matches(fortune, inventory.getItem(12)));
         assertTrue(inventory.getItem(8).isEmpty());
         assertFalse(menu.getSlot(0).hasItem());
         assertTrue(ItemStack.matches(held, menu.getCarried()));
+    }
+
+    @ParameterizedTest @ValueSource(ints = {0, 6, 20})
+    void heldEnderDepositUsesStorageIndexAndKeepsHands(int destination) {
+        var menu = ChestMenu.threeRows(1, inventory);
+        var ender = new Reservations(directory.resolve("ender.json"));
+        ender.load(registries);
+        ender.toggle(destination, fortune);
+        var carried = new ItemStack(Items.DIRT, 13);
+        inventory.setItem(Inventory.SLOT_OFFHAND, silk.copy());
+        inventory.setItem(18, fortune.copy());
+        inventory.setItem(0, new ItemStack(Items.STICK));
+        menu.setCarried(carried.copy());
+        assertEquals(Routing.Result.HANDLED, transfer(menu, at(menu,18), ender, false));
+        assertTrue(ItemStack.matches(fortune, menu.getSlot(destination).getItem()));
+        assertTrue(ItemStack.matches(silk, inventory.getItem(Inventory.SLOT_OFFHAND)));
+        assertTrue(inventory.getItem(0).is(Items.STICK));
+        assertTrue(inventory.getItem(18).isEmpty());
+        assertTrue(ItemStack.matches(carried, menu.getCarried()));
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void heldShiftClickBetweenPlayerRows(boolean fromHotbar) {
+        var menu = new InventoryMenu(inventory, false, player);
+        int from = fromHotbar ? 1 : 24;
+        int to = fromHotbar ? 24 : 1;
+        homes.toggle(to, fortune);
+        inventory.setItem(from, fortune.copy());
+        var held = new ItemStack(Items.STONE, 21);
+        menu.setCarried(held.copy());
+        assertEquals(Routing.Result.HANDLED, transfer(menu, at(menu,from), null, false));
+        assertTrue(inventory.getItem(from).isEmpty());
+        assertTrue(ItemStack.matches(fortune, inventory.getItem(to)));
+        assertTrue(ItemStack.matches(held, menu.getCarried()));
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void gatherUsesOrdinaryBeforeReservedEvenWhenClickedSlotContainsPreviousCursor(boolean occupied) {
+        var menu = ChestMenu.threeRows(1, inventory);
+        var ender = new Reservations(directory.resolve("ender.json"));
+        ender.load(registries);
+        var stone = new ItemStack(Items.STONE);
+        ender.toggle(0, stone);
+        homes.toggle(9, stone);
+        menu.getSlot(0).set(stone.copyWithCount(10));
+        inventory.setItem(9, stone.copyWithCount(13));
+        inventory.setItem(10, stone.copyWithCount(64));
+        menu.setCarried(stone.copyWithCount(7));
+        Slot clicked = menu.getSlot(1);
+        if (occupied) clicked.set(new ItemStack(Items.DIRT, 5));
+        var click = (PickupBatch.Click)(id,key,action) -> menu.clicked(id,key,action,player);
+        assertEquals(Routing.Result.HANDLED, CursorGather.gather(menu,clicked,0,player,homes,ender,click));
+        assertEquals(64, menu.getCarried().getCount());
+        assertEquals(7, inventory.getItem(10).getCount());
+        assertEquals(13, inventory.getItem(9).getCount());
+        assertEquals(10, menu.getSlot(0).getItem().getCount());
+        assertEquals(occupied ? 5 : 0, clicked.getItem().getCount());
+        menu.setCarried(stone.copyWithCount(42));
+        CursorGather.gather(menu,clicked,0,player,homes,ender,click);
+        assertTrue(inventory.getItem(10).isEmpty());
+        assertEquals(64, menu.getCarried().getCount());
+        assertEquals(8, inventory.getItem(9).getCount());
+        assertTrue(menu.getSlot(0).getItem().isEmpty());
+    }
+
+    @Test void gatherSkipsNamedVariantsAndRestoresAnOccupiedBufferInAFullMenu() {
+        var menu = ChestMenu.threeRows(1, inventory);
+        var pearl = new ItemStack(Items.ENDER_PEARL);
+        var variant = pearl.copyWithCount(14);
+        variant.set(DataComponents.CUSTOM_NAME, Component.literal("Return trip"));
+        for (Slot slot : menu.slots) slot.set(new ItemStack(Items.DIRT, 17));
+        homes.toggle(9, pearl);
+        inventory.setItem(9, pearl.copyWithCount(8));
+        menu.getSlot(1).set(variant.copy());
+        menu.getSlot(2).set(pearl.copyWithCount(15));
+        menu.setCarried(pearl.copyWithCount(6));
+        assertEquals(Routing.Result.HANDLED, CursorGather.gather(menu,menu.getSlot(0),0,player,homes,null,
+                (id,key,action)->menu.clicked(id,key,action,player)));
+        assertTrue(ItemStack.matches(pearl.copyWithCount(16), menu.getCarried()));
+        assertTrue(ItemStack.matches(pearl.copyWithCount(5), menu.getSlot(2).getItem()));
+        assertTrue(ItemStack.matches(variant, menu.getSlot(1).getItem()));
+        assertTrue(ItemStack.matches(new ItemStack(Items.DIRT,17), menu.getSlot(0).getItem()));
+        assertEquals(8, inventory.getItem(9).getCount());
     }
 
     @ParameterizedTest @ValueSource(strings = {"chest", "double chest", "barrel", "ender chest", "shulker", "hopper", "dropper", "dispenser"})

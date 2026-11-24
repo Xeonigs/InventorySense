@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 23 November 2026. Covers version 0.2.5, including reservation repair, stack consolidation and tap-to-sort controls.
+Updated 24 November 2026. Covers version 0.2.6, including reservation-aware transfers and gathering while carrying a stack.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 134 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 143 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -202,4 +202,13 @@ Timing on a remote vanilla multiplayer server remains pending.
 | Put a matching stack into a wrongly occupied reservation. | Local survival passed in player inventory and an ender chest. Automated tests cover a three-way cycle in a full container and an exact reservation sharing candidates with a broader rule. |
 | Combine compatible stacks while preserving item counts, stack limits and correctly filled homes. | Local survival passed for full and partial stone stacks. Automated tests cover 16-item limits, named variants, bundle contents, two reserved stacks and 150 seeded layouts with repeat-sort and quantity checks. |
 | Tap the sort key to execute the saved order for the selected side. Hold to open details. | Local survival exercised the default keyboard binding, checked that holding alone preserved contents, and verified immediate tap sorting. Mouse rebinding and remote multiplayer remain pending in-game. |
+
+## 0.2.6 held-cursor clicks
+
+| Behavior | Verification |
+| --- | --- |
+| Shift-click and Shift + double-click route matching stacks with the cursor occupied. | Local survival passed for player-row bulk movement, chest withdrawals with protection off and on, reserved armor and offhand, and partial withdrawals with a same-type cursor stack. The integrated server confirmed the cursor item and count. Both player-row directions and ender chest deposit indices passed automatically. |
+| A plain double-click fills the cursor from ordinary matching stacks before drawing on reserved stacks. | Local survival passed with a previous cursor block left in the clicked slot, a full ordinary stack and a partial reserved stack. A second gather exhausted the ordinary supply and took only the needed reserved items. Automated tests also covered named variants, 16-item limits, ender chest reservations and a packed menu. |
+
+Remote vanilla multiplayer remains pending.
 

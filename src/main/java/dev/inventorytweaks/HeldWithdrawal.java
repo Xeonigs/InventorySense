@@ -20,14 +20,21 @@ final class HeldWithdrawal {
                 return true;
             }
             int destination = target.getContainerSlot();
-            if (Inventory.isHotbarSlot(destination)) {
+            if (target.container == inventory && Inventory.isHotbarSlot(destination)) {
                 click.send(source.index, destination, ContainerInput.SWAP);
+            } else if (source.container == inventory && Inventory.isHotbarSlot(source.getContainerSlot())) {
+                click.send(target.index, source.getContainerSlot(), ContainerInput.SWAP);
             } else {
-                // Keep the cursor and selected hotbar slot untouched. An occupied offhand
-                // rests in the empty destination during the move, never inside storage.
-                if (!inventory.getItem(Inventory.SLOT_OFFHAND).isEmpty()) swapOffhand(click, target);
+                // An ender chest slot can have the same numeric index as a hotbar slot.
+                // Keep the relay on the player's side when depositing into storage.
+                boolean deposit = target.container != inventory;
+                ItemStack relay = inventory.getItem(Inventory.SLOT_OFFHAND);
+                if (deposit && !relay.isEmpty() && !canHold(source, relay)) return false;
+                if (!deposit && !relay.isEmpty() && !canHold(target, relay)) return false;
+                if (!deposit && !relay.isEmpty()) swapOffhand(click, target);
                 swapOffhand(click, source);
                 swapOffhand(click, target);
+                if (deposit && !relay.isEmpty()) swapOffhand(click, source);
             }
             return true;
         }
@@ -102,6 +109,10 @@ final class HeldWithdrawal {
 
     private static void swapOffhand(PickupBatch.Click click, Slot slot) {
         click.send(slot.index, Inventory.SLOT_OFFHAND, ContainerInput.SWAP);
+    }
+
+    private static boolean canHold(Slot slot, ItemStack stack) {
+        return slot.mayPlace(stack) && slot.getMaxStackSize(stack) >= stack.getCount();
     }
 
     private static boolean canExchange(Slot slot, ItemStack carried) {

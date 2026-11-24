@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.2.6 — Reservations while carrying a stack
+
+- Shift-clicks and Shift + double-clicks now route through reservations while you carry a stack on the cursor, including with withdrawal protection off. Player-row bulk moves keep their original direction.
+- A plain double-click gathers matching items onto the cursor from ordinary slots first, then uses reserved stacks for any remaining capacity.
+- Held-cursor moves support reserved armor, offhand and ender chest destinations. The transfer restores the cursor and selected stack.
+
 ## 0.2.5 — Sorting reservations, stacks and controls
 
 - Sorting replaces a misplaced occupant when a matching stack is available in the same section. It can repair crossed reservations in a full inventory.

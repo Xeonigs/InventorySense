@@ -31,14 +31,16 @@ public final class ArmorReservations {
         return null;
     }
 
-    public static boolean withdraw(Player player, AbstractContainerMenu menu, Slot source, Reservations homes,
+    public static Routing.Result withdraw(Player player, AbstractContainerMenu menu, Slot source, Reservations homes,
                                    PickupBatch.Click click, Runnable useHeld) {
-        if (source == null || !source.hasItem() || !menu.getCarried().isEmpty() || !source.mayPickup(player)
-                || player.isCreative() || player.isSpectator()) return false;
+        if (source == null || !source.hasItem() || !source.mayPickup(player)
+                || player.isCreative() || player.isSpectator()) return Routing.Result.VANILLA;
         if (menu instanceof InventoryMenu ? !Routing.playerSlot(source, player.getInventory())
-                : source.container == player.getInventory()) return false;
+                : source.container == player.getInventory()) return Routing.Result.VANILLA;
         Slot armor = destination(player, menu, homes, source.getItem());
-        if (armor == null) return false;
+        if (armor == null) return Routing.Result.VANILLA;
+        if (!menu.getCarried().isEmpty())
+            return equipWithCursor(player, menu, source, armor, click, useHeld);
         if (menu instanceof InventoryMenu) {
             click.pickup(source.index, 0);
             click.pickup(armor.index, 0);
@@ -46,7 +48,46 @@ public final class ArmorReservations {
         } else {
             equipFromHand(player, menu, source, click, useHeld);
         }
-        return true;
+        return Routing.Result.HANDLED;
+    }
+
+    private static Routing.Result equipWithCursor(Player player, AbstractContainerMenu menu, Slot source, Slot armor,
+                                                  PickupBatch.Click click, Runnable useHeld) {
+        Inventory inventory = player.getInventory();
+        if (menu instanceof InventoryMenu) {
+            // A targeted hotbar swap obeys the armor slot's one-item limit, even for pumpkins.
+            if (Inventory.isHotbarSlot(source.getContainerSlot())) {
+                click.send(armor.index, source.getContainerSlot(), ContainerInput.SWAP);
+            } else {
+                int hand = inventory.getSelectedSlot();
+                click.send(source.index, hand, ContainerInput.SWAP);
+                click.send(armor.index, hand, ContainerInput.SWAP);
+                click.send(source.index, hand, ContainerInput.SWAP);
+            }
+            return Routing.Result.HANDLED;
+        }
+        int hand = inventory.getSelectedSlot();
+        Slot buffer = null;
+        if (!inventory.getSelectedItem().isEmpty()) {
+            for (Slot slot : menu.slots) {
+                if (!Routing.playerSlot(slot, inventory) || slot.getContainerSlot() == hand || !slot.isActive()
+                        || !slot.mayPickup(player) || !slot.mayPlace(inventory.getSelectedItem())) continue;
+                if (!slot.hasItem()) { buffer = slot; break; }
+                if (buffer == null && source.mayPlace(slot.getItem())
+                        && source.getMaxStackSize(slot.getItem()) >= slot.getItem().getCount()) buffer = slot;
+            }
+            if (buffer == null) return Routing.Result.CURSOR_BUSY;
+            click.send(buffer.index, hand, ContainerInput.SWAP);
+        }
+        ItemStack expected = source.getItem().copy();
+        click.send(source.index, hand, ContainerInput.SWAP);
+        try {
+            if (ItemStack.matches(expected, inventory.getSelectedItem())) useHeld.run();
+        } finally {
+            if (source.hasItem() || !inventory.getSelectedItem().isEmpty()) click.send(source.index, hand, ContainerInput.SWAP);
+            if (buffer != null) click.send(buffer.index, hand, ContainerInput.SWAP);
+        }
+        return Routing.Result.HANDLED;
     }
 
     // Park the selected stack on the cursor so it never enters the chest. All actions address
