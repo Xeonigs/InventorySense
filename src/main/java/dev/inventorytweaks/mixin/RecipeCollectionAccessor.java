@@ -8,5 +8,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(RecipeCollection.class)
 public interface RecipeCollectionAccessor {
+    @Accessor("selected") Set<RecipeDisplayId> inventorytweaks$selected();
     @Accessor("craftable") Set<RecipeDisplayId> inventorytweaks$craftable();
 }

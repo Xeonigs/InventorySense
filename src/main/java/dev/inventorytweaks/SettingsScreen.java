@@ -24,14 +24,19 @@ public final class SettingsScreen extends Screen {
         addRenderableWidget(Button.builder(toggleLabel(), button -> {
             saveFailed = !ClientReservations.SETTINGS.setEnabled(!ClientReservations.protectWithdrawals());
             button.setMessage(toggleLabel());
-        }).bounds((width - w) / 2, height / 2 - 60, w, 20).build());
+        }).bounds((width - w) / 2, height / 2 - 76, w, 20).build());
         addRenderableWidget(Button.builder(refillLabel(), button -> {
             var settings = ClientReservations.SETTINGS;
             saveFailed = !settings.setRefillMode(settings.refillMode().next());
             button.setMessage(refillLabel());
-        }).bounds((width - w) / 2, height / 2 - 8, w, 20).build());
+        }).bounds((width - w) / 2, height / 2 - 30, w, 20).build());
+        addRenderableWidget(Button.builder(recipeLabel(), button -> {
+            var settings = ClientReservations.SETTINGS;
+            saveFailed = !settings.setRecipeMode(settings.recipeMode().next());
+            button.setMessage(recipeLabel());
+        }).bounds((width - w) / 2, height / 2 + 16, w, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
-                .bounds(width / 2 - 60, height / 2 + 54, 120, 20).build());
+                .bounds(width / 2 - 60, height / 2 + 73, 120, 20).build());
     }
 
     private String refillKey() {
@@ -42,13 +47,20 @@ public final class SettingsScreen extends Screen {
         return Component.translatable("inventorytweaks.settings.refill", Component.translatable(refillKey()));
     }
 
+    private Component recipeLabel() {
+        var mode = ClientReservations.SETTINGS.recipeMode().name().toLowerCase(java.util.Locale.ROOT);
+        return Component.translatable("inventorytweaks.settings.recipes",
+                Component.translatable("inventorytweaks.settings.recipes." + mode));
+    }
+
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
         super.extractRenderState(g, x, y, delta);
-        g.centeredText(font, title, width / 2, height / 2 - 82, 0xFFFFFFFF);
-        hint(g, "inventorytweaks.settings.hint", height / 2 - 37);
-        hint(g, refillKey() + ".hint", height / 2 + 15);
+        g.centeredText(font, title, width / 2, height / 2 - 96, 0xFFFFFFFF);
+        hint(g, "inventorytweaks.settings.hint", height / 2 - 53);
+        hint(g, refillKey() + ".hint", height / 2 - 7);
+        hint(g, "inventorytweaks.settings.recipes.hint", height / 2 + 39);
         if (saveFailed) g.centeredText(font, Component.translatable("inventorytweaks.settings.save_failed"),
-                width / 2, height / 2 + 39, 0xFFFF9999);
+                width / 2, height / 2 + 61, 0xFFFF9999);
     }
 
     private void hint(GuiGraphicsExtractor g, String key, int lineY) {

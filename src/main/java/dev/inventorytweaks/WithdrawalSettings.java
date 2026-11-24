@@ -24,6 +24,31 @@ final class WithdrawalSettings {
 
     boolean enabled() { return Boolean.parseBoolean(values.getProperty(KEY)); }
 
+    enum RecipeMode {
+        ALWAYS, SEARCH_ONLY, OFF;
+
+        boolean allows(String query) {
+            return this == ALWAYS || (this == SEARCH_ONLY && !query.isBlank());
+        }
+
+        RecipeMode next() {
+            return switch (this) {
+                case ALWAYS -> SEARCH_ONLY;
+                case SEARCH_ONLY -> OFF;
+                case OFF -> ALWAYS;
+            };
+        }
+    }
+
+    RecipeMode recipeMode() {
+        try { return RecipeMode.valueOf(get("multiStepRecipes", "ALWAYS")); }
+        catch (IllegalArgumentException invalid) { return RecipeMode.ALWAYS; }
+    }
+
+    boolean setRecipeMode(RecipeMode mode) {
+        return update(Map.of("multiStepRecipes", mode.name()));
+    }
+
     enum RefillMode {
         INSTANT, RIGHT_CLICK, OFF;
 

@@ -271,6 +271,24 @@ class ReservationTest {
         assertEquals(0, HotbarRefill.source(inventory, homes, Inventory.SLOT_OFFHAND, torch));
     }
 
+    @Test void recipeVisibilityCyclesAndPersistsAlongsideOtherSettings() {
+        var file = directory.resolve("settings.properties");
+        var settings = new WithdrawalSettings(file);
+        assertTrue(settings.setEnabled(true));
+        assertEquals(WithdrawalSettings.RecipeMode.ALWAYS, settings.recipeMode());
+        for (var expected : java.util.List.of(WithdrawalSettings.RecipeMode.SEARCH_ONLY,
+                WithdrawalSettings.RecipeMode.OFF, WithdrawalSettings.RecipeMode.ALWAYS)) {
+            assertTrue(settings.setRecipeMode(settings.recipeMode().next()));
+            settings = new WithdrawalSettings(file);
+            assertEquals(expected, settings.recipeMode());
+            assertEquals(expected == WithdrawalSettings.RecipeMode.ALWAYS, expected.allows("  "));
+            assertEquals(expected != WithdrawalSettings.RecipeMode.OFF, expected.allows("hopper"));
+            assertTrue(settings.enabled());
+        }
+        assertTrue(settings.update(java.util.Map.of("multiStepRecipes", "unknown")));
+        assertEquals(WithdrawalSettings.RecipeMode.ALWAYS, new WithdrawalSettings(file).recipeMode());
+    }
+
     @Test void refillSettingsCycleAndSurviveRestart() {
         var file = directory.resolve("settings.properties");
         var settings = new WithdrawalSettings(file);

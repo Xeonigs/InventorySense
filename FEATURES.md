@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.4.4, including deep multi-step recipes in the craftable filter.
+Updated 24 November 2026. Covers version 0.4.5, including recipe ordering and the multi-step visibility setting.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 163 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 164 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -311,3 +311,9 @@ Timings include the client pickup and placement clicks. The older release was po
 At a crafting table in local survival, with all relevant recipes unlocked and the book set to **Show Craftable**, 0.4.3 omitted Waxed Chiseled Copper with 324 copper nuggets and one honeycomb. On 0.4.4 the tile appeared with its multi-step color, disappeared after removing one nugget, and returned after restoring it. Selecting it previewed the result and left the supplies intact. Shift-clicking the result produced one Waxed Chiseled Copper, one leftover Cut Copper and four Cut Copper Slabs. The integrated server confirmed those counts and an empty grid and cursor.
 
 A regression test checks that the quick search defers this six-layer recipe, that the full search finds its 44 crafting operations, and that 323 nuggets are insufficient.
+
+## 0.4.5 Recipe book order and multi-step visibility
+
+- **In-game passed.** The local survival driver checked the full list used for pagination under Show Craftable and Show All. Direct recipes came first, followed by blue multi-step recipes and then unavailable recipes under Show All. Searching for sticks with bamboo and oak logs kept both variants in their respective sections.
+- **In-game passed.** The Settings button cycled through Always show, Search only, Off and back. In Search only, the Waxed Chiseled Copper search showed a blue tile and opened its preview. Clearing the search removed both the multi-step listing and preview. In Off, the recipe stayed out of Show Craftable and its ordinary Show All tile used vanilla behavior. Restoring Always show allowed the copper craft to complete on the integrated server.
+- **Automated passed.** Settings reload preserves each mode and the independent withdrawal setting. A blank or whitespace-only query keeps Search only inactive. Older configurations default to Always show.

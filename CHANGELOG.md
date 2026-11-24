@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.4.5 — Recipe book order and visibility
+
+- Directly craftable recipes appear ahead of blue multi-step recipes in the book and search results. A group with both kinds of recipe shows a separate tile for each kind.
+- Added an Inventory Tweaks setting to show multi-step recipes always, only during a text search, or never. Always show is the default.
+
 ## 0.4.4 — Deep recipes in Show Craftable
 
 - The recipe book continues checking longer crafting chains while it is open. A craftable deep recipe appears in blue under **Show Craftable**, including Waxed Chiseled Copper from copper nuggets and honeycomb.

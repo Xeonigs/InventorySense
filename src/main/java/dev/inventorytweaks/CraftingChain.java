@@ -14,6 +14,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.RecipeDisplayId;
+import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
+import dev.inventorytweaks.mixin.RecipeCollectionAccessor;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import java.util.*;
 
@@ -99,12 +101,20 @@ public final class CraftingChain {
         return new Options(stock, new CraftPlanner(List.copyOf(book.byId.values()), stock.keySet()), slots, homes);
     }
 
-    public static void findCraftable(Minecraft mc, AbstractCraftingMenu menu, Book book) {
+    public static boolean enabledForSearch(String query) {
+        return ClientReservations.SETTINGS.recipeMode().allows(query);
+    }
+
+    public static void findCraftable(Minecraft mc, AbstractCraftingMenu menu, Book book, boolean enabled) {
         listedMenu = menu;
         layeredRecipes.clear();
         book.pending.clear();
-        var options = options(mc, menu, book);
         book.pendingOptions = null;
+        if (!enabled) {
+            manualInput();
+            return;
+        }
+        var options = options(mc, menu, book);
         if (options == null) return;
         for (var group : book.collections) {
             for (var entry : group.getSelectedRecipes(RecipeCollection.CraftableStatus.NOT_CRAFTABLE)) {
@@ -139,7 +149,41 @@ public final class CraftingChain {
         var target = steps.getLast().recipe();
         if (simulate(steps, copy(options.slots), options.homes, target, true).isEmpty()) return false;
         layeredRecipes.add(target.id());
-        return ((dev.inventorytweaks.mixin.RecipeCollectionAccessor)group).inventorytweaks$craftable().add(target.id());
+        return ((RecipeCollectionAccessor)group).inventorytweaks$craftable().add(target.id());
+    }
+
+    private enum Section { DIRECT, MULTI_STEP, UNAVAILABLE }
+
+    // Apply the order after vanilla category and text filtering, before pagination.
+    public static List<RecipeCollection> orderedGroups(List<RecipeCollection> groups, boolean filtering) {
+        if (layeredRecipes.isEmpty()) return groups;
+        var sections = new EnumMap<Section, List<RecipeCollection>>(Section.class);
+        for (var section : Section.values()) sections.put(section, new ArrayList<>());
+        var status = filtering ? RecipeCollection.CraftableStatus.CRAFTABLE : RecipeCollection.CraftableStatus.ANY;
+        for (var group : groups) {
+            var variants = new EnumMap<Section, List<RecipeDisplayEntry>>(Section.class);
+            for (var entry : group.getSelectedRecipes(status)) {
+                var section = Section.UNAVAILABLE;
+                if (layeredRecipes.contains(entry.id())) section = Section.MULTI_STEP;
+                else if (group.isCraftable(entry.id())) section = Section.DIRECT;
+                variants.computeIfAbsent(section, key -> new ArrayList<>()).add(entry);
+            }
+            variants.forEach((section, entries) -> sections.get(section).add(
+                    variants.size() == 1 ? group : displayGroup(entries, section)));
+        }
+        return sections.values().stream().flatMap(List::stream).toList();
+    }
+
+    // A vanilla tile can cycle through both direct and multi-step variants.
+    // Give each section its own tile without changing the player's recipe catalog.
+    private static RecipeCollection displayGroup(List<RecipeDisplayEntry> entries, Section section) {
+        var group = new RecipeCollection(entries);
+        var flags = (RecipeCollectionAccessor)group;
+        for (var entry : entries) {
+            flags.inventorytweaks$selected().add(entry.id());
+            if (section != Section.UNAVAILABLE) flags.inventorytweaks$craftable().add(entry.id());
+        }
+        return group;
     }
 
     public static void tint(GuiGraphicsExtractor graphics, AbstractWidget button, RecipeDisplayId id) {
