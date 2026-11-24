@@ -139,17 +139,67 @@ class ReservationTest {
         inventory.setItem(35, stone);
         inventory.setItem(Inventory.SLOT_OFFHAND, torch.copyWithCount(7));
         inventory.setItem(10, silk);
-        var counts = new HotbarBlockCounts();
+        var counts = new HotbarCounts();
         counts.update(inventory);
-        assertEquals(89, counts.total(named));
-        assertEquals(89, counts.total(torch));
-        assertEquals(12, counts.total(stone));
-        assertEquals(0, counts.total(silk));
+        assertEquals(89, counts.countFor(named));
+        assertEquals(89, counts.countFor(torch));
+        assertEquals(HotbarCounts.HIDDEN, counts.countFor(silk));
         inventory.setItem(9, ItemStack.EMPTY);
         inventory.setItem(35, ItemStack.EMPTY);
         counts.update(inventory);
-        assertEquals(25, counts.total(torch));
-        assertEquals(0, counts.total(stone));
+        assertEquals(HotbarCounts.HIDDEN, counts.countFor(torch));
+        assertEquals(HotbarCounts.HIDDEN, counts.countFor(stone));
+    }
+
+    @Test void foodLabelsDependOnBackpackSupplyAndFoodType() {
+        var bread = new ItemStack(Items.BREAD, 12);
+        var apple = new ItemStack(Items.APPLE, 5);
+        var counts = new HotbarCounts();
+        inventory.setItem(0, bread);
+        inventory.setItem(1, apple);
+        inventory.setItem(Inventory.SLOT_OFFHAND, bread.copyWithCount(4));
+        counts.update(inventory);
+        assertEquals(HotbarCounts.HIDDEN, counts.countFor(bread));
+        inventory.setItem(9, bread.copyWithCount(20));
+        inventory.setItem(10, new ItemStack(Items.STICK));
+        counts.update(inventory);
+        assertEquals(36, counts.countFor(bread));
+        assertEquals(HotbarCounts.HIDDEN, counts.countFor(apple));
+        assertEquals(HotbarCounts.HIDDEN, counts.countFor(inventory.getItem(10)));
+        inventory.setItem(9, ItemStack.EMPTY);
+        counts.update(inventory);
+        assertEquals(HotbarCounts.HIDDEN, counts.countFor(bread));
+    }
+
+    @Test void bowShowsZeroAmmoEvenWhenFireworksAreCarried() {
+        var counts = new HotbarCounts();
+        inventory.setItem(0, new ItemStack(Items.BOW));
+        inventory.setItem(9, new ItemStack(Items.FIREWORK_ROCKET, 16));
+        counts.update(inventory);
+        assertEquals(0, counts.countFor(inventory.getItem(0)));
+        assertEquals(HotbarCounts.HIDDEN, counts.countFor(new ItemStack(Items.CROSSBOW)));
+    }
+
+    @Test void rocketsAndOtherUseUpSuppliesShowTheirOwnCarriedTotals() {
+        var counts = new HotbarCounts();
+        for (Item item : java.util.List.of(Items.FIREWORK_ROCKET, Items.POTION, Items.SPLASH_POTION,
+                Items.SNOWBALL, Items.ENDER_PEARL, Items.WIND_CHARGE, Items.EXPERIENCE_BOTTLE,
+                Items.BONE_MEAL, Items.TOTEM_OF_UNDYING, Items.EGG)) {
+            var supply = new ItemStack(item);
+            inventory.setItem(0, supply);
+            inventory.setItem(9, supply.copy());
+            counts.update(inventory);
+            assertEquals(2, counts.countFor(supply), item.toString());
+            inventory.setItem(9, ItemStack.EMPTY);
+            counts.update(inventory);
+            assertEquals(HotbarCounts.HIDDEN, counts.countFor(supply), item.toString());
+        }
+        for (Item item : java.util.List.of(Items.TRIDENT, Items.FISHING_ROD, Items.SHEARS)) {
+            var tool = new ItemStack(item);
+            inventory.setItem(9, tool.copy());
+            counts.update(inventory);
+            assertEquals(HotbarCounts.HIDDEN, counts.countFor(tool), item.toString());
+        }
     }
 
     @Test void overlappingCustomHomesCanAllBeFilled() {

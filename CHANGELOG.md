@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.3.2 — Supply and arrow counts
+
+- Block totals disappear when all stacks of that block are on the hotbar or in the offhand. Moving a stack into the backpack brings the total back.
+- Food, rockets, potions, throwable items and other use-up supplies follow the same rule. Carried totals group stacks by item type.
+- A bow displays the physical arrows you carry, including regular, spectral and tipped arrows. Its counter reaches zero when you run out and leaves room for the durability bar.
+
 ## 0.3.1 — Offhand refill and hotbar block counts
 
 - Using the last offhand item can refill the offhand from the backpack. Instant, Extra right-click and Off apply to both hands. Offhand refill preserves the main-hand item and respects reservations.

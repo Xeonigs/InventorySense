@@ -4,7 +4,7 @@ Client-side slot reservations, sorting and hotbar refill for Minecraft Java **26
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.3.1.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.3.2.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -105,15 +105,17 @@ Open **Inventory Tweaks → Settings → Hotbar refill** to cycle modes. **Extra
 
 See [features and acceptance criteria](FEATURES.md) for scope and verification status, and [the changelog](CHANGELOG.md) for version history.
 
-## Hotbar block counts
+## Hotbar supply and arrow counts
 
-A small blue number at the bottom left of each block slot shows how many of that block type you carry across your backpack, hotbar and offhand. For example, 20 torches on the hotbar, 53 in the backpack and 17 in the offhand show **90** in both torch slots. The usual number at the right still shows the size of that individual stack. The total includes named and reserved stacks and updates in all three refill modes.
+Blocks, food, rockets and other consumables show a small blue total when you have more of the same item type in your backpack. For example, 20 torches on the hotbar, 53 in the backpack and 17 in the offhand show **90** in both torch slots. Move all the torches onto the hotbar or into the offhand and only the usual stack sizes remain. The total includes reserved stacks and groups variants by item type, such as rockets of different flight durations.
+
+Bows show how many regular, spectral and tipped arrows you carry across your hotbar, backpack and offhand. The number measures your physical ammunition, including when using Infinity. An empty supply shows **0**. These counters work in all three refill modes.
 
 ## Build in IntelliJ
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.3.1.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.3.2.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

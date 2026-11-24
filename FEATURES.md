@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.3.1, including offhand refill and hotbar block counts.
+Updated 24 November 2026. Covers version 0.3.2, including hotbar supply and bow ammunition counts.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 149 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 152 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -238,4 +238,14 @@ In 0.3.0, refill applied to the selected main-hand slot. Remote multiplayer timi
 | Show the carried total for each visible block type in its hotbar and offhand slots. | Automated tests check multiple slots, named variants, changes to totals and excluding tools. Local survival screenshots at GUI scales 1 and 2, with opposite main-hand settings, showed 90 on both torch slots and 1088 on stone. The individual stack sizes were also visible. |
 
 Offhand refill timing on a remote vanilla server remains pending.
+
+## 0.3.2 supply and arrow counts
+
+| Behavior | Verification |
+| --- | --- |
+| Hide extra totals for supplies held entirely in hotbar and offhand slots. Include matching stacks in the backpack when present. | Local survival screenshots showed separate cobblestone stacks without an extra number, bread with a total of 25, torches with 52, and a single apple without a total. Moving the bread and torches out of the backpack hid both totals. |
+| Count rockets and other consumables. | In survival, launching a rocket changed its carried total from 67 to 66. A pair of drinkable potions showed 2 and the last potion had no extra number. Automated tests also cover pearls, snowballs, wind charges, splash potions, experience bottles, eggs, bone meal and totems. |
+| Show available arrows on the bow, including zero. | Local survival combined 5 regular, 12 tipped and 3 offhand spectral arrows into 20. Firing reduced the counter to 19. Removing the remaining arrows showed 0 with rockets still carried. Screenshots verified the bow's durability bar remained visible. |
+
+Remote multiplayer has not been playtested for this release.
 
