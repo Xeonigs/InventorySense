@@ -264,19 +264,26 @@ class ReservationTest {
         }
     }
 
-    @Test void sortingUsesDisplayNameAndActualRarity() {
+    @Test void sortingUsesDisplayName() {
         var menu = storageMenu("chest");
         var a = new ItemStack(Items.STONE);
         a.set(DataComponents.CUSTOM_NAME, Component.literal("A"));
         var z = new ItemStack(Items.APPLE);
         z.set(DataComponents.CUSTOM_NAME, Component.literal("Z"));
-        z.set(DataComponents.RARITY, Rarity.EPIC);
         menu.getSlot(0).set(z);
         menu.getSlot(1).set(a);
         sort(menu, true, null, InventorySort.Mode.NAME);
         assertTrue(menu.getSlot(0).getItem().is(Items.STONE));
-        sort(menu, true, null, InventorySort.Mode.RARITY);
-        assertTrue(menu.getSlot(0).getItem().is(Items.APPLE));
+    }
+
+    @Test void removedRarityFallsBackAndModesCycleThroughAllThreeChoices() {
+        var settings = new WithdrawalSettings(directory.resolve("settings.properties"));
+        assertTrue(settings.update(java.util.Map.of("sort.player.mode", "RARITY")));
+        var prefs = new SortPreferences(settings, false);
+        assertEquals(InventorySort.Mode.ID, prefs.mode());
+        assertEquals(InventorySort.Mode.NAME, prefs.mode().next());
+        assertEquals(InventorySort.Mode.CUSTOM, prefs.mode().next().next());
+        assertEquals(InventorySort.Mode.ID, prefs.mode().next().next().next());
     }
 
     @Test void sortingStopsWhenTheContentsChangeOrCursorIsBusy() {

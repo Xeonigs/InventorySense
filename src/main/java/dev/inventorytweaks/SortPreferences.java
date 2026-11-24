@@ -20,6 +20,12 @@ final class SortPreferences {
     }
 
     String selected() { return settings.get(scope + "selected", ""); }
+    String newName() {
+        List<String> names = profiles();
+        String name = "My order";
+        for (int i = 2; names.contains(name); i++) name = "My order " + i;
+        return name;
+    }
     String items(String name) { return settings.get(PROFILE + name, ""); }
     List<String> profiles() {
         return settings.keys().stream().filter(key -> key.startsWith(PROFILE))
@@ -35,7 +41,7 @@ final class SortPreferences {
                 throw new IllegalArgumentException("Unknown item: " + token);
             result.add(id.toString());
         }
-        if (result.isEmpty()) throw new IllegalArgumentException("Enter at least one item ID.");
+        if (result.isEmpty()) throw new IllegalArgumentException("Choose at least one item.");
         return List.copyOf(result);
     }
 

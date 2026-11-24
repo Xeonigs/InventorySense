@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.2.6, including reservation-aware transfers and gathering while carrying a stack.
+Updated 24 November 2026. Covers version 0.2.7, including the sort mode button and visual custom order editor.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 143 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 144 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -167,7 +167,7 @@ Remote vanilla multiplayer verification remains pending.
 | --- | --- |
 | Sort player hotbar and backpack or the storage side separately. | Local survival passed in player inventory and physical chests, ender chests, barrels, hoppers, dispensers, droppers and shulker boxes. Double-chest menu passed automatically. |
 | Fill matching empty homes and skip unmatched empty homes. Version 0.2.5 revised how sorting treats misplaced occupants. | Player and ender chest homes passed in local survival. Overlapping custom rules, specific versus broad rules and full-container protection passed automatically. |
-| Item ID, displayed name, highest rarity first and named custom item orders. | ID, Name and creation and use of a custom order passed in local survival. Rarity and reloading multiple named orders passed automatically. |
+| Item ID, displayed name and named custom item orders. Rarity was available through 0.2.6. | ID, Name and creation and use of a custom order passed in local survival. Reloading multiple named orders passed automatically. |
 | Preserve stack quantities, bundle contents, offhand, worn armor and held cursor. Stop stale moves when the section changes. | Automated checks passed. Remote vanilla multiplayer remains pending. |
 
 ## 0.2.2 immediate sorting
@@ -211,4 +211,13 @@ Timing on a remote vanilla multiplayer server remains pending.
 | A plain double-click fills the cursor from ordinary matching stacks before drawing on reserved stacks. | Local survival passed with a previous cursor block left in the clicked slot, a full ordinary stack and a partial reserved stack. A second gather exhausted the ordinary supply and took only the needed reserved items. Automated tests also covered named variants, 16-item limits, ender chest reservations and a packed menu. |
 
 Remote vanilla multiplayer remains pending.
+
+## 0.2.7 sort settings and custom orders
+
+| Behavior | Verification |
+| --- | --- |
+| Cycle through Item ID, Name and Custom with one button. Load an older Rarity preference as Item ID. | Automated checks and local survival passed, including returning from Custom to Item ID. |
+| Build a named order from visible items or the catalog. Reorder, remove and save selections. | Local survival passed for opening an older profile, finding Piston with a partial name, importing a chest with duplicate stacks, moving Carrot above Stone, discarding a draft edit and reusing the saved order with a tap. The integrated server confirmed the resulting chest contents. |
+
+Remote multiplayer and the picker at different GUI scales remain unverified.
 

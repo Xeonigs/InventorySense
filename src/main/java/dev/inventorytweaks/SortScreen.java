@@ -35,6 +35,7 @@ public final class SortScreen extends Screen {
         mode = prefs.mode();
         profile = prefs.selected();
         items = prefs.items(profile);
+        if (profile.isEmpty()) profile = prefs.newName();
         error = "";
     }
 
@@ -57,17 +58,13 @@ public final class SortScreen extends Screen {
         button(0, 18, 138, "Player inventory", () -> { load(false); rebuildWidgets(); }).active = storage;
         button(142, 18, 138, "Storage", () -> { load(true); rebuildWidgets(); }).active =
                 !storage && !(parent.getMenu() instanceof InventoryMenu);
-        int x = 0;
-        for (var option : InventorySort.Mode.values()) {
-            button(x, 43, 69, option.label, () -> { mode = option; error = ""; rebuildWidgets(); }).active = option != mode;
-            x += 70;
-        }
+        button(0, 43, 280, "Sort by: " + mode.label, () -> { mode = mode.next(); error = ""; rebuildWidgets(); });
         if (mode == InventorySort.Mode.CUSTOM) {
             button(0, 68, 138, "Next saved order", this::next).active = !prefs.profiles().isEmpty();
-            button(142, 68, 138, "New order", () -> { profile = ""; items = ""; error = ""; rebuildWidgets(); });
+            button(142, 68, 138, "New order", () -> { profile = prefs.newName(); items = ""; error = ""; rebuildWidgets(); });
             field(100, "Order name", profile, 40, value -> profile = value);
-            field(133, "Item IDs in priority order", items, 4096, value -> items = value)
-                    .setHint(Component.literal("diamond, iron_ingot, stone"));
+            button(0, 127, 280, "Choose items", () -> minecraft.gui.setScreen(
+                    new SortItemPicker(this, parent.getMenu(), storage, items, value -> { items = value; error = ""; })));
         }
         button(0, 172, 138, "Cancel", this::onClose);
         button(142, 172, 138, mode == InventorySort.Mode.CUSTOM ? "Save and sort" : "Sort", this::sort);
@@ -81,7 +78,7 @@ public final class SortScreen extends Screen {
         rebuildWidgets();
     }
 
-    private boolean valid() {
+    boolean valid() {
         return minecraft.player != null && minecraft.gameMode != null && minecraft.player.isAlive()
                 && !minecraft.player.isCreative() && !minecraft.player.isSpectator()
                 && minecraft.player.containerMenu == parent.getMenu();
@@ -124,13 +121,8 @@ public final class SortScreen extends Screen {
         g.centeredText(font, title, width / 2, top + 3, 0xFFFFFFFF);
         if (mode == InventorySort.Mode.CUSTOM) {
             g.text(font, "Order name", left, top + 90, 0xFFDDDDDD);
-            g.text(font, "Item IDs, first to last", left, top + 123, 0xFFDDDDDD);
         } else {
-            String hint = switch (mode) {
-                case ID -> "By namespaced item ID, A to Z.";
-                case NAME -> "By displayed item name, A to Z.";
-                default -> "Highest rarity first, then item ID.";
-            };
+            String hint = mode == InventorySort.Mode.ID ? "By namespaced item ID, A to Z." : "By displayed item name, A to Z.";
             g.centeredText(font, Component.literal(hint), width / 2, top + 88, 0xFFDDDDDD);
         }
         if (!error.isEmpty()) g.centeredText(font, Component.literal(font.plainSubstrByWidth(error, 280)),

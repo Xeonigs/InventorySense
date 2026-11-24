@@ -4,7 +4,7 @@ Client-side slot reservations for Minecraft Java **26.3**, Fabric Loader **0.19.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.2.6.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.2.7.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -28,8 +28,11 @@ Sorting works in chests (including double chests), ender chests, barrels, hopper
 
 - **Item ID** sorts by namespaced item ID, A to Z.
 - **Name** sorts by the displayed name, including custom names, A to Z.
-- **Rarity** puts the highest rarity first and uses item ID to break ties.
-- **Custom** lets you save named orders. For example, name an order **Mining** and enter `diamond, iron_ingot, coal`. Those item types appear first in the order you entered, followed by everything else in item-ID order. Use **Next saved order** to select an existing list or **New order** to add another. Player inventory and storage remember their last choices separately.
+- **Custom** puts the item types you choose first. The rest follow in item-ID order.
+
+Click **Sort by:** to cycle through **Item ID → Name → Custom**. An older Rarity selection opens as Item ID. Existing named orders still work.
+
+For a custom order, click **Choose items**. Click item icons from the selected side, or use **Add storage contents** or **Add inventory contents** to start with its current slot order. Each item type appears once. **All items** lets you browse items you do not have, with an optional partial-name search. Select a priority row and use **Up**, **Down** or **Remove**. Choose **Done**, then **Save and sort**. Player inventory and storage remember their last choices separately.
 
 Sort puts matching items into their reservations, even if something else occupies the slot. For example, if dirt is in your Fortune slot and the Fortune pickaxe is in your backpack, sorting moves the pickaxe home and sorts the dirt with your other items. An empty reservation with no matching item stays free.
 
@@ -100,7 +103,7 @@ See [features and acceptance criteria](FEATURES.md) for scope and verification s
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.2.6.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.2.7.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

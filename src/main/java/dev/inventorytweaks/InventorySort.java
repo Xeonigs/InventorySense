@@ -10,9 +10,12 @@ public final class InventorySort {
     private InventorySort() {}
 
     public enum Mode {
-        ID("Item ID"), NAME("Name"), RARITY("Rarity"), CUSTOM("Custom");
+        ID("Item ID"), NAME("Name"), CUSTOM("Custom");
         public final String label;
         Mode(String label) { this.label = label; }
+        Mode next() {
+            return switch (this) { case ID -> NAME; case NAME -> CUSTOM; case CUSTOM -> ID; };
+        }
 
         Comparator<ItemStack> order(List<String> priority) {
             Comparator<ItemStack> id = Comparator.comparing(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
@@ -20,7 +23,6 @@ public final class InventorySort {
             return switch (this) {
                 case ID -> id.thenComparing(name);
                 case NAME -> name.thenComparing(id);
-                case RARITY -> Comparator.comparing(ItemStack::getRarity).reversed().thenComparing(id).thenComparing(name);
                 case CUSTOM -> {
                     Map<String, Integer> ranks = new HashMap<>();
                     for (int i = 0; i < priority.size(); i++) ranks.putIfAbsent(priority.get(i), i);

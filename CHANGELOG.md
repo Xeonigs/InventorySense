@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.2.7 — Sort settings and custom item picker
+
+- One **Sort by:** button cycles through Item ID, Name and Custom. Old Rarity selections fall back to Item ID.
+- Build custom orders by clicking item icons or importing the contents of the selected inventory or storage. Browse all available item types, filter by part of a displayed name, reorder entries, or remove them before saving.
+- Existing named profiles use the same saved format and open in the visual editor.
+
 ## 0.2.6 — Reservations while carrying a stack
 
 - Shift-clicks and Shift + double-clicks now route through reservations while you carry a stack on the cursor, including with withdrawal protection off. Player-row bulk moves keep their original direction.
