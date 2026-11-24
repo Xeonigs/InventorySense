@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.3.2, including hotbar supply and bow ammunition counts.
+Updated 24 November 2026. Covers version 0.3.3, including refill from another hotbar slot.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 152 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 154 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -248,4 +248,13 @@ Offhand refill timing on a remote vanilla server remains pending.
 | Show available arrows on the bow, including zero. | Local survival combined 5 regular, 12 tipped and 3 offhand spectral arrows into 20. Firing reduced the counter to 19. Removing the remaining arrows showed 0 with rockets still carried. Screenshots verified the bow's durability bar remained visible. |
 
 Remote multiplayer has not been playtested for this release.
+
+## 0.3.3 refill from another hotbar slot
+
+| Behavior | Verification |
+| --- | --- |
+| Prefer an eligible backpack stack, then the largest identical stack in an unreserved, unselected hotbar slot. | Local survival confirmed a backpack stack of 3 took priority over 63 in the hotbar. Automated checks cover mismatching custom names, reserved slots, largest-stack selection, and ties in hotbar order. |
+| Refill into the hand that used the item in Instant and Extra right-click modes. | Local survival confirmed main-hand swaps from hotbar slots 1, 2 and 9 and offhand torch refill while holding a pickaxe. The selected slot stayed selected. Held Use waited for a fresh press in Extra right-click mode. Off left the backup in place. |
+
+Remote multiplayer timing remains unverified.
 

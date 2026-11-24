@@ -1,5 +1,9 @@
 # Inventory Tweaks changelog
 
+## 0.3.3 — Refill from another hotbar slot
+
+- Instant and Extra right-click can refill either hand from another hotbar slot when the backpack has no eligible stack. Refill takes the largest identical unreserved stack and keeps the selected main-hand slot in place.
+
 ## 0.3.2 — Supply and arrow counts
 
 - Block totals disappear when all stacks of that block are on the hotbar or in the offhand. Moving a stack into the backpack brings the total back.

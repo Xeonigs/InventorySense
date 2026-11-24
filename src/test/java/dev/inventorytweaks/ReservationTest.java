@@ -89,6 +89,34 @@ class ReservationTest {
         assertEquals(-1, HotbarRefill.source(inventory, homes, 7, sample));
     }
 
+    @Test void refillChoosesLargestEligibleHotbarStackAfterBackpack() {
+        var sample = new ItemStack(Items.COBBLESTONE);
+        inventory.setSelectedSlot(4);
+        inventory.setItem(0, sample.copyWithCount(20));
+        inventory.setItem(2, sample.copyWithCount(64));
+        homes.toggle(2, sample);
+        var named = sample.copyWithCount(64);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Keep"));
+        inventory.setItem(3, named);
+        inventory.setItem(5, sample.copyWithCount(48));
+        inventory.setItem(8, sample.copyWithCount(48));
+        inventory.setItem(9, sample.copyWithCount(2));
+        assertEquals(9, HotbarRefill.source(inventory, homes, 4, sample));
+        inventory.setItem(9, ItemStack.EMPTY);
+        assertEquals(5, HotbarRefill.source(inventory, homes, 4, sample));
+        inventory.setItem(5, ItemStack.EMPTY);
+        assertEquals(8, HotbarRefill.source(inventory, homes, 4, sample));
+    }
+
+    @Test void offhandRefillKeepsTheSelectedMainHandStack() {
+        var torch = new ItemStack(Items.TORCH);
+        inventory.setSelectedSlot(7);
+        inventory.setItem(7, torch.copyWithCount(64));
+        assertEquals(-1, HotbarRefill.source(inventory, homes, Inventory.SLOT_OFFHAND, torch));
+        inventory.setItem(0, torch.copyWithCount(3));
+        assertEquals(0, HotbarRefill.source(inventory, homes, Inventory.SLOT_OFFHAND, torch));
+    }
+
     @Test void refillSettingsCycleAndSurviveRestart() {
         var file = directory.resolve("settings.properties");
         var settings = new WithdrawalSettings(file);

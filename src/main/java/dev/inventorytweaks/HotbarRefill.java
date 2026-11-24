@@ -8,7 +8,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
@@ -124,10 +123,17 @@ public final class HotbarRefill {
     static int source(Inventory inventory, Reservations homes, int target, ItemStack sample) {
         if (sample.isEmpty() || !inventory.getItem(target).isEmpty() || homes.rank(target, sample) > ReservationRule.ORDINARY)
             return -1;
+        int backpack = largestSource(inventory, homes, sample, Inventory.SELECTION_SIZE, Inventory.INVENTORY_SIZE);
+        if (backpack >= 0) return backpack;
+        return largestSource(inventory, homes, sample, 0, Inventory.SELECTION_SIZE);
+    }
+
+    private static int largestSource(Inventory inventory, Reservations homes, ItemStack sample, int start, int end) {
         int best = -1;
-        for (int i = Inventory.SELECTION_SIZE; i < Inventory.INVENTORY_SIZE; i++) {
+        for (int i = start; i < end; i++) {
+            if (i == inventory.getSelectedSlot() || homes.rule(i) != null) continue;
             var stack = inventory.getItem(i);
-            if (homes.rule(i) == null && ItemStack.isSameItemSameComponents(sample, stack)
+            if (ItemStack.isSameItemSameComponents(sample, stack)
                     && (best < 0 || stack.getCount() > inventory.getItem(best).getCount())) best = i;
         }
         return best;
@@ -138,11 +144,12 @@ public final class HotbarRefill {
         int destination = target;
         int donor = source(player.getInventory(), ClientReservations.store(mc), target, sample);
         cancel();
-        // The personal inventory menu's 27 backpack slots have the same indices as Inventory.
-        if (donor < InventoryMenu.INV_SLOT_START) return;
+        if (donor < 0) return;
+        int menuSlot = player.inventoryMenu.findSlot(player.getInventory(), donor).orElse(-1);
+        if (menuSlot < 0) return;
         sendingSwap = true;
         try {
-            mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, donor, destination, ContainerInput.SWAP, player);
+            mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot, destination, ContainerInput.SWAP, player);
         } finally {
             sendingSwap = false;
         }
