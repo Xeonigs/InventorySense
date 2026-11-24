@@ -101,14 +101,75 @@ class ReservationTest {
 
     @Test void previewCountsOnlyRawMaterialsWhenIntermediatePlanksMergeIntoExistingStack() {
         var planks = new CraftingChain.Batch(new ItemStack(Items.OAK_PLANKS, 4),
-                java.util.List.of(new CraftingChain.Placement(9, 0, Items.OAK_LOG)), 10);
+                java.util.List.of(new CraftingChain.Placement(9, 0, Items.OAK_LOG)), java.util.List.of(new CraftingChain.Deposit(10, 4)));
         var chestInputs = java.util.stream.IntStream.range(0, 8)
                 .mapToObj(cell -> new CraftingChain.Placement(10, cell, Items.OAK_PLANKS)).toList();
-        var chest = new CraftingChain.Batch(new ItemStack(Items.CHEST), chestInputs, -1);
+        var chest = new CraftingChain.Batch(new ItemStack(Items.CHEST), chestInputs, java.util.List.of());
         var materials = CraftingChain.materials(java.util.List.of(planks, chest));
         assertEquals(2, materials.size());
         assertTrue(ItemStack.matches(new ItemStack(Items.OAK_LOG), materials.getFirst()));
         assertTrue(ItemStack.matches(new ItemStack(Items.OAK_PLANKS, 4), materials.getLast()));
+    }
+
+    private CraftingChain.Run chestRun(boolean bulk) {
+        var planks = recipe(1, Items.OAK_PLANKS, 4, 1, Items.OAK_LOG);
+        var chest = recipe(2, Items.CHEST, 1, 8, Items.OAK_PLANKS);
+        var slots = java.util.stream.IntStream.range(0, 36).mapToObj(inventory::getItem).toArray(ItemStack[]::new);
+        var stock = new java.util.HashMap<Item,Integer>();
+        for (int i = 0; i < slots.length; i++) {
+            if (!slots[i].isEmpty() && homes.rule(i) == null) stock.merge(slots[i].getItem(), slots[i].getCount(), Integer::sum);
+        }
+        var planner = new CraftPlanner(java.util.List.of(planks, chest), stock.keySet());
+        return CraftingChain.planRun(planner.plan(chest, stock, 16000), chest, planner, slots, homes, bulk);
+    }
+
+    @Test void bulkCraftExceedsOneOutputStackAndProtectsReservedIngredients() {
+        inventory.setItem(9, new ItemStack(Items.OAK_LOG, 64));
+        inventory.setItem(10, new ItemStack(Items.OAK_LOG, 64));
+        inventory.setItem(11, new ItemStack(Items.OAK_LOG, 7));
+        inventory.setItem(12, new ItemStack(Items.OAK_LOG, 20));
+        homes.toggle(12, inventory.getItem(12));
+        homes.toggle(1, new ItemStack(Items.CHEST));
+        var run = chestRun(true);
+        assertEquals(67, run.crafts());
+        assertTrue(ItemStack.matches(new ItemStack(Items.CHEST, 64), run.inventory()[1]));
+        assertEquals(20, run.inventory()[12].getCount());
+        assertEquals(7, inventory.getItem(11).getCount());
+    }
+
+    @Test void bulkCraftStopsAtFullDestinationAndDoesNotSpendTheNextLog() {
+        for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+        inventory.setItem(9, new ItemStack(Items.OAK_LOG, 12));
+        inventory.setItem(10, ItemStack.EMPTY);
+        homes.toggle(10, new ItemStack(Items.CHEST));
+        inventory.setItem(10, new ItemStack(Items.CHEST, 63));
+        inventory.setItem(11, new ItemStack(Items.OAK_PLANKS, 1));
+        var run = chestRun(true);
+        assertEquals(1, run.crafts());
+        assertEquals(10, run.inventory()[9].getCount());
+        assertEquals(64, run.inventory()[10].getCount());
+        assertEquals(1, run.inventory()[11].getCount());
+        var single = chestRun(false);
+        assertEquals(1, single.crafts());
+        assertEquals(63, single.inventory()[10].getCount());
+    }
+
+    @Test void bulkCraftCanSplitOneRecipeOutputAcrossPartialStacks() {
+        for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+        inventory.setItem(9, new ItemStack(Items.OAK_LOG, 12));
+        inventory.setItem(10, new ItemStack(Items.OAK_PLANKS, 1));
+        inventory.setItem(11, new ItemStack(Items.STICK, 62));
+        inventory.setItem(12, new ItemStack(Items.STICK, 62));
+        var planks = recipe(1, Items.OAK_PLANKS, 4, 1, Items.OAK_LOG);
+        var sticks = recipe(2, Items.STICK, 4, 2, Items.OAK_PLANKS);
+        var stock = java.util.Map.of(Items.OAK_PLANKS, 1, Items.OAK_LOG, 12);
+        var planner = new CraftPlanner(java.util.List.of(planks, sticks), stock.keySet());
+        var slots = java.util.stream.IntStream.range(0, 36).mapToObj(inventory::getItem).toArray(ItemStack[]::new);
+        var run = CraftingChain.planRun(planner.plan(sticks, stock, 16000), sticks, planner, slots, homes, true);
+        assertEquals(1, run.crafts());
+        assertEquals(64, run.inventory()[11].getCount());
+        assertEquals(64, run.inventory()[12].getCount());
+        assertEquals(3, run.inventory()[10].getCount());
     }
 
     @Test void refillChoosesLargestIdenticalUnreservedBackpackStack() {

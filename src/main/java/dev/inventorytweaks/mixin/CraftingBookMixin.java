@@ -31,6 +31,11 @@ abstract class CraftingBookMixin {
     @Inject(method = "tryPlaceRecipe", at = @At("HEAD"), cancellable = true)
     private void inventorytweaks$craft(RecipeCollection collection, RecipeDisplayId id, boolean shift,
                                        CallbackInfoReturnable<Boolean> ci) {
+        if (CraftingChain.busy(menu)) {
+            Minecraft.getInstance().player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("inventorytweaks.craft.finishing"));
+            ci.setReturnValue(false);
+            return;
+        }
         CraftingChain.manualInput();
         if (!shift && menu instanceof AbstractCraftingMenu crafting
                 && collection.getRecipes().stream().anyMatch(entry -> entry.id().equals(id) && !entry.canCraft(stackedContents))

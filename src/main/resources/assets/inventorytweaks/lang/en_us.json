@@ -1,5 +1,7 @@
 {
-  "inventorytweaks.craft.preview": "Multi-step recipe. Click to craft, or Shift-click to store.",
+  "inventorytweaks.craft.preview": "Click to craft once. Shift-click to craft as many as fit.",
+  "inventorytweaks.craft.finishing": "Finishing craft…",
+  "inventorytweaks.craft.bulk": "Shift-click to craft %s in total.",
   "inventorytweaks.craft.ingredient": "Material for the selected multi-step recipe",
   "inventorytweaks.craft.amount": "%s × %s",
   "inventorytweaks.craft.space": "Free an inventory slot for the crafting result.",

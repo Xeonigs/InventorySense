@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.4.2 — Bulk multi-step crafting
+
+- Shift-click a previewed result to craft as many as the available ingredients and inventory space permit. Hold Shift over the result to see the total output and material cost. A normal click still crafts one recipe batch onto the cursor.
+- The inventory shows the planned outcome immediately. Matching crafts share a grid and send their result clicks together. The server confirms the output before the mod uses it for a later step.
+
 ## 0.4.1 — Preview multi-step recipes
 
 - Selecting a multi-step recipe in the book previews the raw materials and finished item. You can browse recipes or close the screen with your supplies still in your inventory.

@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.4.1, including previews for multi-step crafting.
+Updated 24 November 2026. Covers version 0.4.2, including bulk multi-step crafting.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 158 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 161 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -282,3 +282,14 @@ The recipe book uses a bounded search to stay responsive. Normal clicks in the u
 
 Remote vanilla multiplayer timing remains unverified.
 
+
+## 0.4.2 Bulk multi-step crafting
+
+| Behavior | Verification |
+| --- | --- |
+| Shift-click calculates the material-limited quantity and normal click collects one recipe batch. | In local survival, 12 logs and three iron blocks yielded five hoppers, two leftover logs and two ingots. Four logs with four blocks yielded two hoppers, and a larger run produced 32 hoppers. Normal click still took one hopper onto the cursor. |
+| Show the planned outcome on the click while the server processes grouped recipes. | A local test paused server processing. The rendered inventory already showed five hoppers and the leftovers with an empty crafting grid. After processing resumed, the server confirmed those same amounts. On the final local run, five hoppers took about half a second to confirm. |
+| Respect available space and reservations. | A full inventory with two stacks of 62 sticks accepted four newly crafted sticks and stopped. The server retained the unused logs and planks. Automated tests also verified a 67-chest plan across multiple stacks, a reserved ingredient stack, a reserved output slot and rollback of an incomplete final craft. |
+| Preserve other recipe-book actions. | Local survival verified direct chest placement, normal-click sticks in the 2×2 grid and clearing a preview after its ingredients changed. |
+
+Timing on a remote vanilla multiplayer server remains unverified.
