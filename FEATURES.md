@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.2.7, including the sort mode button and visual custom order editor.
+Updated 24 November 2026. Covers version 0.3.0, including hotbar refill.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 144 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 147 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -127,7 +127,6 @@ Prediction begins after a matching inventory increase confirms a pickup. It uses
 
 ## Deferred features
 
-- Hotbar refill.
 - Reservations inside ordinary chests, barrels, hoppers, droppers and dispensers. The requested future behavior is a separate layout for each container, erased when that container is destroyed.
 - Reservations inside shulker boxes. The requested future behavior follows each individual shulker through breaking, carrying and replacing it. Reliable identity on a vanilla server remains unresolved.
 
@@ -220,4 +219,14 @@ Remote vanilla multiplayer remains pending.
 | Build a named order from visible items or the catalog. Reorder, remove and save selections. | Local survival passed for opening an older profile, finding Piston with a partial name, importing a chest with duplicate stacks, moving Carrot above Stone, discarding a draft edit and reusing the saved order with a tap. The integrated server confirmed the resulting chest contents. |
 
 Remote multiplayer and the picker at different GUI scales remain unverified.
+
+## 0.3.0 hotbar refill
+
+| Behavior | Verification |
+| --- | --- |
+| Instant refill brings an identical backpack stack into the selected hand after the server confirms the last item was used. | Local survival passed for a single placement, three placements in a burst, throwing the last snowball, and eating the last bread. The integrated server confirmed the hand and donor counts. |
+| Extra right-click waits for a fresh press of Use. Off disables refill. | Cycled the actual settings button through all three modes in-game. Holding Use left the hand empty in Extra right-click mode. A fresh press retrieved the full stack. Off left the backup in place after placement. |
+| Preserve other slots and deliberate actions. | Local survival passed for manually dropping the last block and keeping the glass bottle after drinking honey. Automated tests cover exact item data, largest-stack selection, reserved supplies, incompatible hotbar reservations, occupied slots, the inventory cursor after the swap and settings persistence. |
+
+Refill is limited to the selected main-hand slot. Remote multiplayer timing still needs a playtest.
 

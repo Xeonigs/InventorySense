@@ -53,6 +53,58 @@ class ReservationTest {
         assertTrue(menu.getCarried().isEmpty());
     }
 
+    @Test void refillChoosesLargestIdenticalUnreservedBackpackStack() {
+        var sample = new ItemStack(Items.COBBLESTONE);
+        var renamed = sample.copyWithCount(64);
+        renamed.set(DataComponents.CUSTOM_NAME, Component.literal("Keep"));
+        inventory.setItem(1, sample.copyWithCount(64));
+        inventory.setItem(9, renamed);
+        inventory.setItem(10, sample.copyWithCount(64));
+        homes.toggle(10, sample);
+        inventory.setItem(19, sample.copyWithCount(16));
+        inventory.setItem(33, sample.copyWithCount(43));
+        inventory.setItem(35, sample.copyWithCount(43));
+        inventory.setItem(Inventory.SLOT_OFFHAND, sample.copyWithCount(64));
+        homes.toggle(0, sample);
+        int donor = HotbarRefill.source(inventory, homes, 0, sample);
+        assertEquals(33, donor);
+        var menu = new InventoryMenu(inventory, false, player);
+        menu.clicked(donor, 0, ContainerInput.SWAP, player);
+        assertEquals(43, inventory.getItem(0).getCount());
+        assertTrue(inventory.getItem(donor).isEmpty());
+        assertTrue(menu.getCarried().isEmpty());
+        assertEquals(64, inventory.getItem(10).getCount());
+    }
+
+    @Test void refillRespectsOccupiedAndIncompatibleHotbarSlots() {
+        var sample = new ItemStack(Items.HONEY_BOTTLE);
+        inventory.setItem(9, sample.copyWithCount(8));
+        inventory.setItem(7, new ItemStack(Items.GLASS_BOTTLE));
+        assertEquals(-1, HotbarRefill.source(inventory, homes, 7, sample));
+        inventory.setItem(7, ItemStack.EMPTY);
+        homes.toggle(7, silk);
+        assertEquals(-1, HotbarRefill.source(inventory, homes, 7, sample));
+        homes.toggle(7, silk);
+        homes.toggle(9, sample);
+        assertEquals(-1, HotbarRefill.source(inventory, homes, 7, sample));
+    }
+
+    @Test void refillSettingsCycleAndSurviveRestart() {
+        var file = directory.resolve("settings.properties");
+        var settings = new WithdrawalSettings(file);
+        assertTrue(settings.setEnabled(true));
+        var mode = settings.refillMode();
+        assertEquals(WithdrawalSettings.RefillMode.INSTANT, mode);
+        for (var expected : java.util.List.of(WithdrawalSettings.RefillMode.RIGHT_CLICK,
+                WithdrawalSettings.RefillMode.OFF, WithdrawalSettings.RefillMode.INSTANT)) {
+            assertTrue(settings.setRefillMode(mode.next()));
+            settings = new WithdrawalSettings(file);
+            mode = settings.refillMode();
+            assertEquals(expected, mode);
+            assertTrue(settings.enabled());
+        }
+    }
+
     @Test void overlappingCustomHomesCanAllBeFilled() {
         var menu = new InventoryMenu(inventory, false, player);
         var apple = new ReservationRule.Entry(new ItemStack(Items.APPLE), true);

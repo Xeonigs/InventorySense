@@ -24,6 +24,27 @@ final class WithdrawalSettings {
 
     boolean enabled() { return Boolean.parseBoolean(values.getProperty(KEY)); }
 
+    enum RefillMode {
+        INSTANT, RIGHT_CLICK, OFF;
+
+        RefillMode next() {
+            return switch (this) {
+                case INSTANT -> RIGHT_CLICK;
+                case RIGHT_CLICK -> OFF;
+                case OFF -> INSTANT;
+            };
+        }
+    }
+
+    RefillMode refillMode() {
+        try { return RefillMode.valueOf(get("hotbarRefill", "INSTANT")); }
+        catch (IllegalArgumentException invalid) { return RefillMode.INSTANT; }
+    }
+
+    boolean setRefillMode(RefillMode mode) {
+        return update(Map.of("hotbarRefill", mode.name()));
+    }
+
     boolean setEnabled(boolean enabled) {
         return update(Map.of(KEY, Boolean.toString(enabled)));
     }

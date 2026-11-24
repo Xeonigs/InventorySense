@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.3.0 — Hotbar refill
+
+- Use the last item in your main hand to bring a matching backpack stack into that hotbar slot. Instant refill is the default. Settings also offers refill on an extra press of Use, or Off.
+- Refill preserves reserved backpack slots, matches item variants and custom names, and prefers the largest available stack. Manual drops and inventory moves leave the slot as you arranged it.
+
 ## 0.2.7 — Sort settings and custom item picker
 
 - One **Sort by:** button cycles through Item ID, Name and Custom. Old Rarity selections fall back to Item ID.

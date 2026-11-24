@@ -1,6 +1,11 @@
 package dev.inventorytweaks.mixin;
 
 import dev.inventorytweaks.EnderChestReservations;
+import dev.inventorytweaks.HotbarRefill;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.EntityHitResult;
+import org.spongepowered.asm.mixin.Unique;
 import dev.inventorytweaks.PickupBatch;
 import dev.inventorytweaks.ArmorEquipSync;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -21,6 +26,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(MultiPlayerGameMode.class)
 abstract class StorageInteractionMixin {
+    @Unique private ItemStack inventorytweaks$lastItem = ItemStack.EMPTY;
+
+    @Inject(method = "useItem", at = @At("HEAD"))
+    private void inventorytweaks$use(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> ci) {
+        inventorytweaks$lastItem = HotbarRefill.INSTANCE.beforeUse(Minecraft.getInstance(), hand);
+    }
+
+    @Inject(method = "interact", at = @At("HEAD"))
+    private void inventorytweaks$interact(Player player, Entity entity, EntityHitResult hit, InteractionHand hand,
+                                          CallbackInfoReturnable<InteractionResult> ci) {
+        inventorytweaks$lastItem = HotbarRefill.INSTANCE.beforeUse(Minecraft.getInstance(), hand);
+    }
+
+    @Inject(method = {"useItemOn", "useItem", "interact"}, at = @At("RETURN"))
+    private void inventorytweaks$used(CallbackInfoReturnable<InteractionResult> ci) {
+        HotbarRefill.INSTANCE.afterUse(Minecraft.getInstance(), inventorytweaks$lastItem, ci.getReturnValue());
+        inventorytweaks$lastItem = ItemStack.EMPTY;
+    }
+
+    @Inject(method = "dropItem", at = @At("HEAD"))
+    private void inventorytweaks$drop(CallbackInfo ci) {
+        HotbarRefill.INSTANCE.cancel();
+    }
+
     @ModifyExpressionValue(method = "handleContainerInput", at = @At(value = "NEW",
             target = "net/minecraft/network/protocol/game/ServerboundContainerClickPacket"))
     private ServerboundContainerClickPacket inventorytweaks$trackLaterClicks(ServerboundContainerClickPacket packet) {
@@ -35,6 +64,7 @@ abstract class StorageInteractionMixin {
     }
     @Inject(method = "handleContainerInput", at = @At("HEAD"))
     private void inventorytweaks$manualClick(int menuId, int slot, int button, ContainerInput input, Player player, CallbackInfo ci) {
+        HotbarRefill.INSTANCE.cancel();
         if (Minecraft.getInstance().getConnection() instanceof PickupBatch.Session session) {
             if (input == ContainerInput.THROW) session.inventorytweaks$droppedFrom(slot);
             else session.inventorytweaks$cancelPickups();
@@ -45,5 +75,6 @@ abstract class StorageInteractionMixin {
     private void inventorytweaks$rememberBlock(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
                                                 CallbackInfoReturnable<InteractionResult> callback) {
         EnderChestReservations.interacted(Minecraft.getInstance().level, hit.getBlockPos());
+        inventorytweaks$lastItem = HotbarRefill.INSTANCE.beforeUse(Minecraft.getInstance(), hand);
     }
 }

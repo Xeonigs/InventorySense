@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import java.util.List;
 import dev.inventorytweaks.PickupBatch;
 import dev.inventorytweaks.Routing;
+import dev.inventorytweaks.HotbarRefill;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
@@ -141,6 +142,27 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
         inventorytweaks$dispatch(false);
     }
 
+    @Inject(method = "handleContainerSetSlot", at = @At("RETURN"))
+    private void inventorytweaks$refillSlot(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+        if (packet.getContainerId() == 0)
+            HotbarRefill.INSTANCE.inventoryUpdate(Minecraft.getInstance(),
+                    packet.getSlot() - InventoryMenu.USE_ROW_SLOT_START, packet.getItem());
+    }
+
+    @Inject(method = "handleSetPlayerInventory", at = @At("RETURN"))
+    private void inventorytweaks$refillInventory(ClientboundSetPlayerInventoryPacket packet, CallbackInfo ci) {
+        HotbarRefill.INSTANCE.inventoryUpdate(Minecraft.getInstance(), packet.slot(), packet.contents());
+    }
+
+    @Inject(method = "handleContainerContent", at = @At("RETURN"))
+    private void inventorytweaks$refillSnapshot(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
+        var mc = Minecraft.getInstance();
+        if (packet.containerId() != 0 || !HotbarRefill.INSTANCE.active(mc)) return;
+        int selected = mc.player.getInventory().getSelectedSlot();
+        if (packet.items().size() == mc.player.inventoryMenu.slots.size())
+            HotbarRefill.INSTANCE.inventoryUpdate(mc, selected, packet.items().get(InventoryMenu.USE_ROW_SLOT_START + selected));
+    }
+
     @Inject(method = {"handleTakeItemEntity", "handleContainerSetSlot", "handleSetPlayerInventory", "handleContainerContent"}, at = @At("RETURN"))
     private void inventorytweaks$afterPickupPacket(CallbackInfo ci) {
         if (inventorytweaks$batch.takeImmediateCandidate()) inventorytweaks$dispatch(true);
@@ -174,6 +196,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
 
     @Inject(method = {"clearLevel", "close"}, at = @At("HEAD"))
     private void inventorytweaks$leave(CallbackInfo ci) {
+        HotbarRefill.INSTANCE.cancel();
         inventorytweaks$lastSnapshotMenu = null;
         inventorytweaks$equip.clear();
         inventorytweaks$cancelPickups();

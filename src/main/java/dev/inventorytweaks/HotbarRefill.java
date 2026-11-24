@@ -1,0 +1,115 @@
+package dev.inventorytweaks;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+
+public final class HotbarRefill {
+    public static final HotbarRefill INSTANCE = new HotbarRefill();
+    private LocalPlayer owner;
+    private ClientLevel level;
+    private ItemStack sample = ItemStack.EMPTY;
+    private int target, deadline;
+    private boolean confirmed, pressed;
+
+    private static boolean playing(Minecraft mc) {
+        var p = mc.player;
+        return p != null && mc.gameMode != null && mc.gui.screen() == null && p.isAlive()
+                && !p.isCreative() && !p.isSpectator() && p.containerMenu == p.inventoryMenu
+                && p.inventoryMenu.getCarried().isEmpty();
+    }
+
+    public ItemStack beforeUse(Minecraft mc, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || !playing(mc)
+                || ClientReservations.SETTINGS.refillMode() == WithdrawalSettings.RefillMode.OFF)
+            return ItemStack.EMPTY;
+        var stack = mc.player.getMainHandItem();
+        return stack.getCount() == 1 && (stack.getMaxStackSize() > 1 || stack.getItem() instanceof BlockItem
+                || stack.has(DataComponents.CONSUMABLE)) ? stack.copy() : ItemStack.EMPTY;
+    }
+
+    public void afterUse(Minecraft mc, ItemStack before, InteractionResult result) {
+        if (before.isEmpty() || !(result instanceof InteractionResult.Success success)
+                || !success.wasItemInteraction() || !playing(mc)) return;
+        owner = mc.player;
+        level = mc.level;
+        target = owner.getInventory().getSelectedSlot();
+        sample = before;
+        deadline = owner.tickCount + before.getUseDuration(owner) + 100;
+        confirmed = pressed = false;
+    }
+
+    public void cancel() {
+        owner = null;
+        level = null;
+        sample = ItemStack.EMPTY;
+        confirmed = pressed = false;
+    }
+
+    public boolean active(Minecraft mc) {
+        if (owner == null) return false;
+        if (!playing(mc) || owner != mc.player || level != mc.level || owner.getInventory().getSelectedSlot() != target
+                || ClientReservations.SETTINGS.refillMode() == WithdrawalSettings.RefillMode.OFF
+                || (!confirmed && owner.tickCount > deadline)
+                || (!owner.getMainHandItem().isEmpty() && (confirmed
+                        || !ItemStack.isSameItemSameComponents(owner.getMainHandItem(), sample)))) {
+            cancel();
+            return false;
+        }
+        return true;
+    }
+
+    // A predicted placement can be rejected. Only an inventory update for this exact hand can confirm depletion.
+    public void inventoryUpdate(Minecraft mc, int slot, ItemStack received) {
+        if (owner == null || slot != target || !active(mc)) return;
+        // Earlier placements from a fast burst can still be arriving with a positive count.
+        // A different item (for example an empty bottle) invalidates the request in active().
+        if (!received.isEmpty() || !owner.getMainHandItem().isEmpty()) return;
+        confirmed = true;
+        if (ClientReservations.SETTINGS.refillMode() == WithdrawalSettings.RefillMode.INSTANT || pressed) move(mc);
+    }
+
+    public boolean interceptUse(Minecraft mc, boolean freshPress) {
+        if (!active(mc) || !owner.getMainHandItem().isEmpty()
+                || ClientReservations.SETTINGS.refillMode() != WithdrawalSettings.RefillMode.RIGHT_CLICK) return false;
+        if (source(owner.getInventory(), ClientReservations.store(mc), target, sample) < 0) {
+            cancel();
+            return false;
+        }
+        if (freshPress) {
+            pressed = true;
+            if (confirmed) move(mc);
+        }
+        return true;
+    }
+
+    static int source(Inventory inventory, Reservations homes, int target, ItemStack sample) {
+        if (sample.isEmpty() || !inventory.getItem(target).isEmpty() || homes.rank(target, sample) > ReservationRule.ORDINARY)
+            return -1;
+        int best = -1;
+        for (int i = Inventory.SELECTION_SIZE; i < Inventory.INVENTORY_SIZE; i++) {
+            var stack = inventory.getItem(i);
+            if (homes.rule(i) == null && ItemStack.isSameItemSameComponents(sample, stack)
+                    && (best < 0 || stack.getCount() > inventory.getItem(best).getCount())) best = i;
+        }
+        return best;
+    }
+
+    private void move(Minecraft mc) {
+        var player = owner;
+        int destination = target;
+        int donor = source(player.getInventory(), ClientReservations.store(mc), target, sample);
+        cancel();
+        // The personal inventory menu's 27 backpack slots have the same indices as Inventory.
+        if (donor >= InventoryMenu.INV_SLOT_START)
+            mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, donor, destination, ContainerInput.SWAP, player);
+    }
+}

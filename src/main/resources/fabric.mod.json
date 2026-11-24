@@ -3,7 +3,7 @@
   "id": "inventorytweaks",
   "version": "${version}",
   "name": "Inventory Tweaks",
-  "description": "Reserve player and ender chest slots, route shift-clicks, and send ground pickups to their player inventory homes.",
+  "description": "Reserve player and ender chest slots, route pickups and transfers, sort your inventory, and refill your hotbar as you use items.",
   "environment": "client",
   "entrypoints": {
     "client": ["dev.inventorytweaks.ClientReservations"],
