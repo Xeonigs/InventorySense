@@ -66,6 +66,8 @@ public final class CraftingChain {
     public static final class Book {
         private List<RecipeCollection> collections;
         private final Map<RecipeDisplayId, CraftPlanner.Recipe> byId = new LinkedHashMap<>();
+        private final Deque<Candidate> pending = new ArrayDeque<>();
+        private Options pendingOptions;
 
         private void refresh(Minecraft mc, AbstractCraftingMenu menu) {
             var current = mc.player.getRecipeBook().getCollections();
@@ -83,6 +85,7 @@ public final class CraftingChain {
     }
 
     private record Options(Map<Item, Integer> stock, CraftPlanner planner, ItemStack[] slots, Reservations homes) {}
+    private record Candidate(RecipeCollection group, CraftPlanner.Recipe recipe) {}
 
     private static Options options(Minecraft mc, AbstractCraftingMenu menu, Book book) {
         if (!playing(mc, menu)) return null;
@@ -99,17 +102,44 @@ public final class CraftingChain {
     public static void findCraftable(Minecraft mc, AbstractCraftingMenu menu, Book book) {
         listedMenu = menu;
         layeredRecipes.clear();
+        book.pending.clear();
         var options = options(mc, menu, book);
+        book.pendingOptions = null;
         if (options == null) return;
         for (var group : book.collections) {
             for (var entry : group.getSelectedRecipes(RecipeCollection.CraftableStatus.NOT_CRAFTABLE)) {
-                var steps = options.planner.plan(book.byId.get(entry.id()), options.stock, 256);
-                if (steps.size() > 1 && !simulate(steps, copy(options.slots), options.homes, steps.getLast().recipe(), true).isEmpty()) {
-                    layeredRecipes.add(entry.id());
-                    ((dev.inventorytweaks.mixin.RecipeCollectionAccessor)group).inventorytweaks$craftable().add(entry.id());
-                }
+                var recipe = book.byId.get(entry.id());
+                var steps = options.planner.plan(recipe, options.stock, 256);
+                if (steps.isEmpty() && options.planner.exhaustedBudget())
+                    book.pending.addLast(new Candidate(group, recipe));
+                else markCraftable(group, steps, options);
             }
         }
+        if (!book.pending.isEmpty()) book.pendingOptions = options;
+    }
+
+    // Vanilla refreshes the catalog before this tick hook when inventory contents change.
+    // Finish expensive candidates across frames using the same search as selecting a recipe.
+    public static boolean finishListing(Minecraft mc, AbstractCraftingMenu menu, Book book) {
+        var options = book.pendingOptions;
+        if (options == null || listedMenu != menu || !playing(mc, menu)) return false;
+        boolean changed = false;
+        long start = System.nanoTime();
+        do {
+            var next = book.pending.removeFirst();
+            var steps = options.planner.plan(next.recipe, options.stock);
+            changed |= markCraftable(next.group, steps, options);
+        } while (!book.pending.isEmpty() && System.nanoTime() - start < 2_000_000);
+        if (book.pending.isEmpty()) book.pendingOptions = null;
+        return changed;
+    }
+
+    private static boolean markCraftable(RecipeCollection group, List<CraftPlanner.Step> steps, Options options) {
+        if (steps.size() < 2) return false;
+        var target = steps.getLast().recipe();
+        if (simulate(steps, copy(options.slots), options.homes, target, true).isEmpty()) return false;
+        layeredRecipes.add(target.id());
+        return ((dev.inventorytweaks.mixin.RecipeCollectionAccessor)group).inventorytweaks$craftable().add(target.id());
     }
 
     public static void tint(GuiGraphicsExtractor graphics, AbstractWidget button, RecipeDisplayId id) {
@@ -133,7 +163,7 @@ public final class CraftingChain {
             return true;
         }
         var target = book.byId.get(selected);
-        var steps = options.planner.plan(target, options.stock, 16000);
+        var steps = options.planner.plan(target, options.stock);
         if (steps.size() < 2) return false;
         var single = planRun(steps, target, options.planner, options.slots, options.homes, false);
         if (single.crafts == 0) mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.space"));
@@ -233,7 +263,7 @@ public final class CraftingChain {
             crafts++;
             if (!shift) break;
             for (var step : steps) order.merge(step, 1, Integer::sum);
-            steps = planner.plan(target, available(slots, homes), 16000);
+            steps = planner.plan(target, available(slots, homes));
         }
         // Make the shared intermediate recipes together when that order fits the same backpack.
         if (crafts > 1) {

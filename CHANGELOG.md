@@ -1,5 +1,9 @@
 # Inventory Tweaks changelog
 
+## 0.4.4 — Deep recipes in Show Craftable
+
+- The recipe book continues checking longer crafting chains while it is open. A craftable deep recipe appears in blue under **Show Craftable**, including Waxed Chiseled Copper from copper nuggets and honeycomb.
+
 ## 0.4.3 — Whole-sequence crafting
 
 - Confirming a multi-step craft sends the planned clicks in one sequence. You can move the output immediately, including the whole stack from a Shift-click craft.

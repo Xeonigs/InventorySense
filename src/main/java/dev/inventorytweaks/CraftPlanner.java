@@ -72,9 +72,15 @@ final class CraftPlanner {
         return recipe.inputs().stream().allMatch(input -> input.choices().stream().anyMatch(reachable::contains));
     }
 
+    List<Step> plan(Recipe target, Map<Item, Integer> stock) {
+        return plan(target, stock, 16000);
+    }
+
+    boolean exhaustedBudget() { return budget <= 0; }
+
     List<Step> plan(Recipe target, Map<Item, Integer> stock, int searchBudget) {
-        if (target == null || !feasibleTypes(target)) return List.of();
         budget = searchBudget;
+        if (target == null || !feasibleTypes(target)) return List.of();
         var state = craft(target, new State(stock, List.of()), new HashSet<>());
         return state == null ? List.of() : List.copyOf(state.steps);
     }

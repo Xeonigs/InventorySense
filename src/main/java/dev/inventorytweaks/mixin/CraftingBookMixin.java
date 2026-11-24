@@ -20,12 +20,22 @@ abstract class CraftingBookMixin {
     @Shadow @Final private StackedItemContents stackedContents;
     @Shadow @Final private GhostSlots ghostSlots;
     @Shadow private RecipeDisplayId lastPlacedRecipe;
+    @Shadow public abstract boolean isVisible();
+    @Shadow private boolean isFiltering() { throw new AssertionError(); }
+    @Shadow private void updateCollections(boolean resetPage, boolean filtering) { throw new AssertionError(); }
     @Unique private final CraftingChain.Book inventorytweaks$book = new CraftingChain.Book();
 
     @Inject(method = "selectMatchingRecipes()V", at = @At("RETURN"))
     private void inventorytweaks$findCraftable(CallbackInfo ci) {
         if (menu instanceof AbstractCraftingMenu crafting)
             CraftingChain.findCraftable(Minecraft.getInstance(), crafting, inventorytweaks$book);
+    }
+
+    @Inject(method = "tick", at = @At("RETURN"))
+    private void inventorytweaks$finishListing(CallbackInfo ci) {
+        if (isVisible() && menu instanceof AbstractCraftingMenu crafting
+                && CraftingChain.finishListing(Minecraft.getInstance(), crafting, inventorytweaks$book))
+            updateCollections(false, isFiltering());
     }
 
     @Inject(method = "tryPlaceRecipe", at = @At("HEAD"), cancellable = true)

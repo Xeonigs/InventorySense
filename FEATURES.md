@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.4.3, including whole-sequence crafting and multi-step recipe colors.
+Updated 24 November 2026. Covers version 0.4.4, including deep multi-step recipes in the craftable filter.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 162 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 163 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -305,3 +305,9 @@ Timing on a remote vanilla multiplayer server remains unverified.
 | Distinguish currently craftable multi-step recipes. | Compared the Hopper tile with logs and iron blocks (blue) and then with a chest and ingots (vanilla gray). The expanded Sticks picker showed the indirect plank recipe in blue alongside the directly craftable bamboo recipe in gray. |
 
 Timings include the client pickup and placement clicks. The older release was polled every 5 ms after the initial attempt. These are local survival measurements. Remote server latency, server-specific packet limits and custom recipe behavior remain unverified.
+
+## 0.4.4 Deep recipes under Show Craftable
+
+At a crafting table in local survival, with all relevant recipes unlocked and the book set to **Show Craftable**, 0.4.3 omitted Waxed Chiseled Copper with 324 copper nuggets and one honeycomb. On 0.4.4 the tile appeared with its multi-step color, disappeared after removing one nugget, and returned after restoring it. Selecting it previewed the result and left the supplies intact. Shift-clicking the result produced one Waxed Chiseled Copper, one leftover Cut Copper and four Cut Copper Slabs. The integrated server confirmed those counts and an empty grid and cursor.
+
+A regression test checks that the quick search defers this six-layer recipe, that the full search finds its 44 crafting operations, and that 323 nuggets are insufficient.

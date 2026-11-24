@@ -60,6 +60,26 @@ class ReservationTest {
                 new ItemStack(output, count), inputs);
     }
 
+    @Test void shortBookSearchCanDeferAValidSixLayerCopperRecipe() {
+        var ingot = recipe(1, Items.COPPER_INGOT, 1, 9, Items.COPPER_NUGGET);
+        var block = recipe(2, Items.COPPER_BLOCK.weathering().unaffected(), 1, 9, Items.COPPER_INGOT);
+        var cut = recipe(3, Items.CUT_COPPER.weathering().unaffected(), 4, 4, Items.COPPER_BLOCK.weathering().unaffected());
+        var slab = recipe(4, Items.CUT_COPPER_SLAB.weathering().unaffected(), 6, 3, Items.CUT_COPPER.weathering().unaffected());
+        var chiseled = recipe(5, Items.CHISELED_COPPER.weathering().unaffected(), 1, 2, Items.CUT_COPPER_SLAB.weathering().unaffected());
+        var waxed = new CraftPlanner.Recipe(new net.minecraft.world.item.crafting.display.RecipeDisplayId(6),
+                new ItemStack(Items.CHISELED_COPPER.waxed().unaffected()), java.util.List.of(
+                new CraftPlanner.Input(0, java.util.List.of(Items.HONEYCOMB)),
+                new CraftPlanner.Input(1, java.util.List.of(Items.CHISELED_COPPER.weathering().unaffected()))));
+        var stock = java.util.Map.of(Items.COPPER_NUGGET, 324, Items.HONEYCOMB, 1);
+        var planner = new CraftPlanner(java.util.List.of(ingot, block, cut, slab, chiseled, waxed), stock.keySet());
+        assertTrue(planner.plan(waxed, stock, 256).isEmpty());
+        assertTrue(planner.exhaustedBudget());
+        assertEquals(44, planner.plan(waxed, stock).size());
+        assertTrue(planner.plan(waxed, java.util.Map.of(Items.COPPER_NUGGET, 323, Items.HONEYCOMB, 1)).isEmpty());
+        assertTrue(planner.plan(null, stock, 256).isEmpty());
+        assertFalse(planner.exhaustedBudget());
+    }
+
     @Test void craftWithExistingPlanksAndDifferentWoodSpecies() {
         var oak = recipe(1, Items.OAK_PLANKS, 4, 1, Items.OAK_LOG);
         var birch = recipe(2, Items.BIRCH_PLANKS, 4, 1, Items.BIRCH_LOG);
