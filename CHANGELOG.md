@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.3.1 — Offhand refill and hotbar block counts
+
+- Using the last offhand item can refill the offhand from the backpack. Instant, Extra right-click and Off apply to both hands. Offhand refill preserves the main-hand item and respects reservations.
+- Each hotbar or offhand slot displaying a block shows its carried total in small blue digits at the bottom left. The total includes stacks in the backpack, hotbar and offhand.
+
 ## 0.3.0 — Hotbar refill
 
 - Use the last item in your main hand to bring a matching backpack stack into that hotbar slot. Instant refill is the default. Settings also offers refill on an extra press of Use, or Off.

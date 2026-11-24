@@ -105,6 +105,53 @@ class ReservationTest {
         }
     }
 
+    @Test void refillOffhandUsesOneSwapAndHonorsItsReservation() {
+        var torch = new ItemStack(Items.TORCH);
+        int offhand = Inventory.SLOT_OFFHAND;
+        inventory.setItem(0, silk.copy());
+        inventory.setItem(9, torch.copyWithCount(64));
+        inventory.setItem(35, torch.copyWithCount(31));
+        homes.toggle(9, torch);
+        homes.toggle(offhand, silk);
+        assertEquals(-1, HotbarRefill.source(inventory, homes, offhand, torch));
+        homes.toggle(offhand, silk);
+        homes.toggle(offhand, torch);
+        int donor = HotbarRefill.source(inventory, homes, offhand, torch);
+        assertEquals(35, donor);
+        var menu = new InventoryMenu(inventory, false, player);
+        menu.clicked(donor, offhand, ContainerInput.SWAP, player);
+        assertEquals(31, inventory.getItem(offhand).getCount());
+        assertTrue(ItemStack.matches(silk, inventory.getItem(0)));
+        assertTrue(inventory.getItem(35).isEmpty());
+        assertEquals(64, inventory.getItem(9).getCount());
+        assertTrue(menu.getCarried().isEmpty());
+        assertEquals(-1, HotbarRefill.source(inventory, homes, offhand, torch));
+    }
+
+    @Test void blockTotalsCountEachCarriedStackOnceByType() {
+        var torch = new ItemStack(Items.TORCH, 64);
+        var named = torch.copyWithCount(2);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Mining"));
+        var stone = new ItemStack(Items.STONE, 12);
+        inventory.setItem(0, named);
+        inventory.setItem(8, torch.copyWithCount(16));
+        inventory.setItem(9, torch.copy());
+        inventory.setItem(35, stone);
+        inventory.setItem(Inventory.SLOT_OFFHAND, torch.copyWithCount(7));
+        inventory.setItem(10, silk);
+        var counts = new HotbarBlockCounts();
+        counts.update(inventory);
+        assertEquals(89, counts.total(named));
+        assertEquals(89, counts.total(torch));
+        assertEquals(12, counts.total(stone));
+        assertEquals(0, counts.total(silk));
+        inventory.setItem(9, ItemStack.EMPTY);
+        inventory.setItem(35, ItemStack.EMPTY);
+        counts.update(inventory);
+        assertEquals(25, counts.total(torch));
+        assertEquals(0, counts.total(stone));
+    }
+
     @Test void overlappingCustomHomesCanAllBeFilled() {
         var menu = new InventoryMenu(inventory, false, player);
         var apple = new ReservationRule.Entry(new ItemStack(Items.APPLE), true);

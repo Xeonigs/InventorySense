@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.3.0, including hotbar refill.
+Updated 24 November 2026. Covers version 0.3.1, including offhand refill and hotbar block counts.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 147 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 149 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -228,5 +228,14 @@ Remote multiplayer and the picker at different GUI scales remain unverified.
 | Extra right-click waits for a fresh press of Use. Off disables refill. | Cycled the actual settings button through all three modes in-game. Holding Use left the hand empty in Extra right-click mode. A fresh press retrieved the full stack. Off left the backup in place after placement. |
 | Preserve other slots and deliberate actions. | Local survival passed for manually dropping the last block and keeping the glass bottle after drinking honey. Automated tests cover exact item data, largest-stack selection, reserved supplies, incompatible hotbar reservations, occupied slots, the inventory cursor after the swap and settings persistence. |
 
-Refill is limited to the selected main-hand slot. Remote multiplayer timing still needs a playtest.
+In 0.3.0, refill applied to the selected main-hand slot. Remote multiplayer timing still needs a playtest.
+
+## 0.3.1 offhand refill and HUD counts
+
+| Behavior | Verification |
+| --- | --- |
+| Refill the hand that used the last item, including the offhand. | In local survival, placed the last offhand torch while holding a pickaxe. Instant returned the backup to the offhand, Extra right-click waited through held Use and refilled on a fresh press, and Off left the backup in the backpack. The main-hand refill scenarios also passed. Automated tests check offhand reservations, reserved backup stacks, and the single swap. |
+| Show the carried total for each visible block type in its hotbar and offhand slots. | Automated tests check multiple slots, named variants, changes to totals and excluding tools. Local survival screenshots at GUI scales 1 and 2, with opposite main-hand settings, showed 90 on both torch slots and 1088 on stone. The individual stack sizes were also visible. |
+
+Offhand refill timing on a remote vanilla server remains pending.
 

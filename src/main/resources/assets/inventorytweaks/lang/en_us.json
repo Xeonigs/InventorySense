@@ -7,7 +7,7 @@
   "inventorytweaks.settings.refill.instant": "Instant",
   "inventorytweaks.settings.refill.right_click": "Extra right-click",
   "inventorytweaks.settings.refill.off": "Off",
-  "inventorytweaks.settings.refill.instant.hint": "Using the last item brings a matching backpack stack into your hand.",
+  "inventorytweaks.settings.refill.instant.hint": "Using the last item in either hand refills that hand from your backpack.",
   "inventorytweaks.settings.refill.right_click.hint": "After using the last item, press Use again to refill your empty hand.",
   "inventorytweaks.settings.refill.off.hint": "Using the last item leaves your hotbar slot empty.",
   "inventorytweaks.settings.protect": "Protect reserved slots when withdrawing: %s",

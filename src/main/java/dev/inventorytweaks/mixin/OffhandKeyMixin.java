@@ -17,26 +17,27 @@ abstract class OffhandKeyMixin {
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void inventorytweaks$validateRefill(CallbackInfo ci) {
-        HotbarRefill.INSTANCE.active(Minecraft.getInstance());
+        HotbarRefill.MAIN.active(Minecraft.getInstance());
+        HotbarRefill.OFFHAND.active(Minecraft.getInstance());
     }
 
     @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/Minecraft;startUseItem()V", ordinal = 0))
     private void inventorytweaks$pressedUse(Minecraft mc, Operation<Void> original) {
-        if (HotbarRefill.INSTANCE.interceptUse(mc, true)) rightClickDelay = 4;
+        if (HotbarRefill.interceptUse(mc, true)) rightClickDelay = 4;
         else original.call(mc);
     }
 
     @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/Minecraft;startUseItem()V", ordinal = 1))
     private void inventorytweaks$heldUse(Minecraft mc, Operation<Void> original) {
-        if (!HotbarRefill.INSTANCE.interceptUse(mc, false)) original.call(mc);
+        if (!HotbarRefill.interceptUse(mc, false)) original.call(mc);
     }
 
     @Inject(method = "handleKeybinds", at = @At(value = "FIELD",
             target = "Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket$Action;SWAP_ITEM_WITH_OFFHAND:Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket$Action;"))
     private void inventorytweaks$manualSwap(CallbackInfo ci) {
-        HotbarRefill.INSTANCE.cancel();
+        HotbarRefill.cancelBoth();
         if (Minecraft.getInstance().getConnection() instanceof PickupBatch.Session session)
             session.inventorytweaks$cancelPickups();
     }
