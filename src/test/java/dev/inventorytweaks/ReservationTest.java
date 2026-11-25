@@ -172,6 +172,43 @@ class ReservationTest {
         assertTrue(table.getCarried().isEmpty());
     }
 
+    @Test void repeatedCraftAddsToCursorAndLeavesReservedSlotsFree() {
+        inventory.setItem(9, new ItemStack(Items.OAK_LOG, 6));
+        homes.toggle(0, new ItemStack(Items.CHEST));
+        var table = new CraftingMenu(1, inventory);
+        player.containerMenu = table;
+        PickupBatch.Click click = (id, button, action) -> {
+            assertNotEquals(table.findSlot(inventory, 0).orElseThrow(), id);
+            table.clicked(id, button, action, player);
+        };
+        for (int count = 1; count <= 3; count++) {
+            var job = new CraftingChain(table, chestRun(false), inventory, homes, click);
+            assertEquals(CraftingChain.Result.DONE, job.craftWithCursor(false));
+            assertTrue(ItemStack.matches(new ItemStack(Items.CHEST, count), table.getCarried()));
+        }
+        assertEquals(0, chestRun(false).crafts());
+        assertTrue(table.getInputGridSlots().stream().noneMatch(Slot::hasItem));
+    }
+
+    @Test void fullCursorAndMissingWorkspaceBothStopBeforeSpendingIngredients() {
+        inventory.setItem(9, new ItemStack(Items.OAK_LOG, 4));
+        var table = new CraftingMenu(1, inventory);
+        player.containerMenu = table;
+        PickupBatch.Click never = (id, button, action) -> fail("Unexpected inventory click");
+        table.setCarried(new ItemStack(Items.CHEST, 64));
+        var job = new CraftingChain(table, chestRun(false), inventory, homes, never);
+        assertEquals(CraftingChain.Result.SET_DOWN, job.craftWithCursor(false));
+        for (int i = 0; i < 36; i++)
+            if (inventory.getItem(i).isEmpty()) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+        inventory.setItem(10, new ItemStack(Items.OAK_PLANKS, 1));
+        table.setCarried(new ItemStack(Items.CHEST, 2));
+        var run = chestRun(false);
+        assertEquals(1, run.crafts());
+        assertEquals(CraftingChain.Result.SET_DOWN, new CraftingChain(table, run, inventory, homes, never).craftWithCursor(false));
+        assertEquals(4, inventory.getItem(9).getCount());
+        assertEquals(2, table.getCarried().getCount());
+    }
+
     @Test void bulkCraftStopsAtFullDestinationAndDoesNotSpendTheNextLog() {
         for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
         inventory.setItem(9, new ItemStack(Items.OAK_LOG, 12));

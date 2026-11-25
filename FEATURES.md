@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 24 November 2026. Covers version 0.4.5, including recipe ordering and the multi-step visibility setting.
+Updated 25 November 2026. Covers version 0.4.6, including repeated single-batch crafting from one recipe selection.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 164 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 166 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -317,3 +317,10 @@ A regression test checks that the quick search defers this six-layer recipe, tha
 - **In-game passed.** The local survival driver checked the full list used for pagination under Show Craftable and Show All. Direct recipes came first, followed by blue multi-step recipes and then unavailable recipes under Show All. Searching for sticks with bamboo and oak logs kept both variants in their respective sections.
 - **In-game passed.** The Settings button cycled through Always show, Search only, Off and back. In Search only, the Waxed Chiseled Copper search showed a blue tile and opened its preview. Clearing the search removed both the multi-step listing and preview. In Off, the recipe stayed out of Show Craftable and its ordinary Show All tile used vanilla behavior. Restoring Always show allowed the copper craft to complete on the integrated server.
 - **Automated passed.** Settings reload preserves each mode and the independent withdrawal setting. A blank or whitespace-only query keeps Search only inactive. Older configurations default to Always show.
+
+## 0.4.6 Repeated result clicks
+
+- **In-game passed.** At a crafting table, one selection and five result clicks made five hoppers from 12 oak logs and three iron blocks. The server confirmed five hoppers, two remaining logs, two iron ingots, and an empty grid and cursor after placing the stack. In a second run, one normal click followed by a Shift-click left one hopper on the cursor and placed four in inventory.
+- **In-game passed.** The survival inventory produced 80 sticks from ten logs, using leftover planks on successive clicks. Clicking with 64 sticks on the cursor spent no materials. Placing the stack allowed crafting the final 16 without selecting Sticks again. Unstackable minecarts could also be placed and crafted again.
+- **In-game passed.** The Hopper selection survived an unrelated recipe-book update. When the server removed ingredients or revoked the selected recipe, the preview disappeared and clicking the slot produced no additional items.
+- **Automated passed.** Repeated clicks added chest outputs to the cursor and left reserved slots free. When the cursor was full or there was no spare unreserved slot, the tests verified that the mod sent no clicks and retained the materials.

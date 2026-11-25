@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.4.6 — Repeat a selected multi-step craft
+
+- Select a blue recipe once and click its result for each batch you want. The preview updates to use leftover ingredients and clears when the next batch is unavailable.
+- Place a full cursor stack or an unstackable result in your inventory to continue. Shift-clicking after a normal click crafts the remaining quantity into your inventory and preserves the stack on your cursor.
+
 ## 0.4.5 — Recipe book order and visibility
 
 - Directly craftable recipes appear ahead of blue multi-step recipes in the book and search results. A group with both kinds of recipe shows a separate tile for each kind.

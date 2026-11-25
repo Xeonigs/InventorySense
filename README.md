@@ -4,7 +4,7 @@ Client-side slot reservations, sorting, hotbar refill and multi-step crafting fo
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.4.5.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.4.6.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -101,7 +101,7 @@ Every ender chest on the same server, including those in other dimensions, uses 
 
 At a crafting table, open the recipe book with an empty grid and cursor. With **two oak logs and one iron block**, click **Hopper**. Faded icons show the materials in the grid and a hopper in the result slot. Your stacks stay in your inventory. Hover over the hopper to see the materials and quantities.
 
-Click the previewed hopper to craft one onto your cursor. **Hold Shift over the result** to see how many you can store and the total materials needed. **Shift-click** to craft that quantity. For example, 12 oak logs and 3 iron blocks yield **5 hoppers**, with 2 logs and 2 ingots left over. You can browse or close the screen before confirming. A change to your supplies clears the preview.
+Click the previewed hopper once per hopper you want. Each click adds one recipe batch to your cursor and refreshes the grid preview using the remaining supplies. When your cursor stack is full, place it in your inventory and keep clicking. Repeated crafting with items on the cursor uses an unused, empty, unreserved player slot temporarily. If none is available, place the cursor stack in your inventory to continue. **Hold Shift over the result** to see how many you can store and the total materials needed. **Shift-click** to craft that quantity. For example, 12 oak logs and 3 iron blocks yield **5 hoppers**, with 2 logs and 2 ingots left over. You can browse or close the screen before confirming. A change to your supplies clears the preview.
 
 Confirming a multi-step recipe sends the whole sequence of ordinary crafting clicks in order. You can immediately pick up or move the output. The client predicts the intermediate results from your unlocked recipes, and the server computes the actual results. If the server has different inventory contents or recipe behavior, its corrections take effect. Closing the screen after confirmation cannot recall clicks already sent.
 
@@ -133,7 +133,7 @@ Bows show how many regular, spectral and tipped arrows you carry across your hot
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.4.5.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.4.6.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

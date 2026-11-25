@@ -6,6 +6,7 @@
   "inventorytweaks.craft.ingredient": "Material for the selected multi-step recipe",
   "inventorytweaks.craft.amount": "%s × %s",
   "inventorytweaks.craft.space": "Free an inventory slot for the crafting result.",
+  "inventorytweaks.craft.set_down": "Place the crafted stack in your inventory to continue.",
   "inventorytweaks.craft.stopped": "Crafting stopped. Check your crafting grid.",
   "key.category.inventorytweaks.inventory": "Inventory Tweaks",
   "key.inventorytweaks.sort": "Sort inventory (hold for settings)",
