@@ -71,11 +71,11 @@ public final class SettingsScreen extends Screen {
     }
 
     @Override public void tick() {
-        if (parent instanceof ReservationEditor editor && !editor.valid()) minecraft.gui.setScreen(null);
+        if (parent instanceof ReservationEditor editor && !editor.valid()) minecraft.setScreen(null);
     }
 
     @Override public void onClose() {
-        minecraft.gui.setScreen(parent instanceof ReservationEditor editor && !editor.valid() ? null : parent);
+        minecraft.setScreen(parent instanceof ReservationEditor editor && !editor.valid() ? null : parent);
     }
 
     @Override public boolean isPauseScreen() { return parent == null || parent.isPauseScreen(); }

@@ -3,7 +3,6 @@ package dev.inventorytweaks;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ArmorSlot;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
@@ -318,12 +317,12 @@ public final class PickupBatch {
 
     private record Transfer(Slot source, Slot target, int count, boolean swap, ItemStack sourceAfter, ItemStack targetAfter) implements Step {
         boolean wholeToTrackedHome() {
-            return !swap && sourceAfter.isEmpty() && !target.hasItem() && (target instanceof ArmorSlot
+            return !swap && sourceAfter.isEmpty() && !target.hasItem() && (Routing.playerArmorSlot(target)
                     || Inventory.isHotbarSlot(source.getContainerSlot()) || Inventory.isHotbarSlot(target.getContainerSlot()));
         }
 
         public boolean apply(Player player, AbstractContainerMenu menu, Reservations homes, Click click, Runnable useHeld) {
-            if (target instanceof ArmorSlot && !(menu instanceof InventoryMenu))
+            if (Routing.playerArmorSlot(target) && !(menu instanceof InventoryMenu))
                 ArmorReservations.equipFromHand(player, menu, source, click, useHeld);
             else if (!swap) move(source, target, count, click);
             else if (!hotbarSwap(source, target, click)) {

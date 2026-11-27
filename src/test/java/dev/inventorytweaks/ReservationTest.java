@@ -62,14 +62,14 @@ class ReservationTest {
 
     @Test void shortBookSearchCanDeferAValidSixLayerCopperRecipe() {
         var ingot = recipe(1, Items.COPPER_INGOT, 1, 9, Items.COPPER_NUGGET);
-        var block = recipe(2, Items.COPPER_BLOCK.weathering().unaffected(), 1, 9, Items.COPPER_INGOT);
-        var cut = recipe(3, Items.CUT_COPPER.weathering().unaffected(), 4, 4, Items.COPPER_BLOCK.weathering().unaffected());
-        var slab = recipe(4, Items.CUT_COPPER_SLAB.weathering().unaffected(), 6, 3, Items.CUT_COPPER.weathering().unaffected());
-        var chiseled = recipe(5, Items.CHISELED_COPPER.weathering().unaffected(), 1, 2, Items.CUT_COPPER_SLAB.weathering().unaffected());
+        var block = recipe(2, Items.COPPER_BLOCK, 1, 9, Items.COPPER_INGOT);
+        var cut = recipe(3, Items.CUT_COPPER, 4, 4, Items.COPPER_BLOCK);
+        var slab = recipe(4, Items.CUT_COPPER_SLAB, 6, 3, Items.CUT_COPPER);
+        var chiseled = recipe(5, Items.CHISELED_COPPER, 1, 2, Items.CUT_COPPER_SLAB);
         var waxed = new CraftPlanner.Recipe(new net.minecraft.world.item.crafting.display.RecipeDisplayId(6),
-                new ItemStack(Items.CHISELED_COPPER.waxed().unaffected()), java.util.List.of(
+                new ItemStack(Items.WAXED_CHISELED_COPPER), java.util.List.of(
                 new CraftPlanner.Input(0, java.util.List.of(Items.HONEYCOMB)),
-                new CraftPlanner.Input(1, java.util.List.of(Items.CHISELED_COPPER.weathering().unaffected()))));
+                new CraftPlanner.Input(1, java.util.List.of(Items.CHISELED_COPPER))));
         var stock = java.util.Map.of(Items.COPPER_NUGGET, 324, Items.HONEYCOMB, 1);
         var planner = new CraftPlanner(java.util.List.of(ingot, block, cut, slab, chiseled, waxed), stock.keySet());
         assertTrue(planner.plan(waxed, stock, 256).isEmpty());
@@ -1168,6 +1168,16 @@ class ReservationTest {
         assertTrue(ItemStack.matches(held, menu.getCarried()));
         for (int i = 0; i < 36; i++) if (i != 8) assertEquals(64, inventory.getItem(i).getCount());
         assertTrue(inventory.getItem(8).isEmpty());
+    }
+
+    @Test void armorSlotsAreOnlyTheFourWornPlayerSlots() {
+        var own = new InventoryMenu(inventory, false, player);
+        for (Slot slot : own.slots) {
+            assertEquals(slot.index >= InventoryMenu.ARMOR_SLOT_START && slot.index < InventoryMenu.ARMOR_SLOT_END,
+                    Routing.playerArmorSlot(slot));
+        }
+        var chest = ChestMenu.sixRows(1, inventory);
+        assertTrue(chest.slots.stream().noneMatch(Routing::playerArmorSlot));
     }
 
     @Test void offhandIsEditableAndManualMovesDoNotRefillIt() {

@@ -1,8 +1,17 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 27 November 2026. Covers the Minecraft 26.2 port of 1.0.0. Earlier release entries below describe the original 26.3 build.
+Updated 27 November 2026. Covers the Minecraft 26.1-series port of 1.0.0. The tables below preserve test results from the earlier 26.2 and 26.3 builds.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
+
+## Minecraft 26.1-series survival verification
+
+One client JAR supports Minecraft 26.1, 26.1.1 and 26.1.2 with Fabric Loader 0.19.5 and Java 25. The build uses the 26.1.2 development libraries. Fabric accepts the three named releases.
+
+- **Sorting and crafting.** Each version ran a separate survival world with the same JAR. The integrated server confirmed the Fortune pickaxe occupied its exact reservation and stacks of 40 and 30 stone merged to 64 and 6. Single-then-Shift and direct Shift-click each yielded five hoppers. One Oak Boat recipe selection yielded three individually stored boats and one plank after an intervening server inventory change.
+- **Reservations and refill.** On each patch, the reservation key set two enchanted pickaxe homes and a helmet home. Withdrawing from the chest filled all three. Offhand torches refilled to 23 in Instant mode and 19 after a fresh right-click while a shovel pickup went to its reserved slot. The main hand refilled with 7 blocks from another hotbar slot. Dropping the last torch by hand left 8 spares in place.
+- **Armor on 26.1.2.** Reserving worn boots and a helmet with R, then withdrawing the helmet from a chest and picking up the boots with that chest open equipped both. The server confirmed the selected sword, offhand shield, chest stack of 17 stone and empty cursor.
+- **Build and startup.** All 173 automated tests passed on 26.1.2, including a check that identifies only the four armor slots in the survival inventory and none in a double chest. A production 26.1.2 client using only the mod joined a disposable survival world.
 
 ## Minecraft 26.2 survival verification
 
@@ -23,7 +32,7 @@ The 26.2 build passed 172 automated tests. Remote multiplayer playtesting of thi
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - The player reports testing each development release through 0.5.2 on their private Nitrado vanilla server. The version-specific notes below record the automated and local survival checks available at each release.
-- The current automated suite passed 172 test cases. Its coverage includes multiple scenarios within individual tests.
+- The 26.1.2 automated suite passed 173 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 

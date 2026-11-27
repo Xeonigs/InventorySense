@@ -63,7 +63,7 @@ public final class SortScreen extends Screen {
             button(0, 68, 138, "Next saved order", this::next).active = !prefs.profiles().isEmpty();
             button(142, 68, 138, "New order", () -> { profile = prefs.newName(); items = ""; error = ""; rebuildWidgets(); });
             field(100, "Order name", profile, 40, value -> profile = value);
-            button(0, 127, 280, "Choose items", () -> minecraft.gui.setScreen(
+            button(0, 127, 280, "Choose items", () -> minecraft.setScreen(
                     new SortItemPicker(this, parent.getMenu(), storage, items, value -> { items = value; error = ""; })));
         }
         button(0, 172, 138, "Cancel", this::onClose);
@@ -85,7 +85,7 @@ public final class SortScreen extends Screen {
     }
 
     private void sort() {
-        if (!valid()) { minecraft.gui.setScreen(null); return; }
+        if (!valid()) { minecraft.setScreen(null); return; }
         List<String> order = List.of();
         if (mode == InventorySort.Mode.CUSTOM) {
             profile = profile.strip();
@@ -97,11 +97,11 @@ public final class SortScreen extends Screen {
         var job = ClientReservations.planSort(parent.getMenu(), storage, mode, order);
         if (job == null) { error = "Sorting is unavailable here."; return; }
         if (!prefs.save(mode, profile, order)) { error = "Could not save your sort settings."; return; }
-        minecraft.gui.setScreen(parent);
+        minecraft.setScreen(parent);
         start.accept(job);
     }
 
-    @Override public void tick() { if (!valid()) minecraft.gui.setScreen(null); }
+    @Override public void tick() { if (!valid()) minecraft.setScreen(null); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean keyPressed(KeyEvent event) {
         return (openingBindDown && ClientReservations.SORT.matches(event)) || super.keyPressed(event);
@@ -114,7 +114,7 @@ public final class SortScreen extends Screen {
         if (openingBindDown && ClientReservations.SORT.matchesMouse(event)) { openingBindDown = false; return true; }
         return super.mouseReleased(event);
     }
-    @Override public void onClose() { minecraft.gui.setScreen(valid() ? parent : null); }
+    @Override public void onClose() { minecraft.setScreen(valid() ? parent : null); }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         super.extractRenderState(g, mx, my, delta);

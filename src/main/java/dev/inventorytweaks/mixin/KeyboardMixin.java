@@ -16,7 +16,7 @@ abstract class KeyboardMixin {
         cancellable = true)
     private void inventorytweaks$hoverKey(long window, int action, KeyEvent event, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.gui.screen() instanceof ClientReservations.HoverAction screen) {
+        if (mc.screen instanceof ClientReservations.HoverAction screen) {
             double x = mc.mouseHandler.getScaledXPos(mc.getWindow());
             double y = mc.mouseHandler.getScaledYPos(mc.getWindow());
             if (ClientReservations.SORT.matches(event) && screen.inventorytweaks$pressSort(x, y, action == InputConstants.REPEAT)) ci.cancel();
@@ -28,7 +28,7 @@ abstract class KeyboardMixin {
         target = "Lnet/minecraft/client/gui/screens/Screen;keyReleased(Lnet/minecraft/client/input/KeyEvent;)Z"),
         cancellable = true)
     private void inventorytweaks$keyUp(long window, int action, KeyEvent event, CallbackInfo ci) {
-        if (Minecraft.getInstance().gui.screen() instanceof ClientReservations.HoverAction screen) {
+        if (Minecraft.getInstance().screen instanceof ClientReservations.HoverAction screen) {
             if (ClientReservations.SORT.matches(event) && screen.inventorytweaks$releaseSort()) ci.cancel();
             else if (ClientReservations.TOGGLE.matches(event) && screen.inventorytweaks$release()) ci.cancel();
         }

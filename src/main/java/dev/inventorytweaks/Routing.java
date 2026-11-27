@@ -26,8 +26,13 @@ public final class Routing {
     public static boolean reservableSlot(Slot slot, Inventory inventory) {
         return slot != null && slot.container == inventory && (playerSlot(slot, inventory)
                 || slot.getContainerSlot() == Inventory.SLOT_OFFHAND
-                || (slot instanceof ArmorSlot && slot.getContainerSlot() >= Inventory.INVENTORY_SIZE
-                    && slot.getContainerSlot() < Inventory.SLOT_OFFHAND));
+                || playerArmorSlot(slot));
+    }
+
+    static boolean playerArmorSlot(Slot slot) {
+        return slot.container instanceof Inventory
+                && slot.index >= InventoryMenu.ARMOR_SLOT_START && slot.index < InventoryMenu.ARMOR_SLOT_END
+                && slot.getContainerSlot() >= Inventory.INVENTORY_SIZE && slot.getContainerSlot() < Inventory.SLOT_OFFHAND;
     }
 
     private record Target(Slot slot, int priority) {}

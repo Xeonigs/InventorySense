@@ -132,7 +132,7 @@ public final class ReservationEditor extends Screen {
         next = button(262, 161, 30, ">", () -> { page++; refreshGrid(); });
         previous.visible = next.visible = mode != Mode.EXACT;
         button(0, 194, 92, "Cancel", this::onClose);
-        button(100, 194, 92, "Settings", () -> minecraft.gui.setScreen(new SettingsScreen(this)));
+        button(100, 194, 92, "Settings", () -> minecraft.setScreen(new SettingsScreen(this)));
         save = button(200, 194, 92, "Save", this::save);
         choices = options();
         refreshGrid();
@@ -222,7 +222,7 @@ public final class ReservationEditor extends Screen {
         feedback.run();
     }
 
-    @Override public void onClose() { minecraft.gui.setScreen(valid() ? parent : null); }
+    @Override public void onClose() { minecraft.setScreen(valid() ? parent : null); }
     @Override public void tick() { if (!valid()) onClose(); }
     @Override public boolean isPauseScreen() { return false; }
 

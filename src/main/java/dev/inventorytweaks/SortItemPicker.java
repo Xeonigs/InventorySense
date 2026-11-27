@@ -149,8 +149,8 @@ final class SortItemPicker extends Screen {
         select(selected + offset);
     }
 
-    @Override public void tick() { if (!parent.valid()) minecraft.gui.setScreen(null); }
-    @Override public void onClose() { minecraft.gui.setScreen(parent.valid() ? parent : null); }
+    @Override public void tick() { if (!parent.valid()) minecraft.setScreen(null); }
+    @Override public void onClose() { minecraft.setScreen(parent.valid() ? parent : null); }
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {

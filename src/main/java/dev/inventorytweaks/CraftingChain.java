@@ -31,7 +31,7 @@ public final class CraftingChain {
                            List<RecipeCollection> recipes, ItemStack[] inventory, ReservationRule[] rules, ItemStack cursor,
                            Run single, List<ItemStack> materials, Supplier<Bulk> bulk, boolean repeating) {
         boolean valid(Minecraft mc) {
-            if (!playing(mc, menu) || mc.gui.screen() != screen || !ItemStack.matches(cursor, menu.getCarried())
+            if (!playing(mc, menu) || mc.screen != screen || !ItemStack.matches(cursor, menu.getCarried())
                     || menu.getResultSlot().hasItem() || menu.getInputGridSlots().stream().anyMatch(Slot::hasItem)) return false;
             var homes = ClientReservations.store(mc);
             for (int i = 0; i < inventory.length; i++) {
@@ -66,7 +66,7 @@ public final class CraftingChain {
     private static boolean playing(Minecraft mc, AbstractCraftingMenu menu) {
         return mc.player != null && mc.gameMode != null && mc.level != null && mc.player.isAlive()
                 && !mc.player.isCreative() && !mc.player.isSpectator() && mc.player.containerMenu == menu
-                && mc.gui.screen() instanceof AbstractRecipeBookScreen<?>;
+                && mc.screen instanceof AbstractRecipeBookScreen<?>;
     }
 
     /** Each open book owns its parsed catalog. Vanilla replaces the collection list when recipes change. */
@@ -227,7 +227,7 @@ public final class CraftingChain {
         if (single.crafts == 0 && !repeating) return null;
         var rules = new ReservationRule[options.slots.length];
         for (int i = 0; i < rules.length; i++) rules[i] = options.homes.rule(i);
-        return new Preview(menu, mc.gui.screen(), book, target, book.collections, options.slots, rules, menu.getCarried().copy(),
+        return new Preview(menu, mc.screen, book, target, book.collections, options.slots, rules, menu.getCarried().copy(),
                 single, materials(single.batches), Suppliers.memoize(() -> {
                     var run = planRun(steps, target, options.planner, options.slots, options.homes, true);
                     return new Bulk(run, materials(run.batches));
@@ -237,7 +237,7 @@ public final class CraftingChain {
     private static void prepareNext(Minecraft mc, Preview previous, boolean repeating) {
         preview = null;
         var menu = previous.menu;
-        if (!playing(mc, menu) || mc.gui.screen() != previous.screen) return;
+        if (!playing(mc, menu) || mc.screen != previous.screen) return;
         if (menu.getResultSlot().hasItem() || menu.getInputGridSlots().stream().anyMatch(Slot::hasItem)
                 || (!menu.getCarried().isEmpty() && !ItemStack.isSameItemSameComponents(menu.getCarried(), previous.target.output()))) {
             if (repeating) awaitingSync = previous;
@@ -454,7 +454,7 @@ public final class CraftingChain {
         }
         if (awaitingSync != null) {
             if (System.nanoTime() - syncDeadline >= 0 || !playing(mc, awaitingSync.menu)
-                    || mc.gui.screen() != awaitingSync.screen) awaitingSync = null;
+                    || mc.screen != awaitingSync.screen) awaitingSync = null;
             else if (awaitingSync.valid(mc)) {
                 preview = awaitingSync;
                 awaitingSync = null;

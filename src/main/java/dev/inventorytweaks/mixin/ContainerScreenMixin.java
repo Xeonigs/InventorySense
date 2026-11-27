@@ -60,8 +60,8 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     }
 
     @Unique private boolean inventorytweaks$active(Minecraft mc) {
-        return mc.player != null && mc.player.containerMenu == menu && mc.gui.screen() == (Object)this
-            && !(mc.gui.screen() instanceof CreativeModeInventoryScreen) && Routing.supported(menu);
+        return mc.player != null && mc.player.containerMenu == menu && mc.screen == (Object)this
+            && !(mc.screen instanceof CreativeModeInventoryScreen) && Routing.supported(menu);
     }
 
     @Unique private void inventorytweaks$sort(InventorySort.Job job) {
@@ -108,7 +108,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         }
         inventorytweaks$openingEditor = true;
         try {
-            mc.gui.setScreen(new SortScreen((AbstractContainerScreen<?>)(Object)this, inventorytweaks$sortStorage, stillDown, this::inventorytweaks$sort));
+            mc.setScreen(new SortScreen((AbstractContainerScreen<?>)(Object)this, inventorytweaks$sortStorage, stillDown, this::inventorytweaks$sort));
         } finally { inventorytweaks$openingEditor = false; }
     }
 
@@ -156,7 +156,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
         if (held) {
             inventorytweaks$openingEditor = true;
             try {
-                mc.gui.setScreen(new ReservationEditor((AbstractContainerScreen<?>)(Object)this, slot, store, own, stillDown,
+                mc.setScreen(new ReservationEditor((AbstractContainerScreen<?>)(Object)this, slot, store, own, stillDown,
                         () -> inventorytweaks$feedback(mc, slot)));
             } finally { inventorytweaks$openingEditor = false; }
         } else if (store.toggle(slot.getContainerSlot(), slot.getItem())) inventorytweaks$feedback(mc, slot);

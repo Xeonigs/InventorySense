@@ -43,7 +43,7 @@ public final class HotbarRefill {
 
     private static boolean playing(Minecraft mc) {
         var p = mc.player;
-        return p != null && mc.gameMode != null && mc.gui.screen() == null && p.isAlive()
+        return p != null && mc.gameMode != null && mc.screen == null && p.isAlive()
                 && !p.isCreative() && !p.isSpectator() && p.containerMenu == p.inventoryMenu
                 && p.inventoryMenu.getCarried().isEmpty();
     }
