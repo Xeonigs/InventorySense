@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 27 November 2026. Covers version 0.5.1, including exact-first sorting, on-demand bulk crafting and pickup/refill timing.
+Updated 27 November 2026. Covers version 0.5.2, including repeated single crafts after storing an unstackable result.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -336,3 +336,8 @@ A regression test checks that the quick search defers this six-layer recipe, tha
 - **Sorting.** The local survival driver pressed the sort key with a Fortune pickaxe occupying an “any diamond pickaxe” slot. The server confirmed the sole tool moved to its exact reservation. Automated tests cover either slot order, equal-priority occupied homes and filling both reservations with two different picks.
 - **Crafting.** A test driver counted planning calls while using the release JAR. Recipe selection and the next normal result click each planned one batch. Shift-hovering the result calculated the remaining four hoppers once. Repeated Shift hovers and the subsequent Shift-click reused that calculation. In a separate selection, Shift-clicking directly calculated the bulk quantity on that click. The integrated server confirmed five hoppers in both trials.
 - **Offhand refill.** Local survival reproduced the interruption on 0.5.0 in Instant and Extra right-click. In both runs the shovel reached its reservation and the offhand stayed empty. On 0.5.1 the same tests confirmed the placed torch, shovel in its reserved slot, unchanged main-hand pickaxe, empty backpack donor and empty cursor. Instant put 23 torches in the offhand. Extra right-click waited for the press and put 19 torches there. Remote multiplayer timing remains unverified.
+
+## 0.5.2 Storing individual multi-step results
+
+- **In-game passed.** With four oak logs, the local survival driver selected Oak Boat once, crafted a boat, placed it in the backpack, and immediately crafted another. While the second boat was on the cursor, the server added seven cobblestone to another inventory slot. Placing the second boat cleared the recipe on 0.5.1. On 0.5.2 the third boat remained available through the result slot. After three normal clicks and deposits the server confirmed three boats, one plank, all seven cobblestone, and an empty grid and cursor. The result slot showed no fourth boat.
+- **In-game regression checks passed.** The same JAR also passed repeated hopper and minecart crafts, depositing a full stack of sticks from the 2×2 grid, Shift-clicking after a single craft, removing supplies, and revoking a recipe.

@@ -1,5 +1,9 @@
 # Inventory Tweaks changelog
 
+## 0.5.2 — Keep crafting after storing the result
+
+- Putting a multi-step result in your inventory keeps the recipe selected, even if the server updated another slot while you held the result. You can craft boats and other unstackable items one at a time without selecting the recipe again.
+
 ## 0.5.1 — Sorting, crafting and refill polish
 
 - Sort gives a scarce item to its exact reservation even when it already occupies a broader matching slot. Equally specific homes prefer to keep their occupants.
