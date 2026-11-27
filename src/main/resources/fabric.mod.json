@@ -3,6 +3,7 @@
   "id": "inventorytweaks",
   "version": "${version}",
   "name": "Inventory Tweaks",
+  "icon": "assets/inventorytweaks/icon.png",
   "description": "Reserve slots, route pickups and transfers, sort your inventory, refill your hotbar, and craft through intermediate recipes from the crafting book.",
   "environment": "client",
   "entrypoints": {
