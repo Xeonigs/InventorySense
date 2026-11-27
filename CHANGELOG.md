@@ -1,5 +1,14 @@
 # Inventory Tweaks changelog
 
+## 1.0.0 — First stable release
+
+This release promotes the gameplay from 0.5.2 to stable for Minecraft Java 26.3, Fabric Loader 0.19.5 and Java 25. Install Inventory Tweaks on the client to use it on a vanilla server.
+
+- Reserve player and personal ender chest slots for exact items, item families or custom lists. Matching pickups and withdrawals can also fill reserved armor and offhand slots.
+- Sort your inventory or a storage container by item ID, name or a custom order. Sorting fills exact reservations first and combines compatible stacks.
+- Refill either hand when its stack runs out. Choose instant refill, refill on an extra right-click, or off.
+- Use the recipe book to craft through intermediate steps. Click once per batch, put the result away and click again, or Shift-click to craft as many as your ingredients and space allow.
+
 ## 0.5.2 — Keep crafting after storing the result
 
 - Putting a multi-step result in your inventory keeps the recipe selected, even if the server updated another slot while you held the result. You can craft boats and other unstackable items one at a time without selecting the recipe again.

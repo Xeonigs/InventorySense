@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 27 November 2026. Covers version 0.5.2, including repeated single crafts after storing an unstackable result.
+Updated 27 November 2026. Covers the 1.0.0 stable release of the features tested through 0.5.2.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -9,7 +9,7 @@ This document records the agreed behavior, release scope and available verificat
 - **Automated passed** means a checked-in test exercises the behavior.
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
-- Remote vanilla multiplayer verification remains pending for all applicable criteria.
+- The player reports testing each development release through 0.5.2 on their private Nitrado vanilla server. The version-specific notes below record the automated and local survival checks available at each release.
 - The current automated suite passed 172 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
@@ -17,7 +17,7 @@ This document records the agreed behavior, release scope and available verificat
 | ID | Acceptance criterion | Verification |
 | --- | --- | --- |
 | D1 | Run on Minecraft Java 26.3 with Fabric Loader 0.19.5 and Java 25. | In-game passed with the release JAR. |
-| D2 | Install on the client and play survival on a vanilla multiplayer server with reservations and routing working. | Client environment declared in metadata. Local survival passed. Remote vanilla server pending. |
+| D2 | Install on the client and play survival on a vanilla multiplayer server with reservations and routing working. | Client environment declared in metadata. Local survival passed. The player also reports using the mod on their private vanilla server. |
 | D3 | Supply an installable JAR, matching editable Java source and short IntelliJ/Gradle build instructions suitable for a CurseForge Fabric profile. | Delivered. Exported source rebuilt a byte-identical JAR. |
 | D4 | Maintain the editable project in Git. | Local Git history exists. |
 | D5 | Report automated checks, in-game checks and remaining verification separately for releases. | Recorded here and in release delivery messages. |
