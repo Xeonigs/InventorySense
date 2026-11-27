@@ -1,8 +1,21 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 27 November 2026. Covers the Minecraft 26.1-series port of 1.0.0. The tables below preserve test results from the earlier 26.2 and 26.3 builds.
+Updated 27 November 2026 for InventoryTweaks 1.0.0 on Minecraft 1.21.6, 1.21.7 and 1.21.8. Earlier Minecraft verification reports are retained below.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
+
+## Minecraft 1.21.6, 1.21.7 and 1.21.8 survival verification
+
+Each listed game release ran its own exact-version release JAR with Fabric Loader 0.19.5 and Java 21. A separate client test driver created an isolated survival world. The integrated server confirmed each inventory result.
+
+| Feature | Result on each listed release |
+| --- | --- |
+| Slot reservation | Reserved hotbar slot 5 for a diamond shovel, removed it, then picked up a dropped shovel. It returned to slot 5. |
+| Sorting | Two stone stacks of 40 and 30 became 64 and 6. The shovel stayed in its reserved slot and the cursor was empty. |
+| Refill | Placed the last cobblestone from the main hand. All 11 backup blocks moved to the hand and the donor slot emptied. |
+| Multi-step crafting | Selected the hopper recipe with two oak logs and one iron block. The preview left the ingredients in place. Clicking the result yielded one hopper, which the driver placed into the backpack. Four iron ingots remained. |
+
+All 174 JVM tests passed for each listed release. This includes parsing a native recipe display with an ordinary ingredient and rejecting an ingredient with a crafting remainder. The in-game runs used the game's integrated server. Remote vanilla multiplayer, physical key rebinding and the visual appearance of the HUD were outside these runs.
 
 ## Minecraft 26.1-series survival verification
 
