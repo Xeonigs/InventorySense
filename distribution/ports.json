@@ -1,0 +1,38 @@
+[
+  {
+    "family": "1.21.x", "source": "mc1.21-1.21.3", "revision": "ad150d3679161532f54f63a49270d96b725cb69d",
+    "variants": {"1.21": ["1.21"], "1.21.1": ["1.21.1"], "1.21.2": ["1.21.2"], "1.21.3": ["1.21.3"]}
+  },
+  {
+    "family": "1.21.x", "source": "mc1.21.4", "revision": "9b05a0833c54e7f1ee06dcb310c1dda6ac5d47a8",
+    "variants": {"1.21.4": ["1.21.4"]}
+  },
+  {
+    "family": "1.21.x", "source": "mc1.21.5", "revision": "325cf5a4930610564c3a9ee09269ccba1d82a58f",
+    "variants": {"1.21.5": ["1.21.5"]}
+  },
+  {
+    "family": "1.21.x", "source": "mc1.21.6-8", "revision": "8747f39c0ab24deafcb4e6fd08464b6eb0daa08c",
+    "variants": {"1.21.6": ["1.21.6"], "1.21.7": ["1.21.7"], "1.21.8": ["1.21.8"]}
+  },
+  {
+    "family": "1.21.x", "source": "mc1.21.9-10", "revision": "ea3842e8077ac532a38cc61c2653b8479a51de7c",
+    "variants": {"1.21.9-10": ["1.21.9", "1.21.10"]}
+  },
+  {
+    "family": "1.21.x", "source": "mc1.21.11", "revision": "a4ee3ac33fef8ca8c81d44cfccda104bbb52d6a7",
+    "variants": {"1.21.11": ["1.21.11"]}
+  },
+  {
+    "family": "26.x", "source": "mc26.1.x", "revision": "bf2040bb550ec4cbd0789c5eb56809d62f7040fc",
+    "variants": {"26.1.x": ["26.1", "26.1.1", "26.1.2"]}
+  },
+  {
+    "family": "26.x", "source": "mc26.2", "revision": "d2adacb0f1f271e08cdbca07ed4427c4533205f8",
+    "variants": {"26.2": ["26.2"]}
+  },
+  {
+    "family": "26.x", "source": "mc26.3",
+    "variants": {"26.3": ["26.3"]}
+  }
+]

@@ -1,10 +1,12 @@
 # InventoryTweaks 1.0.0 for Minecraft Java 1.21
 
+The current 1.21.x family JAR supports every release on this page. The files below are the individual ports included in that family. [Install the family JAR](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc1.21.x.jar) · [Family verification](MINECRAFT-FAMILIES.md)
+
 All twelve stable releases passed the four core feature checks in local survival worlds running Java 21 and Fabric Loader 0.19.5. The test driver performed inventory actions on the client and checked the resulting items on the integrated server. The installable JARs contain only InventoryTweaks and its bundled Fabric modules.
 
-## Choose your file
+## Individual port records
 
-Put one matching JAR in the Fabric profile `mods` folder. For a CurseForge upload, select the Fabric loader, the client environment and the Minecraft release in the table. Select both 1.21.9 and 1.21.10 for their shared file.
+These filenames and commits identify the port used for each Minecraft release.
 
 | Minecraft | Client JAR | Editable Java source | Git commit | Unit tests passed |
 | --- | --- | --- | --- | ---: |

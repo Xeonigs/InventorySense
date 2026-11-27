@@ -1,0 +1,171 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+
+plugins { id 'base' }
+
+def repository = projectDir.parentFile
+def release = new Properties()
+new File(repository, 'gradle.properties').withInputStream { release.load(it) }
+version = release.version
+
+def ports = new JsonSlurper().parse(file('ports.json'))
+def prebuilt = providers.gradleProperty('componentDir').orNull
+def generated = layout.buildDirectory.dir('generated').get().asFile
+def localKit = new File(repository, 'ports').isDirectory()
+def sourceDirs = [:]
+def extractTasks = [:]
+
+// A source kit contains the full editable projects. In Git, recover the same ports by commit.
+ports.each { port ->
+    if (localKit) {
+        sourceDirs[port.source] = new File(repository, "ports/${port.source}")
+    } else if (!port.revision) {
+        sourceDirs[port.source] = repository
+    } else {
+        def stem = "${port.source}-${port.revision.take(12)}"
+        def archive = new File(generated, "archives/${stem}.zip")
+        def exportTask = tasks.register("export_${port.source}", Exec) {
+            inputs.property('revision', port.revision)
+            outputs.file(archive)
+            workingDir(repository)
+            doFirst { archive.parentFile.mkdirs() }
+            commandLine('git', 'archive', '--format=zip', "--output=${archive}", port.revision)
+        }
+        def sourceDir = new File(generated, "projects/${stem}")
+        sourceDirs[port.source] = sourceDir
+        extractTasks[port.source] = tasks.register("unpack_${port.source}", Copy) {
+            dependsOn(exportTask)
+            from(zipTree(archive))
+            into(sourceDir)
+        }
+    }
+}
+
+def families = ports.groupBy { it.family }
+
+families.each { family, groups ->
+    def label = family == '1.21.x' ? '121' : '26'
+    def games = groups.collectMany { it.variants.values().flatten() }
+    if (games.size() != games.toSet().size()) throw new GradleException("Overlapping ports in ${family}")
+    def runtime = family == '1.21.x' ? 21 : 25
+    def components = [:]
+    def builds = []
+    groups.each { port ->
+        port.variants.each { suffix, supported ->
+            def name = "InventoryTweaks-${version}-mc${suffix}.jar"
+            def sourceDir = sourceDirs[port.source]
+            if (prebuilt) {
+                components[name] = [file: new File(file(prebuilt), name), games: supported]
+            } else {
+                def task = tasks.register("buildPort_${suffix}", GradleBuild) {
+                    if (extractTasks[port.source]) dependsOn(extractTasks[port.source])
+                    dir = sourceDir
+                    buildName = "port-${suffix}"
+                    tasks = ['build']
+                    startParameter.projectProperties = gradle.startParameter.projectProperties + [
+                        minecraft_version: supported.last(), version: release.version, loader_version: release.loader_version
+                    ]
+                }
+                // Several patches can share one Loom checkout. Complete each build before exporting the next.
+                if (builds) {
+                    def previous = builds.last()
+                    task.configure { mustRunAfter(previous) }
+                }
+                def artifact = new File(sourceDir, "build/libs/${name}")
+                components[name] = [file: artifact, games: supported]
+                builds << task
+            }
+        }
+    }
+
+    def resources = new File(generated, "resources/${family}")
+    def descriptorTask = tasks.register("descriptor${label}") {
+        dependsOn(builds)
+        inputs.files(components.values()*.file)
+        inputs.property('supportedGames', games)
+        inputs.property('loaderVersion', release.loader_version)
+        inputs.property('releaseVersion', project.version.toString())
+        inputs.file(project.buildFile)
+        outputs.dir(resources)
+        doLast {
+            resources.mkdirs()
+            def iconFile = new File(resources, 'assets/inventorytweaks_bundle/icon.png')
+            def expectedIcon
+            components.each { name, component ->
+                new ZipFile(component.file).withCloseable { zip ->
+                    def meta = zip.getInputStream(zip.getEntry('fabric.mod.json')).withCloseable { new JsonSlurper().parse(it) }
+                    def actualGames = [meta.depends.minecraft].flatten()
+                    if (meta.id != 'inventorytweaks' || meta.version != project.version || meta.environment != 'client' ||
+                            actualGames.toSet() != component.games.toSet() || meta.depends.java != ">=${runtime}" ||
+                            meta.depends.fabricloader != ">=${release.loader_version}") {
+                        throw new GradleException("Wrong component for ${component.games}: ${name}")
+                    }
+                    if (!meta.entrypoints?.client || !meta.mixins || !meta.jars ||
+                            !meta.jars.every { zip.getEntry(it.file) != null }) {
+                        throw new GradleException("Incomplete Fabric production JAR: ${name}")
+                    }
+                    def icon = zip.getInputStream(zip.getEntry(meta.icon)).withCloseable { it.bytes }
+                    if (expectedIcon != null && !Arrays.equals(icon, expectedIcon)) {
+                        throw new GradleException("Mismatched mod icon in ${name}")
+                    }
+                    expectedIcon = icon
+                }
+            }
+            iconFile.parentFile.mkdirs()
+            iconFile.bytes = expectedIcon
+            // Fabric selects the required inventorytweaks implementation by its exact Minecraft dependency.
+            def wrapper = [
+                schemaVersion: 1, id: 'inventorytweaks_bundle', version: project.version.toString(),
+                name: 'InventoryTweaks compatibility', environment: 'client',
+                description: 'Loads the InventoryTweaks implementation for the running Minecraft release.',
+                icon: 'assets/inventorytweaks_bundle/icon.png',
+                depends: [minecraft: games, java: ">=${runtime}", fabricloader: ">=${release.loader_version}", inventorytweaks: "=${project.version}"],
+                jars: components.keySet().collect { [file: "META-INF/jars/${it}"] },
+                custom: [modmenu: [badges: ['library'], parent: 'inventorytweaks']]
+            ]
+            new File(resources, 'fabric.mod.json').setText(JsonOutput.prettyPrint(JsonOutput.toJson(wrapper)) + '\n', 'UTF-8')
+        }
+    }
+    def familyJar = tasks.register("family${label}Jar", Jar) {
+        group = 'distribution'
+        description = "Build the client JAR for Minecraft ${family}."
+        dependsOn(descriptorTask)
+        archiveFileName = "InventoryTweaks-${project.version}-mc${family}.jar"
+        destinationDirectory = layout.buildDirectory.dir('libs')
+        from(resources)
+        into('META-INF/jars') { from(components.values()*.file) }
+    }
+    tasks.named('assemble') { dependsOn(familyJar) }
+
+    def matrix = new File(generated, "kits/${family}/ports.json")
+    def matrixTask = tasks.register("sourceMatrix${label}") {
+        def contents = JsonOutput.prettyPrint(JsonOutput.toJson(groups)) + '\n'
+        inputs.property('contents', contents)
+        outputs.file(matrix)
+        doLast {
+            matrix.parentFile.mkdirs()
+            matrix.setText(contents, 'UTF-8')
+        }
+    }
+    tasks.register("family${label}Sources", Zip) {
+        group = 'distribution'
+        description = "Package the editable Minecraft ${family} ports and the family builder."
+        archiveFileName = "InventoryTweaks-${project.version}-mc${family}-source.zip"
+        destinationDirectory = layout.buildDirectory.dir('libs')
+        from(repository) { include 'gradlew', 'gradlew.bat', 'gradle.properties', 'gradle/wrapper/**' }
+        from(new File(projectDir, 'README.md'))
+        from(projectDir) { include 'build.gradle', 'settings.gradle', 'README.md'; into 'distribution' }
+        dependsOn(matrixTask)
+        from(matrix) { into 'distribution' }
+        groups.each { port ->
+            if (extractTasks[port.source]) dependsOn(extractTasks[port.source])
+            from(sourceDirs[port.source]) {
+                into "ports/${port.source}"
+                include 'src/**', 'gradle/wrapper/**', 'gradlew', 'gradlew.bat', 'build.gradle', 'settings.gradle',
+                        'gradle.properties', 'README.md', 'CHANGELOG.md', 'FEATURES.md', 'verification/src/**',
+                        'verification/build.gradle', 'verification/settings.gradle', 'verification/gradle.properties'
+            }
+        }
+    }
+}

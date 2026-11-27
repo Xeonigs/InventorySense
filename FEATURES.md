@@ -1,5 +1,7 @@
 # Inventory Tweaks features and acceptance criteria
 
+The [family release report](MINECRAFT-FAMILIES.md) records the verification of the two combined JARs and the separate 26.3 development target.
+
 For Minecraft 1.21 through 1.21.11, the [port verification report](MINECRAFT-1.21.md) records the release-specific survival checks and unit-test results.
 
 Updated 27 November 2026. Covers the 1.0.0 stable release of the features tested through 0.5.2.

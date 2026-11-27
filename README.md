@@ -4,21 +4,16 @@ Client-side slot reservations, sorting, hotbar and offhand refill, and multi-ste
 
 ## Install and use
 
-Choose the JAR for your Minecraft release. All builds use Fabric Loader **0.19.5**. Minecraft **1.21–1.21.11** uses **Java 21**. Minecraft **26.1–26.3** uses **Java 25**.
+Choose one client JAR for your Minecraft version. Both release families use Fabric Loader **0.19.5**.
 
-| Minecraft version | Release file | Git branch for the editable source |
-| --- | --- | --- |
-| 26.3 | `InventoryTweaks-1.0.0-mc26.3.jar` | `main` |
-| 26.2 | `InventoryTweaks-1.0.0-mc26.2.jar` | `codex/minecraft-26.2` |
-| 26.1, 26.1.1, 26.1.2 | `InventoryTweaks-1.0.0-mc26.1.x.jar` | `codex/minecraft-26.1` |
-| 1.21.11 | `InventoryTweaks-1.0.0-mc1.21.11.jar` | `codex/mc121-late` |
-| 1.21.9, 1.21.10 | `InventoryTweaks-1.0.0-mc1.21.9-10.jar` | `codex/minecraft-1.21.9-10` |
-| 1.21.6, 1.21.7, 1.21.8 | One JAR per release, ending in `-mc1.21.6.jar`, `-mc1.21.7.jar` or `-mc1.21.8.jar` | `codex/mc121-mid` |
-| 1.21.5 | `InventoryTweaks-1.0.0-mc1.21.5.jar` | `codex/minecraft-1.21.5` |
-| 1.21.4 | `InventoryTweaks-1.0.0-mc1.21.4.jar` | `codex/minecraft-1.21.4` |
-| 1.21, 1.21.1, 1.21.2, 1.21.3 | One JAR per release, ending in `-mc1.21.jar`, `-mc1.21.1.jar`, `-mc1.21.2.jar` or `-mc1.21.3.jar` | `codex/mc121-early` |
+| Minecraft Java version | Java runtime | Installable JAR | Editable source |
+| --- | --- | --- | --- |
+| 1.21 through 1.21.11 | Java 21 | [InventoryTweaks-1.0.0-mc1.21.x.jar](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc1.21.x.jar) | [1.21.x source ZIP](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc1.21.x-source.zip) |
+| 26.1, 26.1.1, 26.1.2, 26.2 and 26.3 | Java 25 | [InventoryTweaks-1.0.0-mc26.x.jar](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc26.x.jar) | [26.x source ZIP](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc26.x-source.zip) |
 
-The [1.21 download and verification table](MINECRAFT-1.21.md) links each JAR to its editable source and lists the in-game checks.
+For development on **26.3 only**, open the main checkout in IntelliJ. Its standalone client JAR declares exactly Minecraft 26.3. [26.3 development JAR](releases/1.0.0/InventoryTweaks-1.0.0-mc26.3.jar)
+
+Each family JAR loads the implementation for the running game. Your existing keybinds, settings and reservations use their usual configuration files. [Family build instructions](distribution/README.md) · [Release verification](MINECRAFT-FAMILIES.md)
 
 In the CurseForge app, create a Fabric profile for your Minecraft version with Loader 0.19.5. Open its profile folder and put the matching JAR in `mods`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
 
@@ -147,7 +142,7 @@ Bows show how many regular, spectral and tipped arrows you carry across your hot
 
 ## Build in IntelliJ
 
-For a 1.21 release, open its matching source ZIP or check out the port branch listed above. Follow the build commands in that branch's README. For the main 26.3 checkout, use the following steps.
+For a family build, follow the [distribution project instructions](distribution/README.md). For the standalone 26.3 build, use the following steps.
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.

@@ -1,5 +1,9 @@
 # Inventory Tweaks changelog
 
+## 1.0.0 family JARs
+
+InventoryTweaks now ships as one client JAR for Minecraft 1.21 through 1.21.11 and one for 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. Fabric chooses the matching port at launch. The main IntelliJ project continues to produce a standalone JAR exclusively for development on Minecraft 26.3. [Downloads](README.md#install-and-use)
+
 ## 1.0.0 for the Minecraft Java 1.21 series
 
 Ported reservations, sorting, hotbar and offhand refill, and multi-step crafting to Java 21 and Fabric Loader 0.19.5. The client JARs use the inventory, rendering and recipe-book APIs for their target releases. Minecraft 1.21.9 and 1.21.10 share a JAR. Each other 1.21 release has a dedicated file. The [1.21 compatibility report](MINECRAFT-1.21.md) lists the downloads and survival checks for each version.
