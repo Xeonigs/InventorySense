@@ -302,6 +302,6 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     @Inject(method = "renderTooltip", at = @At("HEAD"))
     private void inventorytweaks$craftTooltip(GuiGraphics graphics, int x, int y, CallbackInfo ci) {
         var lines = CraftingChain.tooltip(menu, hoveredSlot);
-        if (!lines.isEmpty()) graphics.setComponentTooltipForNextFrame(Minecraft.getInstance().font, lines, x, y);
+        if (!lines.isEmpty()) graphics.renderComponentTooltip(Minecraft.getInstance().font, lines, x, y);
     }
 }

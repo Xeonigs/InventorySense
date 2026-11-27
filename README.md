@@ -1,10 +1,10 @@
 # InventoryTweaks
 
-Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **1.21.6, 1.21.7 and 1.21.8**, Fabric Loader **0.19.5** and **Java 21**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs. Install just this JAR alongside Fabric Loader.
+Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **1.21.5**, Fabric Loader **0.19.5** and **Java 21**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs. Install just this JAR alongside Fabric Loader.
 
 ## Install and use
 
-In the CurseForge app, create a Fabric profile for Minecraft 1.21.6, 1.21.7 or 1.21.8 with Loader 0.19.5. Open its profile folder and put the JAR for that exact release in `mods`, for example `InventoryTweaks-1.0.0-mc1.21.7.jar` for 1.21.7. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
+In the CurseForge app, create a Fabric profile for Minecraft 1.21.5 with Loader 0.19.5. Open its profile folder and put `InventoryTweaks-1.0.0-mc1.21.5.jar` in `mods`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → InventoryTweaks → Toggle slot reservation**.
 
@@ -133,10 +133,8 @@ Bows show how many regular, spectral and tipped arrows you carry across your hot
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. The Java compiler targets **Java 21** for the game. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/InventoryTweaks-1.0.0-mc1.21.8.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/InventoryTweaks-1.0.0-mc1.21.5.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 
-The default build targets Minecraft 1.21.8. To build 1.21.6 or 1.21.7, change `minecraft_version` in `gradle.properties` before syncing or invoke the wrapper with the property, for example `.\gradlew.bat build "-Pminecraft_version=1.21.6"`. Each release uses its matching Fabric modules and produces an exact-version JAR.
-
-The project has local Git history. In IntelliJ, use the **Commit** window to save your edits. For a CurseForge upload, select the exact Minecraft version named in the uploaded JAR, the **Fabric** loader and the **Client** environment.
+The project has local Git history. In IntelliJ, use the **Commit** window to save your edits. For a CurseForge upload, select Minecraft **1.21.5**, the **Fabric** loader and the **Client** environment.

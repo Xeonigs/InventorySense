@@ -1,6 +1,6 @@
 # Inventory Tweaks changelog
 
-## 1.0.0 for Minecraft 1.21.6, 1.21.7 and 1.21.8
+## 1.0.0 for Minecraft 1.21.5
 
 This Fabric port runs on Java 21 and bundles the matching key binding and resource loader modules. It adapts inventory clicks, input handling, rendering and recipe ingredients to these releases. The release JAR is labeled with its exact Minecraft version.
 

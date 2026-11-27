@@ -16,9 +16,7 @@ repositories {
 }
 
 def patch = [
-    '1.21.6': ['15.0.2', '1.0.65+946bf4c396', '3.1.11+946bf4c396', '0.4.64+9ec45cd896'],
-    '1.21.7': ['15.0.2', '1.0.65+946bf4c36c', '3.1.11+946bf4c36c', '0.4.64+9ec45cd86c'],
-    '1.21.8': ['15.0.2', '1.0.65+946bf4c32c', '3.1.12+020423442c', '0.5.0+cd8c0daa2c']
+    '1.21.5': ['14.0.2', '1.0.63+ecf51cdc49', '3.1.7+847e5f5c49', '0.4.62+73a52b4b49'],
 ][minecraft_version]
 if (patch == null) throw new GradleException("Unsupported Minecraft release: ${minecraft_version}")
 

@@ -2,7 +2,7 @@ package dev.inventorytweaks;
 
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -57,7 +57,7 @@ public final class HotbarCounts {
         graphics.fill(x - 1, y - 1, x + label.length() * 4, y + 5, 0xD9263034);
         for (int i = 0; i < label.length(); i++) {
             int digit = label.charAt(i) - '0';
-            graphics.blit(RenderPipelines.GUI_TEXTURED, DIGITS, x + 4 * i, y, digit * 4, 0, 3, 5, 40, 5);
+            graphics.blit(RenderType::guiTextured, DIGITS, x + 4 * i, y, digit * 4, 0, 3, 5, 40, 5);
         }
     }
 }

@@ -263,10 +263,10 @@ public final class ReservationEditor extends Screen {
             var choice = ((ItemButton)button).choice;
             var e = choice.entry();
             if (choice.family() != null)
-                g.setTooltipForNextFrame(Component.literal(choice.family().label() + " · " + families.get(choice.family()).size() + " item types"), mx, my);
+                g.renderTooltip(font, Component.literal(choice.family().label() + " · " + families.get(choice.family()).size() + " item types"), mx, my);
             else if (e.typeOnly())
-                g.setTooltipForNextFrame(Component.literal(e.sample().getHoverName().getString() + " · Any variant"), mx, my);
-            else g.setTooltipForNextFrame(font, e.sample(), mx, my);
+                g.renderTooltip(font, Component.literal(e.sample().getHoverName().getString() + " · Any variant"), mx, my);
+            else g.renderTooltip(font, e.sample(), mx, my);
             if (button.isHovered()) break;
         }
     }
