@@ -12,6 +12,9 @@ import net.minecraft.world.entity.player.*;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.display.*;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.*;
@@ -35,7 +38,6 @@ class ReservationTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         registries = VanillaRegistries.createLookup();
-        net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(registries).forEach(pending -> pending.apply());
     }
 
     @Test void fullChestSortFinishesInOneCall() {
@@ -60,8 +62,26 @@ class ReservationTest {
                 new ItemStack(output, count), inputs);
     }
 
-    @Test void shortBookSearchCanDeferAValidSixLayerCopperRecipe() {
-        var ingot = recipe(1, Items.COPPER_INGOT, 1, 9, Items.COPPER_NUGGET);
+    @Test void bookParsesOrdinaryIngredientsAndSkipsReturnedContainers() {
+        var id = new RecipeDisplayId(0);
+        var station = new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE);
+        var result = new SlotDisplay.ItemStackSlotDisplay(new ItemStack(Items.OAK_PLANKS, 4));
+        for (var source : java.util.List.of(Items.OAK_LOG, Items.MILK_BUCKET)) {
+            var input = new SlotDisplay.ItemSlotDisplay(source);
+            var entry = new RecipeDisplayEntry(id, new ShapelessCraftingRecipeDisplay(java.util.List.of(input), result, station),
+                    java.util.OptionalInt.empty(), RecipeBookCategories.CRAFTING_BUILDING_BLOCKS,
+                    java.util.Optional.of(java.util.List.of(Ingredient.of(source))));
+            var parsed = CraftPlanner.read(entry, mock(net.minecraft.util.context.ContextMap.class), 3, 3);
+            if (source == Items.OAK_LOG) {
+                assertNotNull(parsed);
+                assertEquals(java.util.List.of(Items.OAK_LOG), parsed.inputs().getFirst().choices());
+                assertEquals(4, parsed.output().getCount());
+            } else assertNull(parsed);
+        }
+    }
+
+    @Test void shortBookSearchCanDeferASyntheticSixLayerRecipe() {
+        var ingot = recipe(1, Items.COPPER_INGOT, 1, 9, Items.GOLD_NUGGET);
         var block = recipe(2, Items.COPPER_BLOCK, 1, 9, Items.COPPER_INGOT);
         var cut = recipe(3, Items.CUT_COPPER, 4, 4, Items.COPPER_BLOCK);
         var slab = recipe(4, Items.CUT_COPPER_SLAB, 6, 3, Items.CUT_COPPER);
@@ -70,12 +90,12 @@ class ReservationTest {
                 new ItemStack(Items.WAXED_CHISELED_COPPER), java.util.List.of(
                 new CraftPlanner.Input(0, java.util.List.of(Items.HONEYCOMB)),
                 new CraftPlanner.Input(1, java.util.List.of(Items.CHISELED_COPPER))));
-        var stock = java.util.Map.of(Items.COPPER_NUGGET, 324, Items.HONEYCOMB, 1);
+        var stock = java.util.Map.of(Items.GOLD_NUGGET, 324, Items.HONEYCOMB, 1);
         var planner = new CraftPlanner(java.util.List.of(ingot, block, cut, slab, chiseled, waxed), stock.keySet());
         assertTrue(planner.plan(waxed, stock, 256).isEmpty());
         assertTrue(planner.exhaustedBudget());
         assertEquals(44, planner.plan(waxed, stock).size());
-        assertTrue(planner.plan(waxed, java.util.Map.of(Items.COPPER_NUGGET, 323, Items.HONEYCOMB, 1)).isEmpty());
+        assertTrue(planner.plan(waxed, java.util.Map.of(Items.GOLD_NUGGET, 323, Items.HONEYCOMB, 1)).isEmpty());
         assertTrue(planner.plan(null, stock, 256).isEmpty());
         assertFalse(planner.exhaustedBudget());
     }
@@ -260,7 +280,7 @@ class ReservationTest {
         int donor = HotbarRefill.source(inventory, homes, 0, sample);
         assertEquals(33, donor);
         var menu = new InventoryMenu(inventory, false, player);
-        menu.clicked(donor, 0, ContainerInput.SWAP, player);
+        menu.clicked(donor, 0, ClickType.SWAP, player);
         assertEquals(43, inventory.getItem(0).getCount());
         assertTrue(inventory.getItem(donor).isEmpty());
         assertTrue(menu.getCarried().isEmpty());
@@ -356,7 +376,7 @@ class ReservationTest {
         int donor = HotbarRefill.source(inventory, homes, offhand, torch);
         assertEquals(35, donor);
         var menu = new InventoryMenu(inventory, false, player);
-        menu.clicked(donor, offhand, ContainerInput.SWAP, player);
+        menu.clicked(donor, offhand, ClickType.SWAP, player);
         assertEquals(31, inventory.getItem(offhand).getCount());
         assertTrue(ItemStack.matches(silk, inventory.getItem(0)));
         assertTrue(inventory.getItem(35).isEmpty());
@@ -539,7 +559,7 @@ class ReservationTest {
         menu.getSlot(0).set(new ItemStack(Items.STONE, 39));
         menu.getSlot(1).set(new ItemStack(Items.STONE, 8));
         var bundle = new ItemStack(Items.BUNDLE);
-        var contents = new net.minecraft.world.item.component.BundleContents(java.util.List.of(new ItemStackTemplate(Items.DIAMOND, 3)));
+        var contents = new net.minecraft.world.item.component.BundleContents(java.util.List.of(new ItemStack(Items.DIAMOND, 3)));
         bundle.set(DataComponents.BUNDLE_CONTENTS, contents);
         menu.getSlot(2).set(bundle);
         menu.getSlot(3).set(new ItemStack(Items.APPLE, 2));
@@ -764,7 +784,7 @@ class ReservationTest {
 
     void shift(AbstractContainerMenu menu, Slot source, Reservations ender) {
         var result = transfer(menu, source, ender, false);
-        if (result == Routing.Result.VANILLA) menu.clicked(source.index, 0, ContainerInput.QUICK_MOVE, player);
+        if (result == Routing.Result.VANILLA) menu.clicked(source.index, 0, ClickType.QUICK_MOVE, player);
         assertTrue(menu.getCarried().isEmpty(), "Cursor after shift-click");
     }
 
@@ -924,7 +944,7 @@ class ReservationTest {
 
     private Routing.Result withdrawHeld(AbstractContainerMenu menu, Slot source) {
         var result = transfer(menu, source, null, true);
-        if (result == Routing.Result.VANILLA) menu.clicked(source.index, 0, ContainerInput.QUICK_MOVE, player);
+        if (result == Routing.Result.VANILLA) menu.clicked(source.index, 0, ClickType.QUICK_MOVE, player);
         return result;
     }
 
@@ -1322,14 +1342,14 @@ class ReservationTest {
     }
 
     private int afterPacket(PickupBatch batch, AbstractContainerMenu menu) {
-        var clicks = new java.util.ArrayList<ContainerInput>();
+        var clicks = new java.util.ArrayList<ClickType>();
         if (batch.takeImmediateCandidate()) {
             batch.routeImmediate(player, menu, homes, (id, button, action) -> {
                 clicks.add(action);
                 menu.clicked(id, button, action, player);
             }, () -> fail("Unexpected equipment interaction"));
         }
-        for (var action : clicks) assertEquals(ContainerInput.SWAP, action);
+        for (var action : clicks) assertEquals(ClickType.SWAP, action);
         return clicks.size();
     }
 
@@ -1818,7 +1838,7 @@ class ReservationTest {
         inventory.setItem(2, ItemStack.EMPTY);
         int[] actions = {0};
         batch.route(player, menu, homes, (id, button, action) -> {
-            assertEquals(ContainerInput.SWAP, action);
+            assertEquals(ClickType.SWAP, action);
             assertEquals(2, button);
             assertEquals(7, menu.getSlot(id).getContainerSlot());
             menu.clicked(id, button, action, player);
@@ -1988,8 +2008,8 @@ class ReservationTest {
         var before = ownMenu.slots.stream().map(slot -> slot.getItem().copy()).toList();
         inventory.setItem(0, new ItemStack(Items.NETHERITE_SWORD));
         sync.clicked(chest, java.util.List.of(at(chest, 0).index));
-        chest.clicked(at(chest, 0).index, 0, ContainerInput.PICKUP, player);
-        chest.clicked(at(chest, 14).index, 0, ContainerInput.PICKUP, player);
+        chest.clicked(at(chest, 0).index, 0, ClickType.PICKUP, player);
+        chest.clicked(at(chest, 14).index, 0, ClickType.PICKUP, player);
         sync.clicked(chest, java.util.List.of(at(chest, 0).index, at(chest, 14).index));
         var after = sync.reconcile(ownMenu, before);
         assertTrue(after.get(at(ownMenu, 0).index).isEmpty());
@@ -2030,7 +2050,7 @@ class ReservationTest {
 
     @Test void materialAndCustomRulesPersistAlongsideLegacyExactItems() {
         var axe = new ItemStack(Items.DIAMOND_AXE);
-        var materials = java.util.List.of(Items.WOODEN_SWORD, Items.STONE_SWORD, Items.COPPER_SWORD,
+        var materials = java.util.List.of(Items.WOODEN_SWORD, Items.STONE_SWORD,
                 Items.IRON_SWORD, Items.GOLDEN_SWORD, Items.DIAMOND_SWORD, Items.NETHERITE_SWORD);
         var swords = registries.lookupOrThrow(Registries.ENCHANTMENT);
         var sharp = new ItemStack(Items.NETHERITE_SWORD);

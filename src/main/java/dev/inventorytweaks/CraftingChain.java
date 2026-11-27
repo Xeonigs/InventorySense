@@ -3,7 +3,7 @@ package dev.inventorytweaks;
 import net.minecraft.client.Minecraft;
 import com.google.common.base.Suppliers;
 import java.util.function.Supplier;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AbstractCraftingMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -191,7 +191,7 @@ public final class CraftingChain {
         return group;
     }
 
-    public static void tint(GuiGraphicsExtractor graphics, AbstractWidget button, RecipeDisplayId id) {
+    public static void tint(GuiGraphics graphics, AbstractWidget button, RecipeDisplayId id) {
         if (layered(id)) {
             graphics.fill(button.getX() + 2, button.getY() + 2, button.getX() + button.getWidth() - 2,
                     button.getY() + button.getHeight() - 2, 0x955493BF);
@@ -208,14 +208,14 @@ public final class CraftingChain {
         if (options == null) return false;
         if (!menu.getCarried().isEmpty() || menu.getResultSlot().hasItem() || menu.getInputGridSlots().stream().anyMatch(Slot::hasItem)) {
             if (!layered(selected)) return false;
-            mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.clear_grid"));
+            mc.player.displayClientMessage(Component.translatable("inventorytweaks.craft.clear_grid"), true);
             return true;
         }
         var target = book.byId.get(selected);
         var steps = options.planner.plan(target, options.stock);
         if (steps.size() < 2) return false;
         preview = planPreview(mc, menu, book, target, options, steps, false);
-        if (preview == null) mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.space"));
+        if (preview == null) mc.player.displayClientMessage(Component.translatable("inventorytweaks.craft.space"), true);
         return true;
     }
 
@@ -281,7 +281,7 @@ public final class CraftingChain {
         if (slot != preview.menu.getResultSlot()) return List.of(icon.getHoverName(), Component.translatable("inventorytweaks.craft.ingredient"));
         List<Component> lines = new ArrayList<>();
         lines.add(icon.getHoverName());
-        var bulk = Minecraft.getInstance().hasShiftDown() ? preview.bulk.get() : null;
+        var bulk = net.minecraft.client.gui.screens.Screen.hasShiftDown() ? preview.bulk.get() : null;
         lines.add(bulk != null ? Component.translatable("inventorytweaks.craft.bulk", bulk.run.crafts * icon.getCount())
                 : Component.translatable("inventorytweaks.craft.preview"));
         for (var material : bulk != null ? bulk.materials : preview.materials)
@@ -299,18 +299,18 @@ public final class CraftingChain {
         preview = null;
         var run = shift ? selected.bulk.get().run : selected.single;
         if (run.crafts == 0) {
-            mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.space"));
+            mc.player.displayClientMessage(Component.translatable("inventorytweaks.craft.space"), true);
             preview = selected;
         } else {
             var job = new CraftingChain(selected.menu, run, mc.player.getInventory(), ClientReservations.store(mc),
-                    (id, button, action) -> mc.gameMode.handleContainerInput(selected.menu.containerId, id, button, action, mc.player));
+                    (id, button, action) -> mc.gameMode.handleInventoryMouseClick(selected.menu.containerId, id, button, action, mc.player));
             switch (job.craftWithCursor(shift)) {
                 case DONE -> { if (!shift) prepareNext(mc, selected, true); }
                 case SET_DOWN -> {
-                    mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.set_down"));
+                    mc.player.displayClientMessage(Component.translatable("inventorytweaks.craft.set_down"), true);
                     preview = selected;
                 }
-                case STOPPED -> mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.stopped"));
+                case STOPPED -> mc.player.displayClientMessage(Component.translatable("inventorytweaks.craft.stopped"), true);
             }
         }
         return true;
@@ -420,12 +420,12 @@ public final class CraftingChain {
         awaitingSync = null;
     }
 
-    public static void beforeContainerClick(AbstractContainerMenu menu, int slot, ContainerInput input) {
+    public static void beforeContainerClick(AbstractContainerMenu menu, int slot, ClickType input) {
         var selected = preview != null ? preview : awaitingSync;
         if (selected != null && selected.repeating && selected.menu == menu) {
             // Vanilla can deposit the cursor stack either with PICKUP or a drag sequence.
-            if (input == ContainerInput.QUICK_CRAFT && slot == -999) return;
-            if ((input == ContainerInput.PICKUP || input == ContainerInput.QUICK_CRAFT)
+            if (input == ClickType.QUICK_CRAFT && slot == -999) return;
+            if ((input == ClickType.PICKUP || input == ClickType.QUICK_CRAFT)
                     && slot >= 0 && slot < menu.slots.size()
                     && Routing.playerSlot(menu.getSlot(slot), Minecraft.getInstance().player.getInventory())) return;
         }

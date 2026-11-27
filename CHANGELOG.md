@@ -1,5 +1,9 @@
 # Inventory Tweaks changelog
 
+## 1.0.0 for Minecraft 1.21.6, 1.21.7 and 1.21.8
+
+This Fabric port runs on Java 21 and bundles the matching key binding and resource loader modules. It adapts inventory clicks, input handling, rendering and recipe ingredients to these releases. The release JAR is labeled with its exact Minecraft version.
+
 ## 1.0.0 for Minecraft 26.1, 26.1.1 and 26.1.2
 
 This client build uses the 26.1-series HUD, inventory screens and Fabric modules. Use `InventoryTweaks-1.0.0-mc26.1.x.jar` for these versions with Fabric Loader 0.19.5 and Java 25.

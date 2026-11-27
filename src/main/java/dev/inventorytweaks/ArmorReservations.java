@@ -57,12 +57,12 @@ public final class ArmorReservations {
         if (menu instanceof InventoryMenu) {
             // A targeted hotbar swap obeys the armor slot's one-item limit, even for pumpkins.
             if (Inventory.isHotbarSlot(source.getContainerSlot())) {
-                click.send(armor.index, source.getContainerSlot(), ContainerInput.SWAP);
+                click.send(armor.index, source.getContainerSlot(), ClickType.SWAP);
             } else {
                 int hand = inventory.getSelectedSlot();
-                click.send(source.index, hand, ContainerInput.SWAP);
-                click.send(armor.index, hand, ContainerInput.SWAP);
-                click.send(source.index, hand, ContainerInput.SWAP);
+                click.send(source.index, hand, ClickType.SWAP);
+                click.send(armor.index, hand, ClickType.SWAP);
+                click.send(source.index, hand, ClickType.SWAP);
             }
             return Routing.Result.HANDLED;
         }
@@ -77,15 +77,15 @@ public final class ArmorReservations {
                         && source.getMaxStackSize(slot.getItem()) >= slot.getItem().getCount()) buffer = slot;
             }
             if (buffer == null) return Routing.Result.CURSOR_BUSY;
-            click.send(buffer.index, hand, ContainerInput.SWAP);
+            click.send(buffer.index, hand, ClickType.SWAP);
         }
         ItemStack expected = source.getItem().copy();
-        click.send(source.index, hand, ContainerInput.SWAP);
+        click.send(source.index, hand, ClickType.SWAP);
         try {
             if (ItemStack.matches(expected, inventory.getSelectedItem())) useHeld.run();
         } finally {
-            if (source.hasItem() || !inventory.getSelectedItem().isEmpty()) click.send(source.index, hand, ContainerInput.SWAP);
-            if (buffer != null) click.send(buffer.index, hand, ContainerInput.SWAP);
+            if (source.hasItem() || !inventory.getSelectedItem().isEmpty()) click.send(source.index, hand, ClickType.SWAP);
+            if (buffer != null) click.send(buffer.index, hand, ClickType.SWAP);
         }
         return Routing.Result.HANDLED;
     }
@@ -104,12 +104,12 @@ public final class ArmorReservations {
         if (parked) click.pickup(hand.index, 0);
         if (hand.hasItem()) return;
         try {
-            click.send(source.index, selected, ContainerInput.SWAP);
+            click.send(source.index, selected, ClickType.SWAP);
             if (ItemStack.matches(expected, hand.getItem())) {
                 useHeld.run();
             }
         } finally {
-            if (hand.hasItem() && !source.hasItem()) click.send(source.index, selected, ContainerInput.SWAP);
+            if (hand.hasItem() && !source.hasItem()) click.send(source.index, selected, ClickType.SWAP);
             if (parked && !hand.hasItem() && !menu.getCarried().isEmpty()) click.pickup(hand.index, 0);
         }
     }

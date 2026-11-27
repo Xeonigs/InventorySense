@@ -7,7 +7,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
@@ -149,7 +149,7 @@ public final class HotbarRefill {
         if (menuSlot < 0) return;
         sendingSwap = true;
         try {
-            mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot, destination, ContainerInput.SWAP, player);
+            mc.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, menuSlot, destination, ClickType.SWAP, player);
         } finally {
             sendingSwap = false;
         }

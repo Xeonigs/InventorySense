@@ -23,7 +23,7 @@ public final class OffhandReservations {
         if (amount <= 0 || amount > stack.getCount() || !source.mayPickup(player)
                 || capacity(homes, stack, offhand) < amount) return false;
         if (offhand.isEmpty() && amount == stack.getCount()) {
-            click.send(source.index, Inventory.SLOT_OFFHAND, ContainerInput.SWAP);
+            click.send(source.index, Inventory.SLOT_OFFHAND, ClickType.SWAP);
             return true;
         }
         if (menu instanceof InventoryMenu && menu.getCarried().isEmpty()) {
@@ -40,14 +40,14 @@ public final class OffhandReservations {
             if (!slot.hasItem()) break;
         }
         if (relay == null) return false;
-        click.send(relay.index, Inventory.SLOT_OFFHAND, ContainerInput.SWAP);
+        click.send(relay.index, Inventory.SLOT_OFFHAND, ClickType.SWAP);
         try {
             if (!menu.getCarried().isEmpty())
                 return HeldWithdrawal.move(menu, player, source, relay, homes, click);
             PickupBatch.move(source, relay, amount, click);
             return true;
         } finally {
-            click.send(relay.index, Inventory.SLOT_OFFHAND, ContainerInput.SWAP);
+            click.send(relay.index, Inventory.SLOT_OFFHAND, ClickType.SWAP);
         }
     }
 }

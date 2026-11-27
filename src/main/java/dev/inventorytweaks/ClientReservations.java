@@ -2,18 +2,18 @@ package dev.inventorytweaks;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import java.util.List;
 
 public final class ClientReservations implements ClientModInitializer {
     public static final KeyMapping TOGGLE = new KeyMapping("key.inventorytweaks.toggle",
         InputConstants.Type.KEYSYM, InputConstants.KEY_R,
-        KeyMapping.Category.register(Identifier.fromNamespaceAndPath("inventorytweaks", "inventory")));
+        "key.category.inventorytweaks.inventory");
     public static final KeyMapping SORT = new KeyMapping("key.inventorytweaks.sort",
             InputConstants.Type.KEYSYM, InputConstants.KEY_K, TOGGLE.getCategory());
     static final WithdrawalSettings SETTINGS = new WithdrawalSettings(
@@ -26,8 +26,8 @@ public final class ClientReservations implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        KeyMappingHelper.registerKeyMapping(TOGGLE);
-        KeyMappingHelper.registerKeyMapping(SORT);
+        KeyBindingHelper.registerKeyBinding(TOGGLE);
+        KeyBindingHelper.registerKeyBinding(SORT);
     }
 
     public static Reservations store(Minecraft client) {
