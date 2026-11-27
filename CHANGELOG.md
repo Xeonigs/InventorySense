@@ -1,5 +1,9 @@
 # Inventory Tweaks changelog
 
+## 1.0.0 for Minecraft 26.2
+
+The Minecraft 26.2 client build includes slot reservations, sorting, hand refill and multi-step crafting. It uses the 26.2 keyboard and rendering APIs and bundles the matching Fabric modules. Install `InventoryTweaks-1.0.0-mc26.2.jar` with Fabric Loader 0.19.5 and Java 25.
+
 ## 1.0.0 — First stable release
 
 This release promotes the gameplay from 0.5.2 to stable for Minecraft Java 26.3, Fabric Loader 0.19.5 and Java 25. Install Inventory Tweaks on the client to use it on a vanilla server.

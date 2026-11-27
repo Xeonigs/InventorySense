@@ -1,10 +1,10 @@
 # InventoryTweaks
 
-Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **26.3**, Fabric Loader **0.19.5** and **Java 25**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs. Install just this JAR alongside Fabric Loader.
+Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **26.2**, Fabric Loader **0.19.5** and **Java 25**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs. Install just this JAR alongside Fabric Loader.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `InventoryTweaks-1.0.0.jar` in `mods`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.2 Fabric profile with Loader 0.19.5. Open its profile folder and put `InventoryTweaks-1.0.0-mc26.2.jar` in `mods`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → InventoryTweaks → Toggle slot reservation**.
 
@@ -51,7 +51,7 @@ Protection applies to withdrawals from chests, barrels, ender chests, shulker bo
 Hover over an occupied or empty player slot and **hold R for about half a second**. The editor opens for the slot where you started holding the key. The same gesture works with a rebound reservation key and in your ender chest. A short tap still sets or clears an exact reservation.
 
 - **Family** accepts every member of the selected group, across materials, names, enchantments and wear. Choose **Pickaxes**, **Axes**, **Shovels**, **Hoes**, **Swords**, **Spears** or **Maces**, for example. There are also armor groups and material families discovered from registered items, such as horse armor and doors. The picker starts on the hovered item's family when available.
-- **Item type** accepts any copy of one item. For any diamond pickaxe, choose **Family → Pickaxes → Item type → Diamond Pickaxe → Save**. **All items** lets you search the full catalog directly. Minecraft 26.3 has one vanilla mace type.
+- **Item type** accepts any copy of one item. For any diamond pickaxe, choose **Family → Pickaxes → Item type → Diamond Pickaxe → Save**. **All items** lets you search the full catalog directly. Minecraft 26.2 has one vanilla mace type.
 - **Any weapon** in the family picker covers swords, axes, spears, maces, tridents, bows and crossbows. **Any mining or farming tool** covers pickaxes, axes, shovels and hoes.
 - **Custom list** accepts any one of the entries you select. Use **Exact copies** to pick items visible in the inventory or storage screen. These entries remember item type, custom name and enchantments. Use **Item types** to search the catalog and include every variant of an item. **Selected** lets you review and remove entries, including items you no longer carry.
 
@@ -133,8 +133,8 @@ Bows show how many regular, spectral and tipped arrows you carry across your hot
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/InventoryTweaks-1.0.0.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/InventoryTweaks-1.0.0-mc26.2.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 
-The project has local Git history. In IntelliJ, use the **Commit** window to save your edits. For a CurseForge upload, select Minecraft **26.3**, the **Fabric** loader and the **Client** environment.
+The project has local Git history. In IntelliJ, use the **Commit** window to save your edits. For a CurseForge upload, select Minecraft **26.2**, the **Fabric** loader and the **Client** environment.

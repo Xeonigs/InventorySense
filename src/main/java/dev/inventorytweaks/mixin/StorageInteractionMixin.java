@@ -51,11 +51,6 @@ abstract class StorageInteractionMixin {
         inventorytweaks$lastItem = ItemStack.EMPTY;
     }
 
-    @Inject(method = "dropItem", at = @At("HEAD"))
-    private void inventorytweaks$drop(CallbackInfo ci) {
-        HotbarRefill.MAIN.cancel();
-    }
-
     @ModifyExpressionValue(method = "handleContainerInput", at = @At(value = "NEW",
             target = "net/minecraft/network/protocol/game/ServerboundContainerClickPacket"))
     private ServerboundContainerClickPacket inventorytweaks$trackLaterClicks(ServerboundContainerClickPacket packet) {

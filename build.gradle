@@ -6,6 +6,8 @@ base {
     archivesName = 'InventoryTweaks'
 }
 
+jar { archiveClassifier = "mc${minecraft_version}" }
+
 repositories {
     exclusiveContent {
         forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
@@ -14,13 +16,13 @@ repositories {
 }
 
 dependencies {
-    compileOnly('com.terraformersmc:modmenu:21.0.1') { transitive = false }
+    compileOnly('com.terraformersmc:modmenu:20.0.3') { transitive = false }
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     // Bundle only the Fabric modules used by the client, including Resource Loader's base dependency.
-    ['fabric-key-mapping-api-v1:2.0.8+3434d6d95d',
-     'fabric-resource-loader-v1:3.1.0+5af7744b5d',
-     'fabric-api-base:2.0.6+fcdff87f5d'].each { module ->
+    ['fabric-key-mapping-api-v1:2.0.5+e2bdee789e',
+     'fabric-resource-loader-v1:2.0.13+9edec1269e',
+     'fabric-api-base:2.0.4+ece063239e'].each { module ->
         implementation include("net.fabricmc.fabric-api:${module}")
     }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'

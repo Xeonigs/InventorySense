@@ -12,10 +12,10 @@ import java.util.List;
 
 public final class ClientReservations implements ClientModInitializer {
     public static final KeyMapping TOGGLE = new KeyMapping("key.inventorytweaks.toggle",
-        InputConstants.Type.KEYBOARD, InputConstants.KEY_R,
+        InputConstants.Type.KEYSYM, InputConstants.KEY_R,
         KeyMapping.Category.register(Identifier.fromNamespaceAndPath("inventorytweaks", "inventory")));
     public static final KeyMapping SORT = new KeyMapping("key.inventorytweaks.sort",
-            InputConstants.Type.KEYBOARD, InputConstants.KEY_K, TOGGLE.getCategory());
+            InputConstants.Type.KEYSYM, InputConstants.KEY_K, TOGGLE.getCategory());
     static final WithdrawalSettings SETTINGS = new WithdrawalSettings(
             FabricLoader.getInstance().getConfigDir().resolve("inventory-tweaks/settings.properties"));
 

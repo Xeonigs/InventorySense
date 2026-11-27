@@ -1,8 +1,21 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 27 November 2026. Covers the 1.0.0 stable release of the features tested through 0.5.2.
+Updated 27 November 2026. Covers the Minecraft 26.2 port of 1.0.0. Earlier release entries below describe the original 26.3 build.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
+
+## Minecraft 26.2 survival verification
+
+Tested the packaged client mod with Minecraft 26.2, Fabric Loader 0.19.5 and Java 25 in fresh local survival worlds. In-game checks used inventory input and verified final items on the integrated server.
+
+| Feature | Verified on 26.2 |
+| --- | --- |
+| Slot reservations | Tapping R reserved different hotbar slots for Fortune and Silk Touch. Withdrawing the two tools from a chest in reverse order sent each to its own slot. A dropped shovel reached its reserved slot during offhand refill. |
+| Sorting | Sorting gave the Fortune pickaxe its exact reservation even though it already occupied a broader matching slot. Stacks of 40 and 30 stone became 64 and 6. |
+| Hand refill | Using the last offhand torch refilled 23 in Instant mode. Extra right-click waited for another press and then refilled 19. Main-hand refill took 7 blocks from another hotbar slot. Manually dropping the last torch kept the 8 spares in place. The HUD showed a total of 12 for 5 held plus 7 in the backpack. |
+| Multi-step crafting | Both single-then-Shift and direct Shift-click produced 5 hoppers from 12 logs and 3 iron blocks. Selecting Oak Boat once produced 3 individually stored boats and 1 leftover plank from 4 logs, even when another inventory slot changed between crafts. |
+
+The 26.2 build passed 172 automated tests. Remote multiplayer playtesting of this port remains pending.
 
 ## Verification status
 
