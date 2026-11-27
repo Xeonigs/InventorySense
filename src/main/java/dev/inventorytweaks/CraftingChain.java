@@ -1,6 +1,8 @@
 package dev.inventorytweaks;
 
 import net.minecraft.client.Minecraft;
+import com.google.common.base.Suppliers;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,8 +28,8 @@ public final class CraftingChain {
     record Batch(ItemStack output, List<Placement> placements, List<Deposit> deposits) {}
 
     private record Preview(AbstractCraftingMenu menu, Screen screen, Book book, CraftPlanner.Recipe target,
-                           List<RecipeCollection> recipes, ItemStack[] inventory, ReservationRule[] rules, ItemStack cursor, Run single, Run bulk,
-                           List<ItemStack> materials, List<ItemStack> bulkMaterials) {
+                           List<RecipeCollection> recipes, ItemStack[] inventory, ReservationRule[] rules, ItemStack cursor,
+                           Run single, List<ItemStack> materials, Supplier<Bulk> bulk) {
         boolean valid(Minecraft mc) {
             if (!playing(mc, menu) || mc.gui.screen() != screen || !ItemStack.matches(cursor, menu.getCarried())
                     || menu.getResultSlot().hasItem() || menu.getInputGridSlots().stream().anyMatch(Slot::hasItem)) return false;
@@ -51,6 +53,7 @@ public final class CraftingChain {
     private final PickupBatch.Click clicks;
 
     record Run(List<Batch> batches, ItemStack[] inventory, int crafts) {}
+    private record Bulk(Run run, List<ItemStack> materials) {}
 
     CraftingChain(AbstractCraftingMenu menu, Run plan, Inventory inventory, Reservations homes, PickupBatch.Click clicks) {
         this.inventory = inventory;
@@ -222,9 +225,11 @@ public final class CraftingChain {
         if (single.crafts == 0) return null;
         var rules = new ReservationRule[options.slots.length];
         for (int i = 0; i < rules.length; i++) rules[i] = options.homes.rule(i);
-        var bulk = planRun(steps, target, options.planner, options.slots, options.homes, true);
         return new Preview(menu, mc.gui.screen(), book, target, book.collections, options.slots, rules, menu.getCarried().copy(),
-                single, bulk, materials(single.batches), materials(bulk.batches));
+                single, materials(single.batches), Suppliers.memoize(() -> {
+                    var run = planRun(steps, target, options.planner, options.slots, options.homes, true);
+                    return new Bulk(run, materials(run.batches));
+                }));
     }
 
     private static void prepareNext(Minecraft mc, Preview previous) {
@@ -270,10 +275,10 @@ public final class CraftingChain {
         if (slot != preview.menu.getResultSlot()) return List.of(icon.getHoverName(), Component.translatable("inventorytweaks.craft.ingredient"));
         List<Component> lines = new ArrayList<>();
         lines.add(icon.getHoverName());
-        boolean bulk = Minecraft.getInstance().hasShiftDown();
-        lines.add(bulk ? Component.translatable("inventorytweaks.craft.bulk", preview.bulk.crafts * icon.getCount())
+        var bulk = Minecraft.getInstance().hasShiftDown() ? preview.bulk.get() : null;
+        lines.add(bulk != null ? Component.translatable("inventorytweaks.craft.bulk", bulk.run.crafts * icon.getCount())
                 : Component.translatable("inventorytweaks.craft.preview"));
-        for (var material : bulk ? preview.bulkMaterials : preview.materials)
+        for (var material : bulk != null ? bulk.materials : preview.materials)
             lines.add(Component.translatable("inventorytweaks.craft.amount", material.getCount(), material.getHoverName()));
         return lines;
     }
@@ -285,7 +290,7 @@ public final class CraftingChain {
         var selected = preview;
         if (selected == null) return true;
         preview = null;
-        var run = shift ? selected.bulk : selected.single;
+        var run = shift ? selected.bulk.get().run : selected.single;
         if (run.crafts == 0) {
             mc.player.sendOverlayMessage(Component.translatable("inventorytweaks.craft.space"));
             preview = selected;

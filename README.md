@@ -4,7 +4,7 @@ Client-side slot reservations, sorting, hotbar refill and multi-step crafting fo
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.5.0.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.5.1.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -34,7 +34,7 @@ Click **Sort by:** to cycle through **Item ID → Name → Custom**. An older Ra
 
 For a custom order, click **Choose items**. Click item icons from the selected side, or use **Add storage contents** or **Add inventory contents** to start with its current slot order. Each item type appears once. **All items** lets you browse items you do not have, with an optional partial-name search. Select a priority row and use **Up**, **Down** or **Remove**. Choose **Done**, then **Save and sort**. Player inventory and storage remember their last choices separately.
 
-Sort puts matching items into their reservations, even if something else occupies the slot. For example, if dirt is in your Fortune slot and the Fortune pickaxe is in your backpack, sorting moves the pickaxe home and sorts the dirt with your other items. An empty reservation with no matching item stays free.
+Sort puts matching items into their reservations, even if something else occupies the slot. For example, if dirt is in your Fortune slot and the Fortune pickaxe is in your backpack, sorting moves the pickaxe home and sorts the dirt with your other items. If the only Fortune pickaxe is already in an “any diamond pickaxe” slot, Sort moves it to the exact Fortune reservation. A second matching pickaxe can fill the broader slot. An empty reservation with no matching item stays free.
 
 Sort tops up matching reserved stacks first, then combines compatible stacks up to their normal limit. For example, 40 and 30 stone become 64 and 6. Different item components, such as custom names, keep stacks separate. The remaining stacks follow your chosen order, starting in the backpack for a player sort. Set down anything on your cursor before sorting. If the server changes the inventory while sorting, tap the key again to sort the updated contents.
 
@@ -101,7 +101,7 @@ Every ender chest on the same server, including those in other dimensions, uses 
 
 At a crafting table, open the recipe book with an empty grid and cursor. With **two oak logs and one iron block**, click **Hopper**. Faded icons show the materials in the grid and a hopper in the result slot. Your stacks stay in your inventory. Hover over the hopper to see the materials and quantities.
 
-Click the previewed hopper once per hopper you want. Each click adds one recipe batch to your cursor and refreshes the grid preview using the remaining supplies. When your cursor stack is full, place it in your inventory and keep clicking. Repeated crafting with items on the cursor uses an unused, empty, unreserved player slot temporarily. If none is available, place the cursor stack in your inventory to continue. **Hold Shift over the result** to see how many you can store and the total materials needed. **Shift-click** to craft that quantity. For example, 12 oak logs and 3 iron blocks yield **5 hoppers**, with 2 logs and 2 ingots left over. You can browse or close the screen before confirming. A change to your supplies clears the preview.
+Click the previewed hopper once per hopper you want. Each click adds one recipe batch to your cursor and refreshes the grid preview using the remaining supplies. When your cursor stack is full, place it in your inventory and keep clicking. Repeated crafting with items on the cursor uses an unused, empty, unreserved player slot temporarily. If none is available, place the cursor stack in your inventory to continue. **Hold Shift over the result** to calculate how many you can store and the total materials needed. The book reuses that calculation for the current preview. **Shift-click** to craft that quantity. For example, 12 oak logs and 3 iron blocks yield **5 hoppers**, with 2 logs and 2 ingots left over. You can browse or close the screen before confirming. A change to your supplies clears the preview.
 
 Confirming a multi-step recipe sends the whole sequence of ordinary crafting clicks in order. You can immediately pick up or move the output. The client predicts the intermediate results from your unlocked recipes, and the server computes the actual results. If the server has different inventory contents or recipe behavior, its corrections take effect. Closing the screen after confirmation cannot recall clicks already sent.
 
@@ -117,7 +117,7 @@ All steps must be unlocked crafting recipes that fit the open grid. The planner 
 
 ## Hotbar refill
 
-Place the last torch from your offhand, use your last main-hand block, or finish another stack in either hand. **Instant** (the default) refills the same hand as soon as the server confirms it is empty. Refill first looks for the largest identical stack in an unreserved backpack slot. If none is available, it takes the largest identical stack from another unreserved hotbar slot. Your selected slot stays selected, and refilling your offhand leaves the stack in your main hand alone. Item names and other stack data must match. Any reservation on the destination slot must accept the item.
+Place the last torch from your offhand, use your last main-hand block, or finish another stack in either hand. **Instant** (the default) refills the same hand as soon as the server confirms it is empty. A ground pickup moving to its reservation lets a pending refill continue, including in Extra right-click mode. Refill first looks for the largest identical stack in an unreserved backpack slot. If none is available, it takes the largest identical stack from another unreserved hotbar slot. Your selected slot stays selected, and refilling your offhand leaves the stack in your main hand alone. Item names and other stack data must match. Any reservation on the destination slot must accept the item.
 
 Open **Inventory Tweaks → Settings → Hotbar refill** to cycle modes. **Extra right-click** leaves your hand empty until you press Use again. That press retrieves the stack. **Off** leaves refilling to you. Dropping or moving a stack by hand leaves its slot alone, and a leftover item such as a glass bottle keeps its place.
 
@@ -133,7 +133,7 @@ Bows show how many regular, spectral and tipped arrows you carry across your hot
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.5.0.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.5.1.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

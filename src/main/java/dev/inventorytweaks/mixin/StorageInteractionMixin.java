@@ -70,10 +70,16 @@ abstract class StorageInteractionMixin {
     }
     @Inject(method = "handleContainerInput", at = @At("HEAD"))
     private void inventorytweaks$manualClick(int menuId, int slot, int button, ContainerInput input, Player player, CallbackInfo ci) {
-        HotbarRefill.containerInput();
+        var connection = Minecraft.getInstance().getConnection();
+        boolean refillSwap = HotbarRefill.isSendingSwap();
+        if (!refillSwap && !(connection instanceof PickupBatch.Session pickups && pickups.inventorytweaks$isRoutingPickup()))
+            HotbarRefill.cancelBoth();
         dev.inventorytweaks.CraftingChain.beforeContainerClick(player.containerMenu, slot, input);
-        if (Minecraft.getInstance().getConnection() instanceof PickupBatch.Session session) {
-            if (input == ContainerInput.THROW) session.inventorytweaks$droppedFrom(slot);
+        if (connection instanceof PickupBatch.Session session) {
+            if (refillSwap) {
+                session.inventorytweaks$forgetSlot(slot);
+                player.containerMenu.findSlot(player.getInventory(), button).ifPresent(session::inventorytweaks$forgetSlot);
+            } else if (input == ContainerInput.THROW) session.inventorytweaks$forgetSlot(slot);
             else session.inventorytweaks$cancelPickups();
         }
     }

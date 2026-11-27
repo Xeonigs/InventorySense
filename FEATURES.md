@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 27 November 2026. Covers version 0.5.0, including ground pickups that merge into existing stacks.
+Updated 27 November 2026. Covers version 0.5.1, including exact-first sorting, on-demand bulk crafting and pickup/refill timing.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 169 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 172 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -330,3 +330,9 @@ A regression test checks that the quick search defers this six-layer recipe, tha
 - **In-game passed.** The player placed 12 cobblestone in hotbar slot 1, reserved for a Silk Touch pickaxe. Picking up five left 17 in that slot and the cobblestone reservation empty. With a chest open, collecting another 49 filled the stack to 64 and sent the two excess blocks to the cobblestone reservation. The integrated server confirmed the counts and that the chest stayed empty.
 - **In-game passed.** Five cobblestone merged into an ordinary backpack stack of 12 and stayed there. With an empty inventory, a fresh pickup of five went to the cobblestone reservation. The pickaxe still returned to its original reservation.
 - **Automated passed.** Tests cover either order of pickup notices and slot updates, a receipt split across a merge and an empty slot, delayed notices for multiple stacks of the same item, unchanged pickup display for merged units, and a matching offhand reservation.
+
+## 0.5.1 Exact reservations, Shift crafting and refill timing
+
+- **Sorting.** The local survival driver pressed the sort key with a Fortune pickaxe occupying an “any diamond pickaxe” slot. The server confirmed the sole tool moved to its exact reservation. Automated tests cover either slot order, equal-priority occupied homes and filling both reservations with two different picks.
+- **Crafting.** A test driver counted planning calls while using the release JAR. Recipe selection and the next normal result click each planned one batch. Shift-hovering the result calculated the remaining four hoppers once. Repeated Shift hovers and the subsequent Shift-click reused that calculation. In a separate selection, Shift-clicking directly calculated the bulk quantity on that click. The integrated server confirmed five hoppers in both trials.
+- **Offhand refill.** Local survival reproduced the interruption on 0.5.0 in Instant and Extra right-click. In both runs the shovel reached its reservation and the offhand stayed empty. On 0.5.1 the same tests confirmed the placed torch, shovel in its reserved slot, unchanged main-hand pickaxe, empty backpack donor and empty cursor. Instant put 23 torches in the offhand. Extra right-click waited for the press and put 19 torches there. Remote multiplayer timing remains unverified.

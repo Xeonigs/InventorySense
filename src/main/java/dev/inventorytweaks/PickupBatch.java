@@ -17,8 +17,9 @@ import java.util.LinkedList;
 /** Matches local pickup notifications to server-reported increases in player inventory slots. */
 public final class PickupBatch {
     public interface Session {
+        boolean inventorytweaks$isRoutingPickup();
         void inventorytweaks$cancelPickups();
-        void inventorytweaks$droppedFrom(int menuSlot);
+        void inventorytweaks$forgetSlot(int menuSlot);
         ItemStack[] inventorytweaks$preview();
     }
     public interface Click {

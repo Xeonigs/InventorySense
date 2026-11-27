@@ -33,8 +33,8 @@ public final class HotbarRefill {
         OFFHAND.cancel();
     }
 
-    public static void containerInput() {
-        if (!MAIN.sendingSwap && !OFFHAND.sendingSwap) cancelBoth();
+    public static boolean isSendingSwap() {
+        return MAIN.sendingSwap || OFFHAND.sendingSwap;
     }
 
     private int handSlot(LocalPlayer player) {

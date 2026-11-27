@@ -93,14 +93,17 @@ public final class InventorySort {
             int index = slot.getContainerSlot();
             List<Integer> choices = available.stream().filter(i -> !layout.get(i).isEmpty()
                     && homes.rank(index, layout.get(i)) < ReservationRule.ORDINARY && slot.mayPlace(layout.get(i)))
-                    .sorted(Comparator.comparingInt(i -> homes.rank(index, layout.get(i)))).toList();
+                    .sorted(Comparator.<Integer>comparingInt(i -> homes.rank(index, layout.get(i)))
+                            .thenComparing(i -> i != dest)).toList();
             if (choices.isEmpty()) continue;
             var home = new Home(dest, choices, homes.rank(index, layout.get(choices.getFirst())));
-            // Keep an already filled home unless another matching stack can replace its occupant.
-            if (choices.contains(dest)) owners[dest] = home;
-            else waiting.add(home);
+            waiting.add(home);
         }
-        waiting.sort(Comparator.comparingInt(Home::bestRank).thenComparingInt(h -> h.candidates().size()));
+        // Claim exact homes first even when the only match is sitting in a broader home.
+        // Among equally specific homes, keep existing matches before filling empty ones.
+        waiting.sort(Comparator.comparingInt(Home::bestRank)
+                .thenComparing(h -> h.candidates().getFirst() != h.index())
+                .thenComparingInt(h -> h.candidates().size()));
         for (Home home : waiting) assign(home, owners, new boolean[slots.size()]);
 
         var origins = new ArrayList<Integer>();

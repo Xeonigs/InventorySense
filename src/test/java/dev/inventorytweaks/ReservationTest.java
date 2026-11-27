@@ -572,6 +572,29 @@ class ReservationTest {
         assertEquals(21, menu.getSlot(4).getItem().getCount());
     }
 
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void exactHomeWinsTheOnlyToolEvenIfTheBroadHomeAlreadyContainsIt(boolean exactFirst) {
+        var menu = new InventoryMenu(inventory, false, player);
+        int exact = exactFirst ? 0 : 8;
+        int broad = exactFirst ? 8 : 0;
+        homes.set(broad, ReservationRule.type(Items.DIAMOND_PICKAXE));
+        homes.toggle(exact, fortune);
+        inventory.setItem(broad, fortune.copy());
+        sort(menu, false, homes, InventorySort.Mode.ID);
+        assertTrue(ItemStack.matches(fortune, inventory.getItem(exact)));
+        assertTrue(inventory.getItem(broad).isEmpty());
+    }
+
+    @Test void equallySpecificEnderChestHomesKeepAnAlreadyPlacedTool() {
+        var menu = storageMenu("chest");
+        homes.toggle(0, fortune);
+        homes.toggle(12, fortune);
+        menu.getSlot(12).set(fortune.copy());
+        sort(menu, true, homes, InventorySort.Mode.ID);
+        assertTrue(menu.getSlot(0).getItem().isEmpty());
+        assertTrue(ItemStack.matches(fortune, menu.getSlot(12).getItem()));
+    }
+
     @Test void alreadyFilledFlexibleHomeCanReleaseTheOnlyExactMatch() {
         var menu = new InventoryMenu(inventory, false, player);
         homes.set(0, ReservationRule.type(Items.DIAMOND_PICKAXE));

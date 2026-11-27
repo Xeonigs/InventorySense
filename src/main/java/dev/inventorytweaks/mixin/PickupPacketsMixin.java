@@ -70,7 +70,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
             inventorytweaks$batch.updated(slot.getContainerSlot(), slot.getItem(), received);
     }
 
-    @Override public void inventorytweaks$droppedFrom(int menuSlot) {
+    @Override public void inventorytweaks$forgetSlot(int menuSlot) {
         if (inventorytweaks$routing || inventorytweaks$menu == null || menuSlot < 0
                 || menuSlot >= inventorytweaks$menu.slots.size()) return;
         Slot slot = inventorytweaks$menu.getSlot(menuSlot);
@@ -86,6 +86,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
     @Unique private final PickupBatch inventorytweaks$batch = new PickupBatch();
     @Unique private AbstractContainerMenu inventorytweaks$menu;
     @Unique private boolean inventorytweaks$routing;
+    @Override public boolean inventorytweaks$isRoutingPickup() { return inventorytweaks$routing; }
     @Unique private AbstractContainerMenu inventorytweaks$lastSnapshotMenu;
 
     @Override public ItemStack[] inventorytweaks$preview() {

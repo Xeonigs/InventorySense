@@ -1,5 +1,11 @@
 # Inventory Tweaks changelog
 
+## 0.5.1 — Sorting, crafting and refill polish
+
+- Sort gives a scarce item to its exact reservation even when it already occupies a broader matching slot. Equally specific homes prefer to keep their occupants.
+- Selecting a multi-step recipe or clicking its result normally plans one batch. Holding Shift over the result or Shift-clicking it calculates the bulk plan on demand. Further Shift hovers and the Shift-click share that plan until the preview changes.
+- Picking up a tool that moves to its reservation preserves a pending hand refill, including a refill waiting for an extra right-click.
+
 ## 0.5.0 — Keep ground pickups in existing stacks
 
 - When a pickup adds to an existing stack, all of it stays in place, including in an ordinary slot or a slot reserved for another item.
