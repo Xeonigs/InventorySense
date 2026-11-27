@@ -1,10 +1,10 @@
 package dev.inventorytweaks;
 
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.*;
 
@@ -12,7 +12,7 @@ import java.util.Set;
 
 public final class HotbarCounts {
     public static final int HIDDEN = -1;
-    private static final Identifier DIGITS = Identifier.fromNamespaceAndPath("inventorytweaks", "textures/gui/block_count_digits.png");
+    private static final ResourceLocation DIGITS = ResourceLocation.fromNamespaceAndPath("inventorytweaks", "textures/gui/block_count_digits.png");
     // Vanilla implements these one-use interactions in item or block code rather than a stack component.
     private static final Set<Item> USE_SUPPLIES = Set.of(Items.ENDER_PEARL, Items.ENDER_EYE, Items.END_CRYSTAL,
             Items.BONE_MEAL, Items.HONEYCOMB, Items.INK_SAC, Items.GLOW_INK_SAC, Items.NAME_TAG,
@@ -52,12 +52,12 @@ public final class HotbarCounts {
     }
 
     /** A native 3 by 5 pixel font stays legible even at GUI scale 1. */
-    public static void draw(GuiGraphicsExtractor graphics, int x, int y, int total) {
+    public static void draw(GuiGraphics graphics, int x, int y, int total) {
         String label = Integer.toString(total);
         graphics.fill(x - 1, y - 1, x + label.length() * 4, y + 5, 0xD9263034);
         for (int i = 0; i < label.length(); i++) {
             int digit = label.charAt(i) - '0';
-            graphics.blit(RenderPipelines.GUI_TEXTURED, DIGITS, x + 4 * i, y, digit * 4, 0, 3, 5, 40, 5);
+            graphics.blit(RenderType::guiTextured, DIGITS, x + 4 * i, y, digit * 4, 0, 3, 5, 40, 5);
         }
     }
 }

@@ -1,6 +1,6 @@
 package dev.inventorytweaks;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -53,19 +53,19 @@ public final class SettingsScreen extends Screen {
                 Component.translatable("inventorytweaks.settings.recipes." + mode));
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
-        super.extractRenderState(g, x, y, delta);
-        g.centeredText(font, title, width / 2, height / 2 - 96, 0xFFFFFFFF);
+    @Override public void render(GuiGraphics g, int x, int y, float delta) {
+        super.render(g, x, y, delta);
+        g.drawCenteredString(font, title, width / 2, height / 2 - 96, 0xFFFFFFFF);
         hint(g, "inventorytweaks.settings.hint", height / 2 - 53);
         hint(g, refillKey() + ".hint", height / 2 - 7);
         hint(g, "inventorytweaks.settings.recipes.hint", height / 2 + 39);
-        if (saveFailed) g.centeredText(font, Component.translatable("inventorytweaks.settings.save_failed"),
+        if (saveFailed) g.drawCenteredString(font, Component.translatable("inventorytweaks.settings.save_failed"),
                 width / 2, height / 2 + 61, 0xFFFF9999);
     }
 
-    private void hint(GuiGraphicsExtractor g, String key, int lineY) {
+    private void hint(GuiGraphics g, String key, int lineY) {
         for (var line : font.split(Component.translatable(key), Math.min(300, width - 20))) {
-            g.centeredText(font, line, width / 2, lineY, 0xFFDDDDDD);
+            g.drawCenteredString(font, line, width / 2, lineY, 0xFFDDDDDD);
             lineY += font.lineHeight;
         }
     }

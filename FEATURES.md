@@ -1,8 +1,19 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 27 November 2026. Covers the Minecraft 26.1-series port of 1.0.0. The tables below preserve test results from the earlier 26.2 and 26.3 builds.
+Updated 27 November 2026. Covers the Minecraft 1.21.4 port of 1.0.0. The older sections retain their original Minecraft versions and test results.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
+
+## Minecraft 1.21.4 survival verification
+
+The production Fabric client ran with InventoryTweaks 1.0.0, Fabric Loader 0.19.5 and a separate test driver in a disposable survival world. Its integrated server confirmed all four outcomes.
+
+- A diamond shovel collected from the ground arrived in reserved hotbar slot 5.
+- Sorting merged stacks of 40 and 30 stone into stacks of 64 and 6.
+- Placing the last cobblestone in the main hand refilled it with the 11 remaining cobblestone from the backpack. The placed block existed on the server.
+- The crafting table used two logs and an iron block to make a hopper. The hopper was deposited in the requested inventory slot with four iron ingots left and the cursor empty.
+
+The Java 21 unit suite passed all 173 cases. A bytecode audit also found all 26 explicit injection targets in the production game. This port was tested locally. The 26.x results below describe separate runs.
 
 ## Minecraft 26.1-series survival verification
 

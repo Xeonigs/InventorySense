@@ -7,7 +7,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
@@ -38,7 +38,7 @@ public final class HotbarRefill {
     }
 
     private int handSlot(LocalPlayer player) {
-        return hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : player.getInventory().getSelectedSlot();
+        return hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : player.getInventory().selected;
     }
 
     private static boolean playing(Minecraft mc) {
@@ -131,7 +131,7 @@ public final class HotbarRefill {
     private static int largestSource(Inventory inventory, Reservations homes, ItemStack sample, int start, int end) {
         int best = -1;
         for (int i = start; i < end; i++) {
-            if (i == inventory.getSelectedSlot() || homes.rule(i) != null) continue;
+            if (i == inventory.selected || homes.rule(i) != null) continue;
             var stack = inventory.getItem(i);
             if (ItemStack.isSameItemSameComponents(sample, stack)
                     && (best < 0 || stack.getCount() > inventory.getItem(best).getCount())) best = i;
@@ -149,7 +149,7 @@ public final class HotbarRefill {
         if (menuSlot < 0) return;
         sendingSwap = true;
         try {
-            mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot, destination, ContainerInput.SWAP, player);
+            mc.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, menuSlot, destination, ClickType.SWAP, player);
         } finally {
             sendingSwap = false;
         }

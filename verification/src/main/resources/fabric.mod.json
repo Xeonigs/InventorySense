@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "inventorytweaks_verification",
+  "version": "1",
+  "name": "InventoryTweaks survival verification",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "verify.SurvivalCheck"
+    ]
+  },
+  "mixins": [
+    "verification.mixins.json"
+  ]
+}

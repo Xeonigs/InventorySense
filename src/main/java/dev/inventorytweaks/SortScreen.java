@@ -1,11 +1,11 @@
 package dev.inventorytweaks;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.InventoryMenu;
 import java.util.List;
@@ -103,29 +103,29 @@ public final class SortScreen extends Screen {
 
     @Override public void tick() { if (!valid()) minecraft.setScreen(null); }
     @Override public boolean isPauseScreen() { return false; }
-    @Override public boolean keyPressed(KeyEvent event) {
-        return (openingBindDown && ClientReservations.SORT.matches(event)) || super.keyPressed(event);
+    @Override public boolean keyPressed(int key, int scan, int mods) {
+        return (openingBindDown && ClientReservations.SORT.matches(key, scan)) || super.keyPressed(key, scan, mods);
     }
-    @Override public boolean keyReleased(KeyEvent event) {
-        if (openingBindDown && ClientReservations.SORT.matches(event)) { openingBindDown = false; return true; }
-        return super.keyReleased(event);
+    @Override public boolean keyReleased(int key, int scan, int mods) {
+        if (openingBindDown && ClientReservations.SORT.matches(key, scan)) { openingBindDown = false; return true; }
+        return super.keyReleased(key, scan, mods);
     }
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (openingBindDown && ClientReservations.SORT.matchesMouse(event)) { openingBindDown = false; return true; }
-        return super.mouseReleased(event);
+    @Override public boolean mouseReleased(double x, double y, int button) {
+        if (openingBindDown && ClientReservations.SORT.matchesMouse(button)) { openingBindDown = false; return true; }
+        return super.mouseReleased(x, y, button);
     }
     @Override public void onClose() { minecraft.setScreen(valid() ? parent : null); }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        super.extractRenderState(g, mx, my, delta);
-        g.centeredText(font, title, width / 2, top + 3, 0xFFFFFFFF);
+    @Override public void render(GuiGraphics g, int mx, int my, float delta) {
+        super.render(g, mx, my, delta);
+        g.drawCenteredString(font, title, width / 2, top + 3, 0xFFFFFFFF);
         if (mode == InventorySort.Mode.CUSTOM) {
-            g.text(font, "Order name", left, top + 90, 0xFFDDDDDD);
+            g.drawString(font, "Order name", left, top + 90, 0xFFDDDDDD);
         } else {
             String hint = mode == InventorySort.Mode.ID ? "By namespaced item ID, A to Z." : "By displayed item name, A to Z.";
-            g.centeredText(font, Component.literal(hint), width / 2, top + 88, 0xFFDDDDDD);
+            g.drawCenteredString(font, Component.literal(hint), width / 2, top + 88, 0xFFDDDDDD);
         }
-        if (!error.isEmpty()) g.centeredText(font, Component.literal(font.plainSubstrByWidth(error, 280)),
+        if (!error.isEmpty()) g.drawCenteredString(font, Component.literal(font.plainSubstrByWidth(error, 280)),
                 width / 2, top + 158, 0xFFFF9999);
     }
 }

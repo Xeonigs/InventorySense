@@ -25,19 +25,19 @@ public final class ArmorEquipSync {
 
     public static void use(Minecraft mc, LocalPlayer player) {
         Inventory inventory = player.getInventory();
-        ItemStack held = inventory.getSelectedItem().copy();
+        ItemStack held = inventory.getSelected().copy();
         var wearable = held.get(DataComponents.EQUIPPABLE);
         mc.gameMode.useItem(player, InteractionHand.MAIN_HAND);
         if (wearable == null || !(player.connection instanceof Session session)) return;
         int armor = wearable.slot().getIndex(Inventory.INVENTORY_SIZE);
         if (!ItemStack.matches(held.copyWithCount(1), inventory.getItem(armor))
-                || inventory.getSelectedItem().getCount() != held.getCount() - 1) return;
+                || inventory.getSelected().getCount() != held.getCount() - 1) return;
         int sequence = ((ClientLevelAccessor)mc.level).inventorytweaks$prediction().currentSequence();
         session.inventorytweaks$equipSync().equipped(inventory, armor, sequence);
     }
 
     public void equipped(Inventory inventory, int armor, int sequence) {
-        int hand = inventory.getSelectedSlot();
+        int hand = inventory.selected;
         for (Equip earlier : pending) {
             earlier.laterClicks().set(hand);
             earlier.laterClicks().set(armor);

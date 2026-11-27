@@ -21,9 +21,9 @@ final class HeldWithdrawal {
             }
             int destination = target.getContainerSlot();
             if (target.container == inventory && Inventory.isHotbarSlot(destination)) {
-                click.send(source.index, destination, ContainerInput.SWAP);
+                click.send(source.index, destination, ClickType.SWAP);
             } else if (source.container == inventory && Inventory.isHotbarSlot(source.getContainerSlot())) {
-                click.send(target.index, source.getContainerSlot(), ContainerInput.SWAP);
+                click.send(target.index, source.getContainerSlot(), ClickType.SWAP);
             } else {
                 // An ender chest slot can have the same numeric index as a hotbar slot.
                 // Keep the relay on the player's side when depositing into storage.
@@ -108,7 +108,7 @@ final class HeldWithdrawal {
     }
 
     private static void swapOffhand(PickupBatch.Click click, Slot slot) {
-        click.send(slot.index, Inventory.SLOT_OFFHAND, ContainerInput.SWAP);
+        click.send(slot.index, Inventory.SLOT_OFFHAND, ClickType.SWAP);
     }
 
     private static boolean canHold(Slot slot, ItemStack stack) {

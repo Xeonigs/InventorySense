@@ -63,10 +63,10 @@ abstract class CraftingBookMixin {
     }
 
     @Inject(method = "tryPlaceRecipe", at = @At("HEAD"), cancellable = true)
-    private void inventorytweaks$craft(RecipeCollection collection, RecipeDisplayId id, boolean shift,
+    private void inventorytweaks$craft(RecipeCollection collection, RecipeDisplayId id,
                                        CallbackInfoReturnable<Boolean> ci) {
         CraftingChain.manualInput();
-        if (!shift && menu instanceof AbstractCraftingMenu crafting && inventorytweaks$allowsRecipes()
+        if (!net.minecraft.client.gui.screens.Screen.hasShiftDown() && menu instanceof AbstractCraftingMenu crafting && inventorytweaks$allowsRecipes()
                 && collection.getRecipes().stream().anyMatch(entry -> entry.id().equals(id) && !entry.canCraft(stackedContents))
                 && CraftingChain.prepare(Minecraft.getInstance(), crafting, inventorytweaks$book, id)) {
             ghostSlots.clear();
