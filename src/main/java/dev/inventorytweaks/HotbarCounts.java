@@ -1,7 +1,7 @@
 package dev.inventorytweaks;
 
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -52,7 +52,7 @@ public final class HotbarCounts {
     }
 
     /** A native 3 by 5 pixel font stays legible even at GUI scale 1. */
-    public static void draw(GuiGraphicsExtractor graphics, int x, int y, int total) {
+    public static void draw(GuiGraphics graphics, int x, int y, int total) {
         String label = Integer.toString(total);
         graphics.fill(x - 1, y - 1, x + label.length() * 4, y + 5, 0xD9263034);
         for (int i = 0; i < label.length(); i++) {

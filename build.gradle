@@ -1,12 +1,12 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 }
 
 base {
     archivesName = 'InventoryTweaks'
 }
 
-jar { archiveClassifier = 'mc26.1.x' }
+remapJar { archiveClassifier = "mc${minecraft_version}" }
 
 repositories {
     exclusiveContent {
@@ -16,14 +16,15 @@ repositories {
 }
 
 dependencies {
-    compileOnly('com.terraformersmc:modmenu:18.0.2') { transitive = false }
+    modCompileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     // Bundle only the Fabric modules used by the client, including Resource Loader's base dependency.
-    ['fabric-key-mapping-api-v1:2.0.4+e2bdee784c',
-     'fabric-resource-loader-v1:2.0.10+7c44c7324c',
-     'fabric-api-base:2.0.3+ece063234c'].each { module ->
-        implementation include("net.fabricmc.fabric-api:${module}")
+    ["fabric-key-binding-api-v1:${keybinding_version}",
+     "fabric-resource-loader-v1:${resources_version}",
+     "fabric-api-base:${api_base_version}"].each { module ->
+        modImplementation include("net.fabricmc.fabric-api:${module}")
     }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
     testImplementation 'org.mockito:mockito-core:5.21.0'
@@ -31,9 +32,9 @@ dependencies {
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
-tasks.withType(JavaCompile).configureEach { options.release = 25 }
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
 test { useJUnitPlatform() }
 
 processResources {

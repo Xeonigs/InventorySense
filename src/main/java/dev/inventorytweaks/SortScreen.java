@@ -1,6 +1,6 @@
 package dev.inventorytweaks;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -116,16 +116,16 @@ public final class SortScreen extends Screen {
     }
     @Override public void onClose() { minecraft.setScreen(valid() ? parent : null); }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        super.extractRenderState(g, mx, my, delta);
-        g.centeredText(font, title, width / 2, top + 3, 0xFFFFFFFF);
+    @Override public void render(GuiGraphics g, int mx, int my, float delta) {
+        super.render(g, mx, my, delta);
+        g.drawCenteredString(font, title, width / 2, top + 3, 0xFFFFFFFF);
         if (mode == InventorySort.Mode.CUSTOM) {
-            g.text(font, "Order name", left, top + 90, 0xFFDDDDDD);
+            g.drawString(font, "Order name", left, top + 90, 0xFFDDDDDD);
         } else {
             String hint = mode == InventorySort.Mode.ID ? "By namespaced item ID, A to Z." : "By displayed item name, A to Z.";
-            g.centeredText(font, Component.literal(hint), width / 2, top + 88, 0xFFDDDDDD);
+            g.drawCenteredString(font, Component.literal(hint), width / 2, top + 88, 0xFFDDDDDD);
         }
-        if (!error.isEmpty()) g.centeredText(font, Component.literal(font.plainSubstrByWidth(error, 280)),
+        if (!error.isEmpty()) g.drawCenteredString(font, Component.literal(font.plainSubstrByWidth(error, 280)),
                 width / 2, top + 158, 0xFFFF9999);
     }
 }

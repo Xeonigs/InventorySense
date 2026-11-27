@@ -11,5 +11,5 @@
     "modmenu": ["dev.inventorytweaks.ModMenuIntegration"]
   },
   "mixins": ["inventorytweaks.client.mixins.json"],
-  "depends": { "minecraft": ["26.1", "26.1.1", "${minecraft}"], "fabricloader": ">=${loader}", "java": ">=25" }
+  "depends": { "minecraft": "${minecraft}", "fabricloader": ">=${loader}", "java": ">=21" }
 }

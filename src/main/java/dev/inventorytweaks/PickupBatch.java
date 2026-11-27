@@ -5,7 +5,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import java.util.ArrayDeque;
@@ -22,8 +22,8 @@ public final class PickupBatch {
         ItemStack[] inventorytweaks$preview();
     }
     public interface Click {
-        void send(int menuSlot, int button, ContainerInput action);
-        default void pickup(int menuSlot, int button) { send(menuSlot, button, ContainerInput.PICKUP); }
+        void send(int menuSlot, int button, ClickType action);
+        default void pickup(int menuSlot, int button) { send(menuSlot, button, ClickType.PICKUP); }
     }
     private static final int MAX_AGE = 20;
     private record Receipt(ItemStack remaining, int expires, boolean offhandEligible) {}
@@ -429,8 +429,8 @@ public final class PickupBatch {
     }
 
     private static boolean hotbarSwap(Slot source, Slot target, Click click) {
-        if (target.getContainerSlot() < 9) click.send(source.index, target.getContainerSlot(), ContainerInput.SWAP);
-        else if (source.getContainerSlot() < 9) click.send(target.index, source.getContainerSlot(), ContainerInput.SWAP);
+        if (target.getContainerSlot() < 9) click.send(source.index, target.getContainerSlot(), ClickType.SWAP);
+        else if (source.getContainerSlot() < 9) click.send(target.index, source.getContainerSlot(), ClickType.SWAP);
         else return false;
         return true;
     }

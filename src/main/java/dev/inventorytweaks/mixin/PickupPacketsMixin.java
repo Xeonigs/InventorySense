@@ -183,7 +183,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
             inventorytweaks$routing = true;
             try {
                 var homes = ClientReservations.store(mc);
-                PickupBatch.Click click = (id, button, action) -> mc.gameMode.handleContainerInput(
+                PickupBatch.Click click = (id, button, action) -> mc.gameMode.handleInventoryMouseClick(
                         player.containerMenu.containerId, id, button, action, player);
                 Runnable useHeld = () -> ArmorEquipSync.use(mc, player);
                 if (immediate) inventorytweaks$batch.routeImmediate(player, player.containerMenu, homes, click, useHeld);
