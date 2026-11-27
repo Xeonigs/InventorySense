@@ -7,7 +7,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
@@ -38,7 +38,7 @@ public final class HotbarRefill {
     }
 
     private int handSlot(LocalPlayer player) {
-        return hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : player.getInventory().getSelectedSlot();
+        return hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : player.getInventory().selected;
     }
 
     private static boolean playing(Minecraft mc) {
@@ -54,12 +54,11 @@ public final class HotbarRefill {
             return ItemStack.EMPTY;
         var stack = mc.player.getItemInHand(hand);
         return stack.getCount() == 1 && (stack.getMaxStackSize() > 1 || stack.getItem() instanceof BlockItem
-                || stack.has(DataComponents.CONSUMABLE)) ? stack.copy() : ItemStack.EMPTY;
+                || ItemBehavior.consumable(stack)) ? stack.copy() : ItemStack.EMPTY;
     }
 
     public void afterUse(Minecraft mc, ItemStack before, InteractionResult result) {
-        if (before.isEmpty() || !(result instanceof InteractionResult.Success success)
-                || !success.wasItemInteraction() || !playing(mc)) return;
+        if (before.isEmpty() || !ItemBehavior.used(result) || !playing(mc)) return;
         owner = mc.player;
         level = mc.level;
         target = handSlot(owner);
@@ -123,15 +122,15 @@ public final class HotbarRefill {
     static int source(Inventory inventory, Reservations homes, int target, ItemStack sample) {
         if (sample.isEmpty() || !inventory.getItem(target).isEmpty() || homes.rank(target, sample) > ReservationRule.ORDINARY)
             return -1;
-        int backpack = largestSource(inventory, homes, sample, Inventory.SELECTION_SIZE, Inventory.INVENTORY_SIZE);
+        int backpack = largestSource(inventory, homes, sample, Inventory.getSelectionSize(), Inventory.INVENTORY_SIZE);
         if (backpack >= 0) return backpack;
-        return largestSource(inventory, homes, sample, 0, Inventory.SELECTION_SIZE);
+        return largestSource(inventory, homes, sample, 0, Inventory.getSelectionSize());
     }
 
     private static int largestSource(Inventory inventory, Reservations homes, ItemStack sample, int start, int end) {
         int best = -1;
         for (int i = start; i < end; i++) {
-            if (i == inventory.getSelectedSlot() || homes.rule(i) != null) continue;
+            if (i == inventory.selected || homes.rule(i) != null) continue;
             var stack = inventory.getItem(i);
             if (ItemStack.isSameItemSameComponents(sample, stack)
                     && (best < 0 || stack.getCount() > inventory.getItem(best).getCount())) best = i;
@@ -149,7 +148,7 @@ public final class HotbarRefill {
         if (menuSlot < 0) return;
         sendingSwap = true;
         try {
-            mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot, destination, ContainerInput.SWAP, player);
+            mc.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, menuSlot, destination, ClickType.SWAP, player);
         } finally {
             sendingSwap = false;
         }

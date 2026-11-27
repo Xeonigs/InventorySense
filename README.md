@@ -1,10 +1,10 @@
 # InventoryTweaks
 
-Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **26.1, 26.1.1 and 26.1.2**, Fabric Loader **0.19.5** and **Java 25**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs. Install just this JAR alongside Fabric Loader.
+Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **1.21, 1.21.1, 1.21.2 and 1.21.3**, Fabric Loader **0.19.5** and **Java 21**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs. Install just this JAR alongside Fabric Loader.
 
 ## Install and use
 
-In the CurseForge app, create a Fabric profile for Minecraft 26.1, 26.1.1 or 26.1.2 with Loader 0.19.5. Open its profile folder and put `InventoryTweaks-1.0.0-mc26.1.x.jar` in `mods`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
+In the CurseForge app, create a Fabric profile for Minecraft 1.21, 1.21.1, 1.21.2 or 1.21.3 with Loader 0.19.5. Place the JAR for the exact game version in the profile’s `mods` folder. For example, Minecraft 1.21.1 uses `InventoryTweaks-1.0.0-mc1.21.1.jar`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → InventoryTweaks → Toggle slot reservation**.
 
@@ -52,7 +52,7 @@ Hover over an occupied or empty player slot and **hold R for about half a second
 
 - **Family** accepts every member of the selected group, across materials, names, enchantments and wear. Choose **Pickaxes**, **Axes**, **Shovels**, **Hoes**, **Swords**, **Spears** or **Maces**, for example. There are also armor groups and material families discovered from registered items, such as horse armor and doors. The picker starts on the hovered item's family when available.
 - **Item type** accepts any copy of one item. For any diamond pickaxe, choose **Family → Pickaxes → Item type → Diamond Pickaxe → Save**. **All items** lets you search the full catalog directly. This version of Minecraft has one vanilla mace type.
-- **Any weapon** in the family picker covers swords, axes, spears, maces, tridents, bows and crossbows. **Any mining or farming tool** covers pickaxes, axes, shovels and hoes.
+- **Any weapon** in the family picker covers swords, axes, maces, tridents, bows and crossbows. **Any mining or farming tool** covers pickaxes, axes, shovels and hoes.
 - **Custom list** accepts any one of the entries you select. Use **Exact copies** to pick items visible in the inventory or storage screen. These entries remember item type, custom name and enchantments. Use **Item types** to search the catalog and include every variant of an item. **Selected** lets you review and remove entries, including items you no longer carry.
 
 For example, add two differently enchanted netherite swords from **Exact copies** and add **Diamond Axe** from **Item types**. The slot now accepts either specific sword or any diamond axe. Hover over an item in the picker to see its details. **Save** applies the rule. **Cancel** or Escape discards your edits.
@@ -132,9 +132,17 @@ Bows show how many regular, spectral and tipped arrows you carry across your hot
 ## Build in IntelliJ
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
-2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/InventoryTweaks-1.0.0-mc26.1.x.jar`. Run **runClient** to launch the development game.
+2. Set **Project SDK** and **Gradle JVM** to **JDK 25**. Use the included Gradle wrapper and sync the project. The release JAR targets Java 21.
+3. Set `minecraft_version` in `gradle.properties` to your release. Choose one of `1.21`, `1.21.1`, `1.21.2` or `1.21.3`. Run the **build** Gradle task. **runClient** launches a development game for the chosen release.
 
-From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
+From PowerShell, you can override the target for one build.
 
-The project has local Git history. In IntelliJ, use the **Commit** window to save your edits. For a CurseForge upload, select Minecraft **26.1, 26.1.1 and 26.1.2**, the **Fabric** loader and the **Client** environment.
+```powershell
+.\gradlew.bat build '-Pminecraft_version=1.21.1'
+```
+
+On macOS or Linux, run `./gradlew build -Pminecraft_version=1.21.1`. The output is `build/libs/InventoryTweaks-1.0.0-mc1.21.1.jar`. Each JAR declares its exact Minecraft version.
+
+Shared code is under `src/main/java`. The older recipe book and item APIs use `src/early` for 1.21 and 1.21.1. The recipe display API introduced in 1.21.2 uses `src/displays`. The build runs the regression tests under `src/test/java`. The separate `verification` Gradle project builds the client-only survival test driver and stays out of the release JAR.
+
+The project has local Git history. In IntelliJ, use the **Commit** window to save your edits. On CurseForge, select the matching Minecraft patch, the **Fabric** loader and the **Client** environment.

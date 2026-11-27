@@ -10,19 +10,16 @@ public final class ArmorReservations {
     private ArmorReservations() {}
 
     static Slot destination(Player player, AbstractContainerMenu menu, Reservations homes, ItemStack item) {
-        var wearable = item.get(DataComponents.EQUIPPABLE);
+        var wearable = ItemBehavior.equipmentSlot(item);
         if (wearable == null) return null;
-        int index = wearable.slot().getIndex(Inventory.INVENTORY_SIZE);
+        int index = wearable.getIndex(Inventory.INVENTORY_SIZE);
         if (index < Inventory.INVENTORY_SIZE || index >= Inventory.SLOT_OFFHAND
-                || Inventory.EQUIPMENT_SLOT_MAPPING.get(index) != wearable.slot()) return null;
+                || wearable.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) return null;
         if (homes.rank(index, item) >= ReservationRule.ORDINARY || !player.getInventory().getItem(index).isEmpty()) return null;
         InventoryMenu inventoryMenu = menu instanceof InventoryMenu visible ? visible : player.inventoryMenu;
         if (inventoryMenu != menu) {
             // Storage menus have no clickable armor slots. Only use items that normally equip from the hand.
-            var standard = item.getItem().components().get(DataComponents.EQUIPPABLE);
-            if (standard == null || standard.slot() != wearable.slot() || !wearable.swappable()
-                    || item.has(DataComponents.CONSUMABLE) || player.isUsingItem()
-                    || player.getCooldowns().isOnCooldown(item)) return null;
+            if (player.isUsingItem() || !ItemBehavior.canEquipFromHand(player, item, wearable)) return null;
         }
         for (int i = InventoryMenu.ARMOR_SLOT_START; i < InventoryMenu.ARMOR_SLOT_END; i++) {
             Slot slot = inventoryMenu.getSlot(i);
@@ -57,35 +54,35 @@ public final class ArmorReservations {
         if (menu instanceof InventoryMenu) {
             // A targeted hotbar swap obeys the armor slot's one-item limit, even for pumpkins.
             if (Inventory.isHotbarSlot(source.getContainerSlot())) {
-                click.send(armor.index, source.getContainerSlot(), ContainerInput.SWAP);
+                click.send(armor.index, source.getContainerSlot(), ClickType.SWAP);
             } else {
-                int hand = inventory.getSelectedSlot();
-                click.send(source.index, hand, ContainerInput.SWAP);
-                click.send(armor.index, hand, ContainerInput.SWAP);
-                click.send(source.index, hand, ContainerInput.SWAP);
+                int hand = inventory.selected;
+                click.send(source.index, hand, ClickType.SWAP);
+                click.send(armor.index, hand, ClickType.SWAP);
+                click.send(source.index, hand, ClickType.SWAP);
             }
             return Routing.Result.HANDLED;
         }
-        int hand = inventory.getSelectedSlot();
+        int hand = inventory.selected;
         Slot buffer = null;
-        if (!inventory.getSelectedItem().isEmpty()) {
+        if (!inventory.getSelected().isEmpty()) {
             for (Slot slot : menu.slots) {
                 if (!Routing.playerSlot(slot, inventory) || slot.getContainerSlot() == hand || !slot.isActive()
-                        || !slot.mayPickup(player) || !slot.mayPlace(inventory.getSelectedItem())) continue;
+                        || !slot.mayPickup(player) || !slot.mayPlace(inventory.getSelected())) continue;
                 if (!slot.hasItem()) { buffer = slot; break; }
                 if (buffer == null && source.mayPlace(slot.getItem())
                         && source.getMaxStackSize(slot.getItem()) >= slot.getItem().getCount()) buffer = slot;
             }
             if (buffer == null) return Routing.Result.CURSOR_BUSY;
-            click.send(buffer.index, hand, ContainerInput.SWAP);
+            click.send(buffer.index, hand, ClickType.SWAP);
         }
         ItemStack expected = source.getItem().copy();
-        click.send(source.index, hand, ContainerInput.SWAP);
+        click.send(source.index, hand, ClickType.SWAP);
         try {
-            if (ItemStack.matches(expected, inventory.getSelectedItem())) useHeld.run();
+            if (ItemStack.matches(expected, inventory.getSelected())) useHeld.run();
         } finally {
-            if (source.hasItem() || !inventory.getSelectedItem().isEmpty()) click.send(source.index, hand, ContainerInput.SWAP);
-            if (buffer != null) click.send(buffer.index, hand, ContainerInput.SWAP);
+            if (source.hasItem() || !inventory.getSelected().isEmpty()) click.send(source.index, hand, ClickType.SWAP);
+            if (buffer != null) click.send(buffer.index, hand, ClickType.SWAP);
         }
         return Routing.Result.HANDLED;
     }
@@ -94,7 +91,7 @@ public final class ArmorReservations {
     // slots in the open menu. Vanilla handles equipping and keeps the selected hotbar index.
     static void equipFromHand(Player player, AbstractContainerMenu menu, Slot source, PickupBatch.Click click, Runnable useHeld) {
         Inventory inventory = player.getInventory();
-        int selected = inventory.getSelectedSlot();
+        int selected = inventory.selected;
         Slot hand = menu.slots.stream().filter(s -> s.container == inventory && s.getContainerSlot() == selected)
                 .findFirst().orElse(null);
         if (hand == null || !menu.getCarried().isEmpty()) return;
@@ -104,12 +101,12 @@ public final class ArmorReservations {
         if (parked) click.pickup(hand.index, 0);
         if (hand.hasItem()) return;
         try {
-            click.send(source.index, selected, ContainerInput.SWAP);
+            click.send(source.index, selected, ClickType.SWAP);
             if (ItemStack.matches(expected, hand.getItem())) {
                 useHeld.run();
             }
         } finally {
-            if (hand.hasItem() && !source.hasItem()) click.send(source.index, selected, ContainerInput.SWAP);
+            if (hand.hasItem() && !source.hasItem()) click.send(source.index, selected, ClickType.SWAP);
             if (parked && !hand.hasItem() && !menu.getCarried().isEmpty()) click.pickup(hand.index, 0);
         }
     }

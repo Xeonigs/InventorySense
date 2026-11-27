@@ -15,9 +15,9 @@ public final class ReservationRule {
             if (sample.isEmpty()) throw new IllegalArgumentException("Empty reservation entry");
             var signature = new ItemStack(sample.getItem());
             if (!typeOnly) {
-                signature.copyFrom(DataComponents.CUSTOM_NAME, sample);
-                signature.copyFrom(DataComponents.ENCHANTMENTS, sample);
-                signature.copyFrom(DataComponents.STORED_ENCHANTMENTS, sample);
+                signature.set(DataComponents.CUSTOM_NAME, sample.get(DataComponents.CUSTOM_NAME));
+                signature.set(DataComponents.ENCHANTMENTS, sample.get(DataComponents.ENCHANTMENTS));
+                signature.set(DataComponents.STORED_ENCHANTMENTS, sample.get(DataComponents.STORED_ENCHANTMENTS));
             }
             sample = signature;
         }

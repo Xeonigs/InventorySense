@@ -1,7 +1,7 @@
 package dev.inventorytweaks.mixin;
 
 import dev.inventorytweaks.CraftingChain;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.recipebook.RecipeButton;
 import net.minecraft.network.chat.Component;
@@ -21,14 +21,14 @@ import java.util.List;
 abstract class RecipeButtonMixin {
     @Shadow public abstract RecipeDisplayId getCurrentRecipe();
 
-    @Inject(method = "extractWidgetRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V", shift = At.Shift.AFTER))
-    private void inventorytweaks$tint(GuiGraphicsExtractor graphics, int x, int y, float delta, CallbackInfo ci) {
-        CraftingChain.tint(graphics, (AbstractWidget)(Object)this, getCurrentRecipe());
+    @Inject(method = "renderWidget", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Ljava/util/function/Function;Lnet/minecraft/resources/ResourceLocation;IIII)V", shift = At.Shift.AFTER))
+    private void inventorytweaks$tint(GuiGraphics graphics, int x, int y, float delta, CallbackInfo ci) {
+        CraftingChain.tint(graphics, (AbstractWidget)(Object)this, Integer.toString(getCurrentRecipe().index()));
     }
 
     @Inject(method = "getTooltipText", at = @At("RETURN"), cancellable = true)
     private void inventorytweaks$describeLayers(ItemStack stack, CallbackInfoReturnable<List<Component>> ci) {
-        if (CraftingChain.layered(getCurrentRecipe())) {
+        if (CraftingChain.layered(Integer.toString(getCurrentRecipe().index()))) {
             var lines = new ArrayList<>(ci.getReturnValue());
             lines.add(Component.translatable("inventorytweaks.craft.layered").withColor(0x9BC8E7));
             ci.setReturnValue(lines);
@@ -40,8 +40,8 @@ abstract class RecipeButtonMixin {
 abstract class OverlayRecipeButtonMixin {
     @Shadow @Final private RecipeDisplayId recipe;
 
-    @Inject(method = "extractWidgetRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V", shift = At.Shift.AFTER))
-    private void inventorytweaks$tint(GuiGraphicsExtractor graphics, int x, int y, float delta, CallbackInfo ci) {
-        CraftingChain.tint(graphics, (AbstractWidget)(Object)this, recipe);
+    @Inject(method = "renderWidget", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Ljava/util/function/Function;Lnet/minecraft/resources/ResourceLocation;IIII)V", shift = At.Shift.AFTER))
+    private void inventorytweaks$tint(GuiGraphics graphics, int x, int y, float delta, CallbackInfo ci) {
+        CraftingChain.tint(graphics, (AbstractWidget)(Object)this, Integer.toString(recipe.index()));
     }
 }

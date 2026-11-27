@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "verify.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "KeyAccess",
+    "MouseAccess",
+    "ScreenAccess",
+    "BookAccess",
+    "PageAccess"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,7 +1,7 @@
 package dev.inventorytweaks;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class SortPreferences {
@@ -36,7 +36,7 @@ final class SortPreferences {
         var result = new LinkedHashSet<String>();
         for (String token : text.strip().split("[,\\s]+")) {
             if (token.isEmpty()) continue;
-            Identifier id = Identifier.tryParse(token);
+            ResourceLocation id = ResourceLocation.tryParse(token);
             if (id == null || !BuiltInRegistries.ITEM.containsKey(id) || id.toString().equals("minecraft:air"))
                 throw new IllegalArgumentException("Unknown item: " + token);
             result.add(id.toString());

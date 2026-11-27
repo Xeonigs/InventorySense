@@ -1,5 +1,7 @@
 package dev.inventorytweaks.mixin;
 
+import dev.inventorytweaks.DirectInventory;
+
 import dev.inventorytweaks.ClientReservations;
 import dev.inventorytweaks.OffhandReservations;
 import dev.inventorytweaks.ArmorEquipSync;
@@ -22,12 +24,12 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
-abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync.Session {
+abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync.Session, DirectInventory {
     @Unique private final ArmorEquipSync inventorytweaks$equip = new ArmorEquipSync();
     @Override public ArmorEquipSync inventorytweaks$equipSync() { return inventorytweaks$equip; }
 
     @ModifyExpressionValue(method = "handleContainerContent", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetContentPacket;items()Ljava/util/List;", ordinal = 0))
+            target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetContentPacket;getItems()Ljava/util/List;", ordinal = 0))
     private List<ItemStack> inventorytweaks$equipSnapshot(List<ItemStack> received, ClientboundContainerSetContentPacket packet) {
         var player = Minecraft.getInstance().player;
         var contents = inventorytweaks$equip.reconcile(player.inventoryMenu, received);
@@ -36,7 +38,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
     }
 
     @ModifyExpressionValue(method = "handleContainerContent", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetContentPacket;items()Ljava/util/List;", ordinal = 1))
+            target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetContentPacket;getItems()Ljava/util/List;", ordinal = 1))
     private List<ItemStack> inventorytweaks$containerSnapshot(List<ItemStack> received, ClientboundContainerSetContentPacket packet) {
         var player = Minecraft.getInstance().player;
         inventorytweaks$snapshot(player, player.containerMenu, received, packet);
@@ -47,7 +49,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
                                                    ClientboundContainerSetContentPacket packet) {
         boolean initialized = inventorytweaks$lastSnapshotMenu == menu;
         inventorytweaks$lastSnapshotMenu = menu;
-        if (!packet.carriedItem().isEmpty()) { inventorytweaks$cancelPickups(); return; }
+        if (!packet.getCarriedItem().isEmpty()) { inventorytweaks$cancelPickups(); return; }
         // The first complete contents of a newly opened menu are its baseline.
         if (received.size() != menu.slots.size() || (!initialized && inventorytweaks$menu != player.containerMenu)
                 || !inventorytweaks$tracking(player)) return;
@@ -123,6 +125,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
         target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket;getItem()Lnet/minecraft/world/item/ItemStack;", ordinal = 0))
     private void inventorytweaks$slotChange(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
         LocalPlayer player = Minecraft.getInstance().player;
+        if (packet.getContainerId() == -2) { inventorytweaks$directSlot(packet.getSlot(), packet.getItem()); return; }
         if (!inventorytweaks$tracking(player)) return;
         AbstractContainerMenu menu = packet.getContainerId() == 0 ? player.inventoryMenu : player.containerMenu;
         if (menu.containerId != packet.getContainerId() || packet.getSlot() < 0 || packet.getSlot() >= menu.slots.size()) return;
@@ -130,12 +133,15 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
         inventorytweaks$observe(player, slot, packet.getItem());
     }
 
-    @Inject(method = "handleSetPlayerInventory", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/network/protocol/game/ClientboundSetPlayerInventoryPacket;slot()I", ordinal = 0))
-    private void inventorytweaks$inventoryChange(ClientboundSetPlayerInventoryPacket packet, CallbackInfo ci) {
+    @Override public void inventorytweaks$directSlot(int index, ItemStack contents) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (inventorytweaks$tracking(player) && packet.slot() >= 0 && packet.slot() <= Inventory.SLOT_OFFHAND)
-            inventorytweaks$batch.updated(packet.slot(), player.getInventory().getItem(packet.slot()), packet.contents());
+        if (inventorytweaks$tracking(player) && index >= 0 && index <= Inventory.SLOT_OFFHAND)
+            inventorytweaks$batch.updated(index, player.getInventory().getItem(index), contents);
+    }
+
+    @Override public void inventorytweaks$afterDirect(int index, ItemStack contents) {
+        HotbarRefill.inventoryUpdate(Minecraft.getInstance(), index, contents);
+        if (inventorytweaks$batch.takeImmediateCandidate()) inventorytweaks$dispatch(true);
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
@@ -145,26 +151,23 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
 
     @Inject(method = "handleContainerSetSlot", at = @At("RETURN"))
     private void inventorytweaks$refillSlot(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+        if (packet.getContainerId() == -2) HotbarRefill.inventoryUpdate(Minecraft.getInstance(), packet.getSlot(), packet.getItem());
         if (packet.getContainerId() == 0)
             HotbarRefill.inventoryUpdate(Minecraft.getInstance(), packet.getSlot() == InventoryMenu.SHIELD_SLOT
                     ? Inventory.SLOT_OFFHAND : packet.getSlot() - InventoryMenu.USE_ROW_SLOT_START, packet.getItem());
     }
 
-    @Inject(method = "handleSetPlayerInventory", at = @At("RETURN"))
-    private void inventorytweaks$refillInventory(ClientboundSetPlayerInventoryPacket packet, CallbackInfo ci) {
-        HotbarRefill.inventoryUpdate(Minecraft.getInstance(), packet.slot(), packet.contents());
-    }
 
     @Inject(method = "handleContainerContent", at = @At("RETURN"))
     private void inventorytweaks$refillSnapshot(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
         var mc = Minecraft.getInstance();
-        if (packet.containerId() != 0 || mc.player == null || packet.items().size() != mc.player.inventoryMenu.slots.size()) return;
-        int selected = mc.player.getInventory().getSelectedSlot();
-        HotbarRefill.inventoryUpdate(mc, selected, packet.items().get(InventoryMenu.USE_ROW_SLOT_START + selected));
-        HotbarRefill.inventoryUpdate(mc, Inventory.SLOT_OFFHAND, packet.items().get(InventoryMenu.SHIELD_SLOT));
+        if (packet.getContainerId() != 0 || mc.player == null || packet.getItems().size() != mc.player.inventoryMenu.slots.size()) return;
+        int selected = mc.player.getInventory().selected;
+        HotbarRefill.inventoryUpdate(mc, selected, packet.getItems().get(InventoryMenu.USE_ROW_SLOT_START + selected));
+        HotbarRefill.inventoryUpdate(mc, Inventory.SLOT_OFFHAND, packet.getItems().get(InventoryMenu.SHIELD_SLOT));
     }
 
-    @Inject(method = {"handleTakeItemEntity", "handleContainerSetSlot", "handleSetPlayerInventory", "handleContainerContent"}, at = @At("RETURN"))
+    @Inject(method = {"handleTakeItemEntity", "handleContainerSetSlot", "handleContainerContent"}, at = @At("RETURN"))
     private void inventorytweaks$afterPickupPacket(CallbackInfo ci) {
         if (inventorytweaks$batch.takeImmediateCandidate()) inventorytweaks$dispatch(true);
     }
@@ -183,7 +186,7 @@ abstract class PickupPacketsMixin implements PickupBatch.Session, ArmorEquipSync
             inventorytweaks$routing = true;
             try {
                 var homes = ClientReservations.store(mc);
-                PickupBatch.Click click = (id, button, action) -> mc.gameMode.handleContainerInput(
+                PickupBatch.Click click = (id, button, action) -> mc.gameMode.handleInventoryMouseClick(
                         player.containerMenu.containerId, id, button, action, player);
                 Runnable useHeld = () -> ArmorEquipSync.use(mc, player);
                 if (immediate) inventorytweaks$batch.routeImmediate(player, player.containerMenu, homes, click, useHeld);

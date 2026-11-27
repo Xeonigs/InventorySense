@@ -22,6 +22,6 @@ abstract class HandDisplayMixin {
             target = "Lnet/minecraft/client/player/LocalPlayer;getMainHandItem()Lnet/minecraft/world/item/ItemStack;"))
     private static ItemStack inventorytweaks$visibleHand(LocalPlayer player, Operation<ItemStack> original) {
         var inventory = player.getInventory();
-        return PickupDisplay.forInventory(PickupDisplay.current(), inventory, inventory.getSelectedSlot(), original.call(player));
+        return PickupDisplay.forInventory(PickupDisplay.current(), inventory, inventory.selected, original.call(player));
     }
 }

@@ -1,11 +1,11 @@
 package dev.inventorytweaks;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -226,29 +226,29 @@ public final class ReservationEditor extends Screen {
     @Override public void tick() { if (!valid()) onClose(); }
     @Override public boolean isPauseScreen() { return false; }
 
-    @Override public boolean keyPressed(KeyEvent event) {
-        return (openingBindDown && ClientReservations.TOGGLE.matches(event)) || super.keyPressed(event);
+    @Override public boolean keyPressed(int key, int scan, int mods) {
+        return (openingBindDown && ClientReservations.TOGGLE.matches(key, scan)) || super.keyPressed(key, scan, mods);
     }
 
-    @Override public boolean keyReleased(KeyEvent event) {
-        if (openingBindDown && ClientReservations.TOGGLE.matches(event)) { openingBindDown = false; return true; }
-        return super.keyReleased(event);
+    @Override public boolean keyReleased(int key, int scan, int mods) {
+        if (openingBindDown && ClientReservations.TOGGLE.matches(key, scan)) { openingBindDown = false; return true; }
+        return super.keyReleased(key, scan, mods);
     }
 
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (openingBindDown && ClientReservations.TOGGLE.matchesMouse(event)) { openingBindDown = false; return true; }
-        return super.mouseReleased(event);
+    @Override public boolean mouseReleased(double mx, double my, int button) {
+        if (openingBindDown && ClientReservations.TOGGLE.matchesMouse(button)) { openingBindDown = false; return true; }
+        return super.mouseReleased(mx, my, button);
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    @Override public void render(GuiGraphics g, int mx, int my, float delta) {
         g.fill(left - 8, top - 6, left + 300, top + 220, 0xF2212226);
-        g.centeredText(font, title, width / 2, top + 5, 0xFFFFFFFF);
+        g.drawCenteredString(font, title, width / 2, top + 5, 0xFFFFFFFF);
         if (mode == Mode.EXACT) {
-            g.text(font, "Matches the item, custom name and enchantments.", left + 2, top + 70, 0xFFDDDDDD);
-            g.item(exact, left + 2, top + 103);
-            g.text(font, exact.getHoverName(), left + 24, top + 107, 0xFFFFFFFF);
+            g.drawString(font, "Matches the item, custom name and enchantments.", left + 2, top + 70, 0xFFDDDDDD);
+            g.renderItem(exact, left + 2, top + 103);
+            g.drawString(font, exact.getHoverName(), left + 24, top + 107, 0xFFFFFFFF);
         } else if (mode == Mode.FAMILY) {
-            g.text(font, "Choose a family to accept all its variants.", left + 2, top + 55, 0xFFDDDDDD);
+            g.drawString(font, "Choose a family to accept all its variants.", left + 2, top + 55, 0xFFDDDDDD);
         }
         String status = switch (mode) {
             case LIST -> selected.size() + " selected";
@@ -257,16 +257,16 @@ public final class ReservationEditor extends Screen {
             case EXACT -> "";
         };
         if (pages > 1) status += "   ·   Page " + (page + 1) + " / " + pages;
-        g.centeredText(font, error.isEmpty() ? status : error, width / 2, top + 167, 0xFFE5D39F);
-        super.extractRenderState(g, mx, my, delta);
+        g.drawCenteredString(font, error.isEmpty() ? status : error, width / 2, top + 167, 0xFFE5D39F);
+        super.render(g, mx, my, delta);
         for (var button : cells) if (button.isHoveredOrFocused()) {
             var choice = ((ItemButton)button).choice;
             var e = choice.entry();
             if (choice.family() != null)
-                g.setTooltipForNextFrame(Component.literal(choice.family().label() + " · " + families.get(choice.family()).size() + " item types"), mx, my);
+                g.renderTooltip(font, Component.literal(choice.family().label() + " · " + families.get(choice.family()).size() + " item types"), mx, my);
             else if (e.typeOnly())
-                g.setTooltipForNextFrame(Component.literal(e.sample().getHoverName().getString() + " · Any variant"), mx, my);
-            else g.setTooltipForNextFrame(font, e.sample(), mx, my);
+                g.renderTooltip(font, Component.literal(e.sample().getHoverName().getString() + " · Any variant"), mx, my);
+            else g.renderTooltip(font, e.sample(), mx, my);
             if (button.isHovered()) break;
         }
     }
@@ -279,9 +279,8 @@ public final class ReservationEditor extends Screen {
             this.choice = choice;
             this.marked = marked;
         }
-        @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-            extractDefaultSprite(g);
-            g.item(choice.entry().sample(), getX() + 3, getY() + 3);
+        @Override public void renderString(GuiGraphics g, net.minecraft.client.gui.Font font, int color) {
+            g.renderItem(choice.entry().sample(), getX() + 3, getY() + 3);
             if (marked) g.fill(getX() + 2, getY() + 19, getX() + 21, getY() + 21, 0xFFFFD374);
         }
     }

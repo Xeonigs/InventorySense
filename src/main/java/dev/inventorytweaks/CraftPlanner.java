@@ -2,54 +2,14 @@ package dev.inventorytweaks;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.display.*;
-import net.minecraft.util.context.ContextMap;
 import java.util.*;
 
 /** Plans one output batch using only recipes and ingredient alternatives in the player's book. */
 final class CraftPlanner {
     record Input(int cell, List<Item> choices) {}
-    record Recipe(RecipeDisplayId id, ItemStack output, List<Input> inputs) {}
+    record Recipe(String id, ItemStack output, List<Input> inputs) {}
     record Use(int cell, Item item) {}
     record Step(Recipe recipe, List<Use> uses) {}
-
-    static Recipe read(RecipeDisplayEntry entry, ContextMap context, int width, int height) {
-        if (entry.craftingRequirements().isEmpty()) return null;
-        List<SlotDisplay> cells;
-        int stride;
-        if (entry.display() instanceof ShapedCraftingRecipeDisplay shaped) {
-            if (shaped.width() > width || shaped.height() > height) return null;
-            cells = shaped.ingredients();
-            stride = shaped.width();
-        } else if (entry.display() instanceof ShapelessCraftingRecipeDisplay shapeless) {
-            cells = shapeless.ingredients();
-            if (cells.size() > width * height) return null;
-            stride = width;
-        } else return null;
-        var result = entry.display().result();
-        if (!(result instanceof SlotDisplay.ItemStackSlotDisplay || result instanceof SlotDisplay.ItemSlotDisplay)) return null;
-        var output = result.resolveForFirstStack(context);
-        if (output.isEmpty() || !output.getComponentsPatch().isEmpty() || output.getCount() > output.getMaxStackSize()) return null;
-        List<Input> inputs = new ArrayList<>();
-        for (int i = 0; i < cells.size(); i++) {
-            var cell = cells.get(i);
-            if (cell instanceof SlotDisplay.Empty) continue;
-            if (!simple(cell)) return null;
-            var items = cell.resolveForStacks(context).stream().filter(s -> !s.isEmpty() && s.getComponentsPatch().isEmpty()
-                    && s.getItem().getCraftingRemainder() == null).map(ItemStack::getItem).distinct().toList();
-            if (items.isEmpty()) return null;
-            inputs.add(new Input(i / stride * width + i % stride, items));
-        }
-        // Reserve scarce, specific ingredients before flexible ones (e.g. any plank).
-        inputs.sort(Comparator.comparingInt(input -> input.choices().size()));
-        return inputs.isEmpty() ? null : new Recipe(entry.id(), output, List.copyOf(inputs));
-    }
-
-    private static boolean simple(SlotDisplay cell) {
-        return cell instanceof SlotDisplay.ItemSlotDisplay || cell instanceof SlotDisplay.TagSlotDisplay
-                || cell instanceof SlotDisplay.ItemStackSlotDisplay
-                || cell instanceof SlotDisplay.Composite group && group.contents().stream().allMatch(CraftPlanner::simple);
-    }
 
     private final Map<Item, List<Recipe>> producers = new HashMap<>();
     private final Set<Item> reachable;

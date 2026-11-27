@@ -1,0 +1,18 @@
+plugins { id 'net.fabricmc.fabric-loom-remap' version '1.19.4' }
+def game = providers.gradleProperty('minecraft_version').getOrElse('1.21.3')
+dependencies {
+    minecraft "com.mojang:minecraft:${game}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:0.19.5"
+    compileOnly files("../build/${game}/devlibs/InventoryTweaks-1.0.0-dev.jar")
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+base { archivesName = "verify-${game}" }
+version = '1'
+
+def variant = game in ['1.21', '1.21.1'] ? 'early' : 'displays'
+layout.buildDirectory = layout.projectDirectory.dir("build/${game}")
+remapJar { destinationDirectory = layout.projectDirectory.dir('build/libs') }
+sourceSets.main.java.srcDir("src/" + variant + "/java")
+sourceSets.main.resources.srcDir("src/" + variant + "/resources")

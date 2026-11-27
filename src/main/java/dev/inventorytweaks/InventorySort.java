@@ -227,8 +227,8 @@ public final class InventorySort {
                     || from.getMaxStackSize(displaced) < displaced.getCount()))) return State.CHANGED;
             click.pickup(from.index, 0);
             if (!ItemStack.matches(menu.getCarried(), incoming) || from.hasItem()) return State.CHANGED;
-            // A secondary click swaps different occupied stacks without inserting into a bundle.
-            click.pickup(to.index, displaced.isEmpty() || move.merged() > 0 ? 0 : 1);
+            // The control for inserting into a bundle changed in 1.21.2.
+            click.pickup(to.index, displaced.isEmpty() || move.merged() > 0 ? 0 : ItemBehavior.SWAP_OCCUPIED_BUTTON);
             if (!menu.getCarried().isEmpty() && !from.hasItem()) click.pickup(from.index, 0);
             if (!menu.getCarried().isEmpty() || !ItemStack.matches(to.getItem(), afterTo)
                     || !ItemStack.matches(from.getItem(), afterFrom)) return State.CHANGED;
