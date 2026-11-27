@@ -1,5 +1,9 @@
 # Inventory Tweaks changelog
 
+## 1.0.0 for Minecraft 1.21.9 and 1.21.10
+
+This client build ports slot reservations, inventory sorting, hand refill and multi-step crafting to Minecraft 1.21.9 and 1.21.10. Install `InventoryTweaks-1.0.0-mc1.21.9-10.jar` with Java 21 and Fabric Loader 0.19.5.
+
 ## 1.0.0 for Minecraft 26.1, 26.1.1 and 26.1.2
 
 This client build uses the 26.1-series HUD, inventory screens and Fabric modules. Use `InventoryTweaks-1.0.0-mc26.1.x.jar` for these versions with Fabric Loader 0.19.5 and Java 25.

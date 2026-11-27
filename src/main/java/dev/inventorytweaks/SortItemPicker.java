@@ -1,14 +1,14 @@
 package dev.inventorytweaks;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -50,7 +50,7 @@ final class SortItemPicker extends Screen {
         all = nearby.isEmpty();
         for (String token : saved.strip().split("[,\\s]+")) {
             if (token.isEmpty()) continue;
-            Identifier id = Identifier.tryParse(token);
+            ResourceLocation id = ResourceLocation.tryParse(token);
             String key = id == null ? token : id.toString();
             if (!order.contains(key)) order.add(key);
         }
@@ -153,15 +153,15 @@ final class SortItemPicker extends Screen {
     @Override public void onClose() { minecraft.setScreen(parent.valid() ? parent : null); }
     @Override public boolean isPauseScreen() { return false; }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    @Override public void render(GuiGraphics g, int mx, int my, float delta) {
         g.fill(left - 4, top - 4, left + 312, top + 224, 0xEC212226);
-        g.centeredText(font, title, width / 2, top, 0xFFFFFFFF);
-        g.text(font, "Priority order", left + 162, top + 23, 0xFFFFFFFF);
-        if (order.isEmpty()) g.text(font, "Click items to add them.", left + 163, top + 46, 0xFFDDDDDD);
-        if (emptyResults) g.centeredText(font, "No matching items", left + 77, top + 92, 0xFFDDDDDD);
-        g.centeredText(font, (page + 1) + " / " + pages, left + 77, top + 160, 0xFFDDDDDD);
-        g.centeredText(font, (orderPage + 1) + " / " + orderPages, left + 234, top + 160, 0xFFDDDDDD);
-        super.extractRenderState(g, mx, my, delta);
+        g.drawCenteredString(font, title, width / 2, top, 0xFFFFFFFF);
+        g.drawString(font, "Priority order", left + 162, top + 23, 0xFFFFFFFF);
+        if (order.isEmpty()) g.drawString(font, "Click items to add them.", left + 163, top + 46, 0xFFDDDDDD);
+        if (emptyResults) g.drawCenteredString(font, "No matching items", left + 77, top + 92, 0xFFDDDDDD);
+        g.drawCenteredString(font, (page + 1) + " / " + pages, left + 77, top + 160, 0xFFDDDDDD);
+        g.drawCenteredString(font, (orderPage + 1) + " / " + orderPages, left + 234, top + 160, 0xFFDDDDDD);
+        super.render(g, mx, my, delta);
     }
 
     private static final class IconButton extends Button {
@@ -173,9 +173,8 @@ final class SortItemPicker extends Screen {
             this.marked = marked;
             setTooltip(Tooltip.create(Component.literal(choice.name())));
         }
-        @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-            extractDefaultSprite(g);
-            g.item(choice.icon(), getX() + 2, getY() + 2);
+        @Override public void renderString(GuiGraphics g, net.minecraft.client.gui.Font font, int color) {
+            g.renderItem(choice.icon(), getX() + 2, getY() + 2);
             if (marked) g.fill(getX() + 2, getY() + 18, getX() + 19, getY() + 20, 0xFFFFD374);
         }
     }

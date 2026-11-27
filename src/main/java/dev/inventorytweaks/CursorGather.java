@@ -3,7 +3,7 @@ package dev.inventorytweaks;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -59,7 +59,7 @@ public final class CursorGather {
         }
         // Vanilla can now gather from any remaining compatible reserved stacks.
         if (vanillaCanGather && menu.getCarried().getCount() < menu.getCarried().getMaxStackSize())
-            click.send(clicked.index, button, ContainerInput.PICKUP_ALL);
+            click.send(clicked.index, button, ClickType.PICKUP_ALL);
         return Routing.Result.HANDLED;
     }
 

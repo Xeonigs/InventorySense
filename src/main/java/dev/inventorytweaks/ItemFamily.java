@@ -2,7 +2,7 @@ package dev.inventorytweaks;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.*;
 import java.util.*;
@@ -21,7 +21,7 @@ record ItemFamily(String id, String label, Item icon, Predicate<ItemStack> accep
     }
 
     private static ItemFamily tagged(String path, String label, Item icon) {
-        var tag = TagKey.create(Registries.ITEM, Identifier.withDefaultNamespace(path));
+        var tag = TagKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace(path));
         return new ItemFamily("minecraft:" + path, label, icon, stack -> stack.is(tag), false);
     }
 
@@ -35,12 +35,11 @@ record ItemFamily(String id, String label, Item icon, Predicate<ItemStack> accep
         var axes = tagged("axes", "Axes", Items.IRON_AXE);
         var shovels = tagged("shovels", "Shovels", Items.IRON_SHOVEL);
         var hoes = tagged("hoes", "Hoes", Items.IRON_HOE);
-        var spears = tagged("spears", "Spears", Items.IRON_SPEAR);
         var tools = List.of(picks, axes, shovels, hoes);
-        var weapons = List.of(swords, axes, spears, single("Maces", Items.MACE), single("Tridents", Items.TRIDENT),
+        var weapons = List.of(swords, axes, single("Maces", Items.MACE), single("Tridents", Items.TRIDENT),
                 single("Bows", Items.BOW), single("Crossbows", Items.CROSSBOW));
-        var families = new ArrayList<>(List.of(swords, picks, axes, shovels, hoes, spears));
-        families.addAll(weapons.subList(3, weapons.size()));
+        var families = new ArrayList<>(List.of(swords, picks, axes, shovels, hoes));
+        families.addAll(weapons.subList(2, weapons.size()));
         families.add(new ItemFamily("tools", "Any mining or farming tool", Items.DIAMOND_PICKAXE,
                 s -> tools.stream().anyMatch(f -> f.accepts.test(s)), true));
         families.add(new ItemFamily("weapons", "Any weapon", Items.DIAMOND_SWORD,
@@ -51,8 +50,8 @@ record ItemFamily(String id, String label, Item icon, Predicate<ItemStack> accep
         families.add(tagged("foot_armor", "Boots", Items.IRON_BOOTS));
 
         // Discover other sets such as horse armor and wooden doors from real registered items.
-        var covered = Set.of("sword", "pickaxe", "axe", "shovel", "hoe", "spear", "helmet", "chestplate", "leggings", "boots");
-        var variants = new TreeMap<Identifier, Set<Item>>();
+        var covered = Set.of("sword", "pickaxe", "axe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots");
+        var variants = new TreeMap<ResourceLocation, Set<Item>>();
         for (Item item : BuiltInRegistries.ITEM) {
             var key = BuiltInRegistries.ITEM.getKey(item);
             for (String material : MATERIAL_PREFIXES) {

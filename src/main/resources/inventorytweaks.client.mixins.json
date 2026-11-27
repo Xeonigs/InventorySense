@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "dev.inventorytweaks.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "client": ["ContainerScreenMixin", "CraftingBookMixin", "RecipeButtonMixin", "OverlayRecipeButtonMixin", "RecipeCollectionAccessor", "KeyboardMixin", "OffhandKeyMixin", "LocalPlayerDropMixin", "StorageInteractionMixin", "StorageMenuMixin", "PickupPacketsMixin", "HotbarDisplayMixin", "HandDisplayMixin", "ClientLevelAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -1,8 +1,12 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 27 November 2026. Covers the Minecraft 26.1-series port of 1.0.0. The tables below preserve test results from the earlier 26.2 and 26.3 builds.
+Updated 27 November 2026. Covers the Minecraft 1.21.9 and 1.21.10 port of 1.0.0. Earlier sections retain their original Minecraft version and verification scope.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
+
+## Minecraft 1.21.9 and 1.21.10 compatibility
+
+The installable JAR uses Fabric's intermediary mappings, targets Java 21 and includes its three required Fabric modules. The production mixins passed a bytecode audit against Minecraft 1.21.9 and 1.21.10, including all 26 explicit injection references. The JUnit suite includes reservation routing, sorting, refill and multi-step crafting.
 
 ## Minecraft 26.1-series survival verification
 
