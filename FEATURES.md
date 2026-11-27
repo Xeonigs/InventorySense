@@ -1,5 +1,7 @@
 # Inventory Tweaks features and acceptance criteria
 
+For Minecraft 1.21 through 1.21.11, the [port verification report](MINECRAFT-1.21.md) records the release-specific survival checks and unit-test results.
+
 Updated 27 November 2026. Covers the 1.0.0 stable release of the features tested through 0.5.2.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.

@@ -1,5 +1,9 @@
 # Inventory Tweaks changelog
 
+## 1.0.0 for the Minecraft Java 1.21 series
+
+Ported reservations, sorting, hotbar and offhand refill, and multi-step crafting to Java 21 and Fabric Loader 0.19.5. The client JARs use the inventory, rendering and recipe-book APIs for their target releases. Minecraft 1.21.9 and 1.21.10 share a JAR. Each other 1.21 release has a dedicated file. The [1.21 compatibility report](MINECRAFT-1.21.md) lists the downloads and survival checks for each version.
+
 ## 1.0.0 — First stable release
 
 This release promotes the gameplay from 0.5.2 to stable for Minecraft Java 26.3, Fabric Loader 0.19.5 and Java 25. Install Inventory Tweaks on the client to use it on a vanilla server.

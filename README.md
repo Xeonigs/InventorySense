@@ -1,16 +1,24 @@
 # InventoryTweaks
 
-Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **26.1 through 26.3**, Fabric Loader **0.19.5** and **Java 25**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs.
+Client-side slot reservations, sorting, hotbar and offhand refill, and multi-step crafting for Minecraft Java. Install InventoryTweaks on the player's client. It uses standard inventory interactions with the server and bundles the Fabric components it needs.
 
 ## Install and use
 
-Choose the client JAR that matches your Minecraft Java version. All three builds use Fabric Loader 0.19.5 and Java 25.
+Choose the JAR for your Minecraft release. All builds use Fabric Loader **0.19.5**. Minecraft **1.21–1.21.11** uses **Java 21**. Minecraft **26.1–26.3** uses **Java 25**.
 
 | Minecraft version | Release file | Git branch for the editable source |
 | --- | --- | --- |
 | 26.3 | `InventoryTweaks-1.0.0.jar` | `main` |
 | 26.2 | `InventoryTweaks-1.0.0-mc26.2.jar` | `codex/minecraft-26.2` |
 | 26.1, 26.1.1, 26.1.2 | `InventoryTweaks-1.0.0-mc26.1.x.jar` | `codex/minecraft-26.1` |
+| 1.21.11 | `InventoryTweaks-1.0.0-mc1.21.11.jar` | `codex/mc121-late` |
+| 1.21.9, 1.21.10 | `InventoryTweaks-1.0.0-mc1.21.9-10.jar` | `codex/minecraft-1.21.9-10` |
+| 1.21.6, 1.21.7, 1.21.8 | One JAR per release, ending in `-mc1.21.6.jar`, `-mc1.21.7.jar` or `-mc1.21.8.jar` | `codex/mc121-mid` |
+| 1.21.5 | `InventoryTweaks-1.0.0-mc1.21.5.jar` | `codex/minecraft-1.21.5` |
+| 1.21.4 | `InventoryTweaks-1.0.0-mc1.21.4.jar` | `codex/minecraft-1.21.4` |
+| 1.21, 1.21.1, 1.21.2, 1.21.3 | One JAR per release, ending in `-mc1.21.jar`, `-mc1.21.1.jar`, `-mc1.21.2.jar` or `-mc1.21.3.jar` | `codex/mc121-early` |
+
+The [1.21 download and verification table](MINECRAFT-1.21.md) links each JAR to its editable source and lists the in-game checks.
 
 In the CurseForge app, create a Fabric profile for your Minecraft version with Loader 0.19.5. Open its profile folder and put the matching JAR in `mods`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
 
@@ -138,6 +146,8 @@ Blocks, food, rockets and other consumables show a small blue total when you hav
 Bows show how many regular, spectral and tipped arrows you carry across your hotbar, backpack and offhand. The number measures your physical ammunition, including when using Infinity. An empty supply shows **0**. These counters work in all three refill modes.
 
 ## Build in IntelliJ
+
+For a 1.21 release, open its matching source ZIP or check out the port branch listed above. Follow the build commands in that branch's README. For the main 26.3 checkout, use the following steps.
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
