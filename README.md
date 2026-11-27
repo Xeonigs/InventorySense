@@ -1,12 +1,12 @@
-# Inventory Tweaks
+# InventoryTweaks
 
 Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **26.3**, Fabric Loader **0.19.5** and **Java 25**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs. Install just this JAR alongside Fabric Loader.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-1.0.0.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-1.0.0.jar` in `mods`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
 
-Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
+Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → InventoryTweaks → Toggle slot reservation**.
 
 For example, reserve hotbar slot 2 for a Fortune pickaxe and slot 5 for Silk Touch. Shift-click both into a chest. Shift-click them back in either order. Each goes to its own available home. The reservation compares item type, custom name and enchantment levels, so tool wear and anvil repair cost do not affect it.
 
@@ -22,7 +22,7 @@ Player inventory reservations are shared across worlds and servers within one Mi
 
 ## Inventory sorting
 
-Tap **K** to sort immediately on release. Hover over your slots to sort your inventory, or over the container to sort storage. Each side uses its last saved order and defaults to **Item ID**. Hold **K** for about 0.45 seconds to open sort settings. Choose the side and order, then click **Sort** to apply them. **Cancel** returns to the inventory. Rebind **Sort inventory (hold for settings)** under **Controls → Key Binds → Inventory Tweaks**.
+Tap **K** to sort immediately on release. Hover over your slots to sort your inventory, or over the container to sort storage. Each side uses its last saved order and defaults to **Item ID**. Hold **K** for about 0.45 seconds to open sort settings. Choose the side and order, then click **Sort** to apply them. **Cancel** returns to the inventory. Rebind **Sort inventory (hold for settings)** under **Controls → Key Binds → InventoryTweaks**.
 
 Sorting works in chests (including double chests), ender chests, barrels, hoppers, dispensers, droppers and shulker boxes. Player sorting covers the 27 backpack slots and nine hotbar slots. Equipment, the crafting grid and the other side of the screen stay in place.
 
@@ -40,7 +40,7 @@ Sort tops up matching reserved stacks first, then combines compatible stacks up 
 
 ## Protect reserved slots when withdrawing
 
-Hold **R** over a player slot, choose **Settings**, and turn on **Protect reserved slots when withdrawing**. If you have Mod Menu installed, you can also open **Mods → Inventory Tweaks → Configure**. The switch defaults to off and saves immediately for this Minecraft instance, across worlds and servers.
+Hold **R** over a player slot, choose **Settings**, and turn on **Protect reserved slots when withdrawing**. If you have Mod Menu installed, you can also open **Mods → InventoryTweaks → Configure**. The switch defaults to off and saves immediately for this Minecraft instance, across worlds and servers.
 
 With protection on, shift-clicking out of storage fills matching homes and ordinary slots. If only nonmatching reserved space is available, the item stays in storage and a brief message appears. If your ordinary cobblestone stack contains 60, four can merge and the rest stay in the source slot. A nonmatching reserved slot is protected even if you manually put a compatible stack there. With a stack on the cursor, **Shift + double-left-click** a storage stack to withdraw matching stacks into available homes and ordinary space. The cursor keeps its original item and count. In a packed inventory, the mod may ask you to set down the cursor if it cannot safely complete a remaining merge.
 
@@ -119,7 +119,7 @@ All steps must be unlocked crafting recipes that fit the open grid. The planner 
 
 Place the last torch from your offhand, use your last main-hand block, or finish another stack in either hand. **Instant** (the default) refills the same hand as soon as the server confirms it is empty. A ground pickup moving to its reservation lets a pending refill continue, including in Extra right-click mode. Refill first looks for the largest identical stack in an unreserved backpack slot. If none is available, it takes the largest identical stack from another unreserved hotbar slot. Your selected slot stays selected, and refilling your offhand leaves the stack in your main hand alone. Item names and other stack data must match. Any reservation on the destination slot must accept the item.
 
-Open **Inventory Tweaks → Settings → Hotbar refill** to cycle modes. **Extra right-click** leaves your hand empty until you press Use again. That press retrieves the stack. **Off** leaves refilling to you. Dropping or moving a stack by hand leaves its slot alone, and a leftover item such as a glass bottle keeps its place.
+Open **InventoryTweaks → Settings → Hotbar refill** to cycle modes. **Extra right-click** leaves your hand empty until you press Use again. That press retrieves the stack. **Off** leaves refilling to you. Dropping or moving a stack by hand leaves its slot alone, and a leftover item such as a glass bottle keeps its place.
 
 See [features and acceptance criteria](FEATURES.md) for scope and verification status, and [the changelog](CHANGELOG.md) for version history.
 
