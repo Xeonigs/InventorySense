@@ -1,10 +1,18 @@
 # InventoryTweaks
 
-Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **26.3**, Fabric Loader **0.19.5** and **Java 25**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs. Install just this JAR alongside Fabric Loader.
+Client-side slot reservations, sorting, hotbar refill and multi-step crafting for Minecraft Java **26.1 through 26.3**, Fabric Loader **0.19.5** and **Java 25**. The mod works through standard inventory clicks and installs on the player's client. A vanilla server can handle those clicks. The JAR bundles the Fabric components it needs.
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `InventoryTweaks-1.0.0.jar` in `mods`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
+Choose the client JAR that matches your Minecraft Java version. All three builds use Fabric Loader 0.19.5 and Java 25.
+
+| Minecraft version | Release file | Git branch for the editable source |
+| --- | --- | --- |
+| 26.3 | `InventoryTweaks-1.0.0.jar` | `main` |
+| 26.2 | `InventoryTweaks-1.0.0-mc26.2.jar` | `codex/minecraft-26.2` |
+| 26.1, 26.1.1, 26.1.2 | `InventoryTweaks-1.0.0-mc26.1.x.jar` | `codex/minecraft-26.1` |
+
+In the CurseForge app, create a Fabric profile for your Minecraft version with Loader 0.19.5. Open its profile folder and put the matching JAR in `mods`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → InventoryTweaks → Toggle slot reservation**.
 
@@ -137,4 +145,4 @@ Bows show how many regular, spectral and tipped arrows you carry across your hot
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 
-The project has local Git history. In IntelliJ, use the **Commit** window to save your edits. For a CurseForge upload, select Minecraft **26.3**, the **Fabric** loader and the **Client** environment.
+The project has local Git history. In IntelliJ, use the **Commit** window to save your edits. For a CurseForge upload, select the Minecraft version or versions listed for that file in the table above, the **Fabric** loader and the **Client** environment.
