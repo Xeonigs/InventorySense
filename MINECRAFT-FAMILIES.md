@@ -28,4 +28,6 @@ Mod Menu on 1.21.11 opened the settings screen under the original `inventorytwea
 
 ## Editable source
 
+Clean builds from the editable port sources reproduced both installable JARs byte-for-byte. A fresh local clone containing only the main branch could also export every pinned port and package both release files.
+
 Each source ZIP includes the relevant port projects, the family packager, a Gradle wrapper and build instructions. [1.21.x source](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc1.21.x-source.zip) · [26.x source](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc26.x-source.zip) · [Build in IntelliJ or from a terminal](distribution/README.md)
