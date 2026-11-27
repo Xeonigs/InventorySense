@@ -1,8 +1,21 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 27 November 2026. Covers the Minecraft 26.1-series port of 1.0.0. The tables below preserve test results from the earlier 26.2 and 26.3 builds.
+Updated 27 November 2026. Covers InventoryTweaks 1.0.0 for Minecraft 1.21, 1.21.1, 1.21.2 and 1.21.3. Earlier sections retain their original Minecraft version labels.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
+
+## Minecraft 1.21 through 1.21.3 verification
+
+Each patch has its own Fabric Loader 0.19.5 client JAR for Java 21. Each target passed 173 automated regression cases. The full-container sort test checks that moving a filled bundle preserves its contents and the surrounding stack counts. Vanilla changed the mouse button for inserting into a bundle in 1.21.2.
+
+The separate client verification driver creates a survival world and checks four outcomes against the integrated server.
+
+- Pressing **R** over a diamond shovel in hotbar slot 5 reserves that slot. After the shovel leaves the inventory, picking it up from the ground returns it to slot 5.
+- Pressing **K** sorts 40 and 30 stone into stacks of 64 and 6 while retaining the shovel in its reserved slot.
+- Placing the last cobblestone in the selected hotbar slot places the block in the world and refills the slot with the 11 spare cobblestone.
+- Selecting the hopper recipe with two oak logs and one iron block previews the result. Clicking the preview and depositing the hopper leaves one hopper and four iron ingots in the inventory.
+
+Remote multiplayer on these four patches still needs a separate playtest.
 
 ## Minecraft 26.1-series survival verification
 
