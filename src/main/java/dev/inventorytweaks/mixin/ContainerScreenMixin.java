@@ -269,7 +269,7 @@ abstract class ContainerScreenMixin implements ClientReservations.HoverAction {
     }
 
     @Inject(method = "renderSlot", at = @At("TAIL"))
-    private void inventorytweaks$decorate(GuiGraphics graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+    private void inventorytweaks$decorate(GuiGraphics graphics, Slot slot, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         var preview = CraftingChain.ghost(menu, slot);
         if (!preview.isEmpty()) {
