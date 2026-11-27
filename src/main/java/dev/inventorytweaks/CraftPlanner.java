@@ -36,7 +36,7 @@ final class CraftPlanner {
             if (cell instanceof SlotDisplay.Empty) continue;
             if (!simple(cell)) return null;
             var items = cell.resolveForStacks(context).stream().filter(s -> !s.isEmpty() && s.getComponentsPatch().isEmpty()
-                    && s.getItem().getCraftingRemainder() == null).map(ItemStack::getItem).distinct().toList();
+                    && s.getItem().getCraftingRemainder().isEmpty()).map(ItemStack::getItem).distinct().toList();
             if (items.isEmpty()) return null;
             inputs.add(new Input(i / stride * width + i % stride, items));
         }

@@ -2,6 +2,8 @@
 
 ## 1.0.0 for Minecraft 1.21.11
 
+Survival checks verified separate Fortune and Silk Touch reservations, a sort that moved the Fortune pickaxe home and merged stone, refill after placing the last offhand torch, and crafting a hopper from logs and an iron block through the recipe book.
+
 This client build ports slot reservations, inventory sorting, hand refill and multi-step crafting to Minecraft 1.21.11. Install `InventoryTweaks-1.0.0-mc1.21.11.jar` with Java 21 and Fabric Loader 0.19.5.
 
 ## 1.0.0 for Minecraft 26.1, 26.1.1 and 26.1.2

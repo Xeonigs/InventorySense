@@ -40,12 +40,18 @@ abstract class StorageInteractionMixin {
     }
 
     @Inject(method = "interact", at = @At("HEAD"))
-    private void inventorytweaks$interact(Player player, Entity entity, EntityHitResult hit, InteractionHand hand,
+    private void inventorytweaks$interact(Player player, Entity entity, InteractionHand hand,
                                           CallbackInfoReturnable<InteractionResult> ci) {
         inventorytweaks$captureUse(hand);
     }
 
-    @Inject(method = {"useItemOn", "useItem", "interact"}, at = @At("RETURN"))
+    @Inject(method = "interactAt", at = @At("HEAD"))
+    private void inventorytweaks$interactAt(Player player, Entity entity, EntityHitResult hit, InteractionHand hand,
+                                            CallbackInfoReturnable<InteractionResult> ci) {
+        inventorytweaks$captureUse(hand);
+    }
+
+    @Inject(method = {"useItemOn", "useItem", "interact", "interactAt"}, at = @At("RETURN"))
     private void inventorytweaks$used(CallbackInfoReturnable<InteractionResult> ci) {
         inventorytweaks$refill.afterUse(Minecraft.getInstance(), inventorytweaks$lastItem, ci.getReturnValue());
         inventorytweaks$lastItem = ItemStack.EMPTY;

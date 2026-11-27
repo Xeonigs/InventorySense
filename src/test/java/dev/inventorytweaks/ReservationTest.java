@@ -12,6 +12,9 @@ import net.minecraft.world.entity.player.*;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.display.*;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.*;
@@ -57,6 +60,25 @@ class ReservationTest {
         for (int i = 0; i < slots; i++) inputs.add(new CraftPlanner.Input(i, java.util.List.of(choices)));
         return new CraftPlanner.Recipe(new net.minecraft.world.item.crafting.display.RecipeDisplayId(id),
                 new ItemStack(output, count), inputs);
+    }
+
+    @Test void recipeBookAcceptsConsumedIngredientsAndRejectsContainerRemainders() {
+        var context = mock(ContextMap.class);
+        var output = new SlotDisplay.ItemSlotDisplay(Items.OAK_PLANKS);
+        var station = new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE);
+        for (var ingredient : java.util.List.of(Items.OAK_LOG, Items.MILK_BUCKET)) {
+            var cell = new SlotDisplay.ItemSlotDisplay(ingredient);
+            var display = new ShapelessCraftingRecipeDisplay(java.util.List.of(cell), output, station);
+            var entry = new RecipeDisplayEntry(new RecipeDisplayId(0), display, java.util.OptionalInt.empty(),
+                    RecipeBookCategories.CRAFTING_MISC, java.util.Optional.of(java.util.List.of()));
+            var parsed = CraftPlanner.read(entry, context, 3, 3);
+            if (ingredient == Items.OAK_LOG) {
+                assertNotNull(parsed);
+                assertEquals(java.util.List.of(Items.OAK_LOG), parsed.inputs().getFirst().choices());
+            } else {
+                assertNull(parsed);
+            }
+        }
     }
 
     @Test void shortBookSearchCanDeferAValidSixLayerCopperRecipe() {
