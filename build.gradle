@@ -2,6 +2,10 @@ plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+base {
+    archivesName = 'InventoryTweaks'
+}
+
 repositories {
     exclusiveContent {
         forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
