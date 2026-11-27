@@ -8,7 +8,7 @@ Choose the JAR for your Minecraft release. All builds use Fabric Loader **0.19.5
 
 | Minecraft version | Release file | Git branch for the editable source |
 | --- | --- | --- |
-| 26.3 | `InventoryTweaks-1.0.0.jar` | `main` |
+| 26.3 | `InventoryTweaks-1.0.0-mc26.3.jar` | `main` |
 | 26.2 | `InventoryTweaks-1.0.0-mc26.2.jar` | `codex/minecraft-26.2` |
 | 26.1, 26.1.1, 26.1.2 | `InventoryTweaks-1.0.0-mc26.1.x.jar` | `codex/minecraft-26.1` |
 | 1.21.11 | `InventoryTweaks-1.0.0-mc1.21.11.jar` | `codex/mc121-late` |
@@ -151,7 +151,7 @@ For a 1.21 release, open its matching source ZIP or check out the port branch li
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/InventoryTweaks-1.0.0.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/InventoryTweaks-1.0.0-mc26.3.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

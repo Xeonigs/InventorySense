@@ -6,6 +6,10 @@ base {
     archivesName = 'InventoryTweaks'
 }
 
+jar {
+    archiveClassifier = "mc${minecraft_version}"
+}
+
 repositories {
     exclusiveContent {
         forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
