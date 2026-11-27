@@ -1,6 +1,6 @@
 # Inventory Tweaks features and acceptance criteria
 
-Updated 25 November 2026. Covers version 0.4.6, including repeated single-batch crafting from one recipe selection.
+Updated 27 November 2026. Covers version 0.5.0, including ground pickups that merge into existing stacks.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -10,7 +10,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - Remote vanilla multiplayer verification remains pending for all applicable criteria.
-- The current automated suite passed 166 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current automated suite passed 169 test cases. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -59,7 +59,7 @@ Ender chest identity uses player UUID and server address, or singleplayer world 
 | ID | Acceptance criterion | Verification |
 | --- | --- | --- |
 | G1 | Picking up a matching item fills its available player inventory reservation using the same item signature as shift-click. | Automated and in-game passed, including distinct enchanted picks. |
-| G2 | If vanilla merges a pickup into an existing stack, move only the new quantity. For 12 existing cobblestone and five collected, the old slot keeps 12 and the reserved slot receives five. | Automated and in-game passed. |
+| G2 | As of 0.5.0, ground pickups that merge into an existing stack stay in that slot. Any remainder that lands in an empty slot follows reservation routing. | Automated and in-game passed. |
 | G3 | Respect stack limits, prefer ordinary slots for unrelated pickups, allow reserved overflow when necessary, and preserve manually parked occupants. | Automated passed. Occupied-home and partial-stack cases passed in-game. |
 | G4 | Pickup routing works while walking and with storage open, targeting the player's 36 inventory slots. | Automated and in-game passed with a chest open. |
 | G5 | Preserve items held on the inventory cursor and respect manual inventory actions. | Automated busy-cursor checks passed. Manual number-key swap passed in-game. |
@@ -324,3 +324,9 @@ A regression test checks that the quick search defers this six-layer recipe, tha
 - **In-game passed.** The survival inventory produced 80 sticks from ten logs, using leftover planks on successive clicks. Clicking with 64 sticks on the cursor spent no materials. Placing the stack allowed crafting the final 16 without selecting Sticks again. Unstackable minecarts could also be placed and crafted again.
 - **In-game passed.** The Hopper selection survived an unrelated recipe-book update. When the server removed ingredients or revoked the selected recipe, the preview disappeared and clicking the slot produced no additional items.
 - **Automated passed.** Repeated clicks added chest outputs to the cursor and left reserved slots free. When the cursor was full or there was no spare unreserved slot, the tests verified that the mod sent no clicks and retained the materials.
+
+## 0.5.0 Ground pickups and existing stacks
+
+- **In-game passed.** The player placed 12 cobblestone in hotbar slot 1, reserved for a Silk Touch pickaxe. Picking up five left 17 in that slot and the cobblestone reservation empty. With a chest open, collecting another 49 filled the stack to 64 and sent the two excess blocks to the cobblestone reservation. The integrated server confirmed the counts and that the chest stayed empty.
+- **In-game passed.** Five cobblestone merged into an ordinary backpack stack of 12 and stayed there. With an empty inventory, a fresh pickup of five went to the cobblestone reservation. The pickaxe still returned to its original reservation.
+- **Automated passed.** Tests cover either order of pickup notices and slot updates, a receipt split across a merge and an empty slot, delayed notices for multiple stacks of the same item, unchanged pickup display for merged units, and a matching offhand reservation.

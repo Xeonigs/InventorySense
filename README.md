@@ -4,7 +4,7 @@ Client-side slot reservations, sorting, hotbar refill and multi-step crafting fo
 
 ## Install and use
 
-In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.4.6.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
+In the CurseForge app, create a Minecraft 26.3 Fabric profile with Loader 0.19.5. Open its profile folder and put `inventory-tweaks-0.5.0.jar` in `mods`. When upgrading, replace the old Inventory Tweaks JAR. Launch the profile.
 
 Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → Inventory Tweaks → Toggle slot reservation**.
 
@@ -83,7 +83,7 @@ If your shovel belongs in the selected hotbar slot, you can use it as soon as th
 
 The hotbar and inventory show a confirmed pickup at its expected destination while the move completes. This also applies to the player slots in a storage screen. An occupied home keeps showing its occupant. Manual inventory clicks cancel the preview, and a server correction restores the actual layout.
 
-Reserve a hotbar or main inventory slot with **R**, move the item out, then walk over a matching dropped item. It goes to an available matching player slot automatically. For example, if you already have 12 cobblestone elsewhere and pick up 5 more, the reserved slot receives 5 and the original stack keeps 12. A full or occupied home falls back to ordinary inventory space.
+Reserve a hotbar or main inventory slot with **R**, move the item out, then walk over a matching dropped item. If Minecraft places the pickup in an empty slot, the mod routes it to an available matching home. If Minecraft adds it to an existing stack, the whole stack stays there, even in a slot reserved for a different item. For example, 12 cobblestone in a pickaxe slot becomes 17 when you collect 5. If that slot holds 62, two fill it to 64 and the three that land in an empty slot follow the usual reservation rules. A full or occupied home falls back to ordinary inventory space.
 
 Pickup routing works while walking and while a storage screen is open. It routes into your player inventory, including an available matching armor reservation. For a pickup that arrives while you are holding items on the inventory cursor or actively moving them, vanilla placement takes precedence.
 
@@ -133,7 +133,7 @@ Bows show how many regular, spectral and tipped arrows you carry across your hot
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.4.6.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/inventory-tweaks-0.5.0.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 

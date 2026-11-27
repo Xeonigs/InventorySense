@@ -1,5 +1,10 @@
 # Inventory Tweaks changelog
 
+## 0.5.0 — Keep ground pickups in existing stacks
+
+- When a pickup adds to an existing stack, all of it stays in place, including in an ordinary slot or a slot reserved for another item.
+- If the stack fills, any excess that lands in an empty slot follows the usual reservation rules. The pickup display follows the same rule.
+
 ## 0.4.6 — Repeat a selected multi-step craft
 
 - Select a blue recipe once and click its result for each batch you want. The preview updates to use leftover ingredients and clears when the next batch is unavailable.

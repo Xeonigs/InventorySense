@@ -1105,7 +1105,7 @@ class ReservationTest {
     }
 
     @ParameterizedTest @ValueSource(booleans = {true,false})
-    void onlyFreshPickupAmountCanTopUpOffhand(boolean storageOpen) {
+    void offhandTopUpUsesNewStacksAndLeavesVanillaMergesInPlace(boolean storageOpen) {
         int hand = Inventory.SLOT_OFFHAND;
         AbstractContainerMenu menu = storageOpen ? ChestMenu.threeRows(1, inventory) : new InventoryMenu(inventory, false, player);
         homes.set(hand, ReservationRule.type(Items.TORCH));
@@ -1115,16 +1115,15 @@ class ReservationTest {
         for (int i = 9; i < 36; i++) inventory.setItem(i, new ItemStack(Items.IRON_INGOT, i));
         var batch = new PickupBatch();
         collect(batch, 6, torch, 4);
-        var view = batch.preview(player, menu, homes);
-        assertEquals(54, view[hand].getCount());
-        assertEquals(27, view[6].getCount());
+        assertNull(batch.preview(player, menu, homes));
         route(batch, menu);
-        assertEquals(54, inventory.getItem(hand).getCount());
-        assertEquals(27, inventory.getItem(6).getCount());
-        collect(batch, 6, torch, 15);
+        assertEquals(50, inventory.getItem(hand).getCount());
+        assertEquals(31, inventory.getItem(6).getCount());
+        collect(batch, 7, torch, 15);
         route(batch, menu);
         assertEquals(64, inventory.getItem(hand).getCount());
-        assertEquals(32, inventory.getItem(6).getCount());
+        assertEquals(31, inventory.getItem(6).getCount());
+        assertEquals(1, inventory.getItem(7).getCount());
         for (int i = 9; i < 36; i++) assertEquals(i, inventory.getItem(i).getCount());
     }
 
@@ -1452,7 +1451,7 @@ class ReservationTest {
         assertTrue(inventory.getItem(4).isEmpty());
     }
 
-    @Test void earlyPickupLeavesMergedQuantitiesToTheBatch() {
+    @Test void neitherImmediateNorDelayedRoutingMovesAnOrdinaryMerge() {
         var menu = new InventoryMenu(inventory, false, player);
         var batch = new PickupBatch();
         var stone = new ItemStack(Items.STONE);
@@ -1461,8 +1460,8 @@ class ReservationTest {
         collect(batch, 0, stone, 5);
         assertEquals(0, afterPacket(batch, menu));
         settle(batch, menu);
-        assertEquals(5, inventory.getItem(4).getCount());
-        assertEquals(12, inventory.getItem(0).getCount());
+        assertTrue(inventory.getItem(4).isEmpty());
+        assertEquals(17, inventory.getItem(0).getCount());
     }
 
     private InventoryMenu stoneMenu() {
@@ -1560,7 +1559,7 @@ class ReservationTest {
         assertTrue(ItemStack.matches(stone, inventory.getItem(25)));
     }
 
-    @Test void latePickupNoticeMovesOnlyTheIncrease() {
+    @Test void latePickupNoticeLeavesWronglyReservedStackInPlace() {
         var menu = stoneMenu();
         var batch = new PickupBatch();
         inventory.setItem(3, new ItemStack(Items.STONE, 12));
@@ -1568,8 +1567,9 @@ class ReservationTest {
         settle(batch, menu);
         batch.collected(new ItemStack(Items.STONE), 5, false);
         settle(batch, menu);
-        assertEquals(12, inventory.getItem(3).getCount());
-        assertEquals(5, inventory.getItem(25).getCount());
+        assertEquals(17, inventory.getItem(3).getCount());
+        assertTrue(inventory.getItem(25).isEmpty());
+        assertTrue(batch.finished());
     }
 
     @Test void manualMoveEndsOwnershipOfThePredictedSwap() {
@@ -1599,7 +1599,7 @@ class ReservationTest {
         for (int i = 0; i < 27; i++) assertFalse(menu.getSlot(i).hasItem());
     }
 
-    @Test void movesOnlyNewUnitsAfterVanillaMergesAPickup() {
+    @Test void vanillaMergesStayTogetherEvenWhenMatchingHomesHaveSpace() {
         var menu = new InventoryMenu(inventory, false, player);
         var item = new ItemStack(Items.COBBLESTONE);
         homes.toggle(20, item);
@@ -1613,12 +1613,51 @@ class ReservationTest {
                     var batch = new PickupBatch();
                     collect(batch, 5, item, added);
                     route(batch, menu);
-                    assertEquals(old, inventory.getItem(5).getCount());
-                    assertEquals(Math.min(64, occupied + added), inventory.getItem(20).getCount());
-                    assertEquals(Math.max(0, occupied + added - 64), inventory.getItem(21).getCount());
+                    assertEquals(old + added, inventory.getItem(5).getCount());
+                    assertEquals(occupied, inventory.getItem(20).getCount());
+                    assertTrue(inventory.getItem(21).isEmpty());
                 }
             }
         }
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void onlyOverflowFromWronglyReservedStackRoutes(boolean receiptFirst) {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        var stone = new ItemStack(Items.STONE);
+        homes.toggle(0, silk);
+        homes.toggle(20, stone);
+        inventory.setItem(0, stone.copyWithCount(62));
+        if (receiptFirst) batch.collected(stone, 5, false);
+        serverSlot(batch, 0, stone.copyWithCount(64));
+        serverSlot(batch, 1, stone.copyWithCount(3));
+        if (!receiptFirst) batch.collected(stone, 5, false);
+        route(batch, menu);
+        assertEquals(64, inventory.getItem(0).getCount());
+        assertEquals(3, inventory.getItem(20).getCount());
+        assertTrue(inventory.getItem(1).isEmpty());
+        assertEquals(0, homes.rank(0, silk));
+    }
+
+    @Test void lateReceiptsKeepSeparateEmptySlotAndMergeUpdatesInArrivalOrder() {
+        var menu = new InventoryMenu(inventory, false, player);
+        var batch = new PickupBatch();
+        var stone = new ItemStack(Items.STONE);
+        homes.toggle(20, stone);
+        serverSlot(batch, 0, stone.copyWithCount(2));
+        serverSlot(batch, 1, stone.copyWithCount(4));
+        serverSlot(batch, 0, stone.copyWithCount(5));
+        batch.collected(stone, 2, false);
+        route(batch, menu);
+        assertEquals(3, inventory.getItem(0).getCount());
+        assertEquals(4, inventory.getItem(1).getCount());
+        batch.collected(stone, 7, false);
+        route(batch, menu);
+        assertEquals(3, inventory.getItem(0).getCount());
+        assertTrue(inventory.getItem(1).isEmpty());
+        assertEquals(6, inventory.getItem(20).getCount());
+        assertFalse(batch.hasGains());
     }
 
     @Test void occupiedAndOverflowSlotsKeepTheirItems() {
@@ -1797,22 +1836,22 @@ class ReservationTest {
         assertTrue(ItemStack.matches(fortune, inventory.getItem(7)));
     }
 
-    @Test void pickupPreviewShowsOnlyNewUnitsAndClearsOnInteraction() {
+    @Test void pickupPreviewShowsOnlyOverflowFromTheNewSlotAndClearsOnInteraction() {
         var menu = ChestMenu.threeRows(4, inventory);
         var stone = new ItemStack(Items.COBBLESTONE);
         homes.toggle(20, stone);
-        inventory.setItem(0, stone.copyWithCount(12));
+        inventory.setItem(0, stone.copyWithCount(62));
         inventory.setItem(20, stone.copyWithCount(61));
         var batch = new PickupBatch();
         batch.collected(stone, 5, false);
         assertNull(batch.preview(player, menu, homes));
-        ItemStack after = stone.copyWithCount(17);
-        batch.updated(0, inventory.getItem(0), after);
-        inventory.setItem(0, after);
+        serverSlot(batch, 0, stone.copyWithCount(64));
+        serverSlot(batch, 1, stone.copyWithCount(3));
         ItemStack[] view = batch.preview(player, menu, homes);
-        assertEquals(14, view[0].getCount());
+        assertNull(view[0]);
+        assertTrue(view[1].isEmpty());
         assertEquals(64, view[20].getCount());
-        assertEquals(17, inventory.getItem(0).getCount());
+        assertEquals(64, inventory.getItem(0).getCount());
         assertEquals(61, inventory.getItem(20).getCount());
         menu.setCarried(silk);
         assertNull(batch.preview(player, menu, homes));

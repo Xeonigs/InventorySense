@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.LinkedList;
 
 /** Matches local pickup notifications to server-reported increases in player inventory slots. */
 public final class PickupBatch {
@@ -30,8 +31,12 @@ public final class PickupBatch {
     private final ArrayDeque<Receipt> receipts = new ArrayDeque<>();
     private final Gain[] gains = new Gain[Reservations.SIZE];
     // Slot increases can precede the pickup notice. Each unit can be matched only once.
-    private record Increase(int slot, ItemStack contents, int count, int expires) {}
-    private final ArrayDeque<Increase> increases = new ArrayDeque<>();
+    private record Increase(int slot, ItemStack contents, int count, int expires, boolean landedInEmptySlot) {
+        Increase remaining(ItemStack stack, int units) {
+            return new Increase(slot, stack, units, expires, landedInEmptySlot);
+        }
+    }
+    private final LinkedList<Increase> increases = new LinkedList<>();
 
     // Vanilla need not echo a successful click. Keep its expected result briefly so
     // corrections to the two slots can be interpreted together, even in separate packets.
@@ -91,21 +96,14 @@ public final class PickupBatch {
         gains[index] = null;
         int growth = after.getCount() - before.getCount();
         boolean growing = growth > 0 && (before.isEmpty() || ItemStack.isSameItemSameComponents(before, after));
-        int unmatched = 0;
-        int expires = tick + MAX_AGE;
-        for (var it = increases.iterator(); it.hasNext();) {
-            Increase priorIncrease = it.next();
-            if (priorIncrease.slot() != index) continue;
-            if (growing && ItemStack.matches(priorIncrease.contents(), before)) {
-                unmatched = priorIncrease.count();
-                expires = priorIncrease.expires();
-            }
-            it.remove();
+        if (!growing) {
+            increases.removeIf(increase -> increase.slot() == index);
+            return;
         }
-        if (!growing) return;
+        rebaseIncreases(index, before, after);
         if (prior != null && ItemStack.matches(prior.contents(), before))
             gains[index] = new Gain(after.copy(), prior.count(), prior.expires(), prior.forOffhand());
-        match(new Increase(index, after.copy(), unmatched + growth, expires));
+        match(new Increase(index, after.copy(), growth, tick + MAX_AGE, before.isEmpty()));
     }
 
     private void match(Increase increase) {
@@ -120,9 +118,10 @@ public final class PickupBatch {
             receipt.remaining().shrink(count);
             if (receipt.remaining().isEmpty()) it.remove();
         }
-        if (left > 0) increases.addLast(new Increase(increase.slot(), increase.contents(), left, increase.expires()));
+        if (left > 0) increases.addLast(increase.remaining(increase.contents(), left));
         int confirmed = increase.count() - left;
-        if (confirmed > 0 && increase.slot() != Inventory.SLOT_OFFHAND) {
+        // A vanilla merge consumes its share of the pickup but stays where the player kept the stack.
+        if (confirmed > 0 && increase.landedInEmptySlot() && increase.slot() != Inventory.SLOT_OFFHAND) {
             justConfirmed = true;
             Gain old = gains[increase.slot()];
             gains[increase.slot()] = new Gain(increase.contents(), confirmed + (old == null ? 0 : old.count()),
@@ -137,17 +136,18 @@ public final class PickupBatch {
         swaps.removeIf(swap -> swap.touches(index));
     }
 
-    // Our own clicks do not create pickups. Preserve still-unmatched units left in
-    // this stack so a second, late receipt can claim only its remaining share.
+    // Keep each change in arrival order, with its original eligibility and expiry, until matched.
     private void rebaseIncreases(int index, ItemStack before, ItemStack after) {
-        for (var it = increases.iterator(); it.hasNext();) {
+        int available = after.getCount();
+        for (var it = increases.listIterator(); it.hasNext();) {
             Increase increase = it.next();
             if (increase.slot() != index) continue;
-            it.remove();
-            if (ItemStack.matches(increase.contents(), before) && !after.isEmpty()
-                    && ItemStack.isSameItemSameComponents(before, after))
-                increases.addLast(new Increase(index, after.copy(), Math.min(after.getCount(), increase.count()), increase.expires()));
-            return;
+            if (available > 0 && ItemStack.matches(increase.contents(), before)
+                    && ItemStack.isSameItemSameComponents(before, after)) {
+                int keep = Math.min(available, increase.count());
+                it.set(increase.remaining(after.copy(), keep));
+                available -= keep;
+            } else it.remove();
         }
     }
 
@@ -488,7 +488,7 @@ public final class PickupBatch {
             if (amount < size) click.pickup(source.index, 0);
             return;
         }
-        // Leave the pre-pickup quantity in the original slot when vanilla merged a dropped stack.
+        // A late receipt may confirm only part of a stack that landed in an empty slot.
         int half = (size + 1) / 2;
         int held = amount <= half ? half : size;
         click.pickup(source.index, amount <= half ? 1 : 0);
