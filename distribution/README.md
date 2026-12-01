@@ -22,6 +22,8 @@ In the Git checkout, the family build reads the port commits recorded in `distri
 
 Release packaging can reuse previously built components. Supply `-PcomponentDir=<absolute-directory>` to the family task with the version-labelled production JARs together in that directory. The packager checks the mod ID, mod version, Minecraft and Java requirements, client entrypoint, mixins and bundled Fabric modules before writing the family JAR.
 
+Source ZIPs include `CHANGELOG.md` and `RELEASE-NOTES.md` at the top level. The changelog is the full developer record; the release notes contain only the current player-facing text to copy into CurseForge. The main repository's README links to both documents.
+
 ## Develop exclusively on 26.3
 
 Open the main repository in IntelliJ with JDK 25. Run the root Gradle tasks `runClient` and `build` to launch 26.3 and produce `build/libs/InventorySense-1.0.2-mc26.3.jar`. In the 26.x source ZIP, the same standalone project is under `ports/mc26.3/`.

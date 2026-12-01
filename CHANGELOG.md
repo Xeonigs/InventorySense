@@ -1,13 +1,50 @@
-# InventorySense changelog
+# InventorySense developer changelog
+
+This file keeps the full development history, implementation details, compatibility notes and verification evidence. Player-facing notes for the current release are in [RELEASE-NOTES.md](RELEASE-NOTES.md); that whole file can be copied into CurseForge.
+
+For each release, add the technical record here and update `RELEASE-NOTES.md` with the changes players will notice and any upgrade steps. Keep code paths, packet handling, test results and investigation details in this developer changelog. Historical entries below are retained.
 
 ## 1.0.2 — Faster pickups and refill
 
-- Fix fully reserved pickup bursts: wait for overlapping moves to reconcile, keep whole-stack transfers off the cursor, and retain confirmed pickups through the final reconciliation tick so blocked item cycles can finish.
+### Pickup routing
+
 - Route independent, confirmed pickups to their reserved slots immediately, including multiple items in one update and new items arriving in a just-vacated slot.
 - Reduce the fallback pickup batching delay to one tick without postponing it when more items arrive. Ambiguous server corrections still reconcile before retrying.
+- Make delayed routing respect pending source and destination slots, and track whole-stack moves into empty backpack destinations as well as hotbar/equipment destinations.
+- Use vanilla hotbar swaps for whole-stack backpack transfers and exchanges. Restore the temporary hotbar slot within the same call and keep the cursor empty at every intermediate step. Cursor-based merges return to their source to put away a remainder.
+- Keep confirmed gains eligible for one final routing tick after pending moves expire, so blocked item cycles can finish. Unmatched pickup receipts retain their original expiry. Actual slot contents must still match the tracked stack; manual interaction cancels ownership.
+
+The original failure was a client/server timing race: a locally empty destination could already contain another pickup on the server. Cursor clicks could then exchange that stack onto the cursor, while later moves reused unsettled slots. A second failure occurred when waiting gains expired on the same tick as the pending move blocking them. Successful vanilla clicks need not be echoed. Restricting the final routing tick to already-computable plans was insufficient for incomplete item cycles. See the [investigation, intermediate results and final retest](verification/PICKUP-FIX-1.0.2.md).
+
+### Hand refill
+
 - Instant refill now swaps in a matching spare as soon as a successful local use empties either hand, without waiting for the inventory reply. Uses that finish later are checked each client tick, with server inventory updates as a fallback.
 - Extra right-click refill can act on the fresh press as soon as the hand is locally empty. Ordinary server corrections remain authoritative, including when a predicted placement is rejected.
 - Keep existing donor selection, reservation protection, and manual-action cancellation rules.
+- A rejected predicted placement can leave the unused last item in the donor slot after the refill swap; server corrections determine the final contents and quantities.
+
+### Implementation and compatibility
+
+- Main code: [PickupBatch.java](src/main/java/dev/inventorysense/PickupBatch.java), [HotbarRefill.java](src/main/java/dev/inventorysense/HotbarRefill.java) and [OffhandKeyMixin.java](src/main/java/dev/inventorysense/mixin/OffhandKeyMixin.java).
+- [distribution/gameplay.gradle](distribution/gameplay.gradle) overlays the current pickup/refill behavior and regressions onto the historical port sources, adapting their Minecraft API differences.
+- The main checkout targets Minecraft 26.3 and JDK 25. The two Fabric family JARs cover 1.21 through 1.21.11 with Java 21, and 26.1, 26.1.1, 26.1.2, 26.2 and 26.3 with Java 25. Fabric Loader is 0.19.5.
+- Keep the legacy configuration paths from the 1.0.1 rename. No settings or reservation migration is required for this update. The custom-keybind rebind requirement still applies when upgrading from InventoryTweaks.
+
+### Verification
+
+- Main project: 181 unit tests passed. All 14 component build configurations passed their suites of 181–183 cases, covering 17 declared Minecraft releases.
+- Fully reserved inventory: the original 36-pass/12-failure run is preserved as a baseline. The final 26.x family JAR passed all 48 in-game cases on 26.3: 16 scenarios, each repeated with three deterministic pickup orders/quantities.
+- Coverage includes simultaneous and staggered pickups, inventory/chest screens, 36 reserved main slots, 41 reservations with equipment, occupied homes, overflow, partial merging, sorting, withdrawals and reserved/unreserved refill donors. Client/server destinations, exact stacks and counts, cursors, ground items and applicable chest contents were checked.
+- The refill integration checks verified immediate main/offhand refill before a server reply, rejected placement preserving all 24 blocks, Extra right-click and Off modes, pickup/refill overlap and a four-tool pickup burst.
+- In-game evidence for 1.0.2 is local Minecraft 26.3. Remote multiplayer, other inventory-management mods and fresh live tests on older ports remain unverified; older compatibility tables are historical.
+
+Regression coverage is in [ReservationTest.java](src/test/java/dev/inventorysense/ReservationTest.java). Reproduction commands and the disposable-world driver are documented in [verification/README.md](verification/README.md). The [family verification report](MINECRAFT-FAMILIES.md) records artifact checks and hashes; [distribution/README.md](distribution/README.md) explains family builds and source exports.
+
+### Release documentation
+
+- `RELEASE-NOTES.md` contains only the current version's player-facing notes and upgrade instructions. The local `releases/1.0.2/RELEASE-NOTES.md` is a copy of that text.
+- Editable family source exports include both this developer changelog and the player release notes at the top level.
+- Built JARs, source ZIPs and checksums are stored locally under `releases/1.0.2/` and are excluded from Git. The source repository is public; no GitHub release has been published by this workflow.
 
 ## 1.0.1 — InventorySense name and logo
 

@@ -8,7 +8,7 @@ For Minecraft 1.21 through 1.21.11, the [port verification report](MINECRAFT-1.2
 
 Updated 1 December 2026. Includes the 1.0.2 pickup and refill changes; older sections retain their historical verification evidence.
 
-This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
+This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The [developer changelog](CHANGELOG.md) records technical changes and verification; the [release notes](RELEASE-NOTES.md) provide player-facing text for CurseForge.
 
 ## Verification status
 

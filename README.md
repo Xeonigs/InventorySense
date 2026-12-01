@@ -146,7 +146,7 @@ The server still determines the real inventory contents. If it rejects a predict
 
 Open **InventorySense → Settings → Hotbar refill** to cycle modes. **Extra right-click** leaves your hand empty until you press Use again. That press retrieves the stack. **Off** leaves refilling to you. Dropping or moving a stack by hand leaves its slot alone, and a leftover item such as a glass bottle keeps its place.
 
-See [features and acceptance criteria](FEATURES.md) for scope and verification status, and [the changelog](CHANGELOG.md) for version history.
+See [features and acceptance criteria](FEATURES.md) for scope and verification status. The [developer changelog](CHANGELOG.md) keeps the full history, implementation details and test evidence. The [current release notes](RELEASE-NOTES.md) are written for players; copy that whole file into CurseForge's changelog field.
 
 ## Hotbar supply and arrow counts
 

@@ -197,7 +197,7 @@ families.each { family, groups ->
         description = "Package the editable Minecraft ${family} ports and the family builder."
         archiveFileName = "InventorySense-${project.version}-mc${family}-source.zip"
         destinationDirectory = layout.buildDirectory.dir('libs')
-        from(repository) { include 'gradlew', 'gradlew.bat', 'gradle.properties', 'gradle/wrapper/**' }
+        from(repository) { include 'gradlew', 'gradlew.bat', 'gradle.properties', 'gradle/wrapper/**', 'CHANGELOG.md', 'RELEASE-NOTES.md' }
         from(new File(projectDir, 'README.md'))
         from(projectDir) { include 'build.gradle', 'settings.gradle', 'README.md', 'gameplay.gradle'; into 'distribution' }
         dependsOn(matrixTask)
@@ -207,7 +207,7 @@ families.each { family, groups ->
             from(sourceDirs[port.source]) {
                 into "ports/${port.source}"
                 include 'src/**', 'gradle/wrapper/**', 'gradlew', 'gradlew.bat', 'build.gradle', 'settings.gradle',
-                        'gradle.properties', 'README.md', 'CHANGELOG.md', 'FEATURES.md', 'verification/src/**',
+                        'gradle.properties', 'README.md', 'CHANGELOG.md', 'RELEASE-NOTES.md', 'FEATURES.md', 'verification/src/**',
                         'verification/build.gradle', 'verification/settings.gradle', 'verification/gradle.properties', 'verification/README.md'
             }
         }
