@@ -1,6 +1,16 @@
-# InventoryTweaks
+# InventorySense
 
-Client-side slot reservations, sorting, hotbar and offhand refill, and multi-step crafting for Minecraft Java. Install InventoryTweaks on the player's client. It uses standard inventory interactions with the server and bundles the Fabric components it needs.
+Client-side slot reservations, sorting, hotbar and offhand refill, and multi-step crafting for Minecraft Java. Install InventorySense on the player's client. It uses standard inventory interactions with the server and bundles the Fabric components it needs.
+
+## Rename and existing installations
+
+The current source builds **InventorySense**, with mod ID `inventorysense` and Java package `dev.inventorysense`. Gradle and IntelliJ use the project name `InventorySense`. This active checkout's physical root remains `InventoryTweaks`; close tools using it before renaming the folder to `InventorySense` and reopening it.
+
+Remove the old InventoryTweaks JAR when installing InventorySense, including any old compatibility bundle. The two mod IDs must not run together. The downloads below are rebuilt InventorySense JARs and source archives, staged locally under `releases/1.0.2/`. Nothing has been published. Original InventoryTweaks files remain available under their original names.
+
+Reservations and preferences need **no migration**: InventorySense deliberately continues reading and writing `config/inventory-tweaks.json` and `config/inventory-tweaks/` (settings and ender-chest layouts). Keep those paths unchanged. No world/save format changes are introduced.
+
+Custom keybinds use new translation keys and need rebinding under **Controls → Key Binds → InventorySense**. Alternatively, with Minecraft closed, back up `options.txt` and change only `key_key.inventorytweaks.toggle:` and `key_key.inventorytweaks.sort:` to `key_key.inventorysense.toggle:` and `key_key.inventorysense.sort:`. Keep their values unchanged. Default bindings remain R and K.
 
 ## Install and use
 
@@ -8,16 +18,18 @@ Choose one client JAR for your Minecraft version. Both release families use Fabr
 
 | Minecraft Java version | Java runtime | Installable JAR | Editable source |
 | --- | --- | --- | --- |
-| 1.21 through 1.21.11 | Java 21 | [InventoryTweaks-1.0.0-mc1.21.x.jar](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc1.21.x.jar) | [1.21.x source ZIP](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc1.21.x-source.zip) |
-| 26.1, 26.1.1, 26.1.2, 26.2 and 26.3 | Java 25 | [InventoryTweaks-1.0.0-mc26.x.jar](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc26.x.jar) | [26.x source ZIP](releases/1.0.0/fabric/InventoryTweaks-1.0.0-mc26.x-source.zip) |
+| 1.21 through 1.21.11 | Java 21 | [InventorySense-1.0.2-mc1.21.x.jar](releases/1.0.2/fabric/InventorySense-1.0.2-mc1.21.x.jar) | [1.21.x source ZIP](releases/1.0.2/fabric/InventorySense-1.0.2-mc1.21.x-source.zip) |
+| 26.1, 26.1.1, 26.1.2, 26.2 and 26.3 | Java 25 | [InventorySense-1.0.2-mc26.x.jar](releases/1.0.2/fabric/InventorySense-1.0.2-mc26.x.jar) | [26.x source ZIP](releases/1.0.2/fabric/InventorySense-1.0.2-mc26.x-source.zip) |
 
-For development on **26.3 only**, open the main checkout in IntelliJ. Its standalone client JAR declares exactly Minecraft 26.3. [26.3 development JAR](releases/1.0.0/InventoryTweaks-1.0.0-mc26.3.jar)
+For development on **26.3 only**, open the main checkout in IntelliJ. Its standalone client JAR declares exactly Minecraft 26.3. [26.3 development JAR](releases/1.0.2/InventorySense-1.0.2-mc26.3.jar)
 
-Each family JAR loads the implementation for the running game. Your existing keybinds, settings and reservations use their usual configuration files. [Family build instructions](distribution/README.md) · [Release verification](MINECRAFT-FAMILIES.md)
+Each family JAR loads the implementation for the running game. Settings and reservations use their usual configuration files; custom keybinds need rebinding after the rename. [Family build instructions](distribution/README.md) · [Release verification](MINECRAFT-FAMILIES.md)
 
-In the CurseForge app, create a Fabric profile for your Minecraft version with Loader 0.19.5. Open its profile folder and put the matching JAR in `mods`. When upgrading, replace the old InventoryTweaks JAR. Launch the profile.
+The 1.0.2 fully reserved pickup fix passes all 48 in-game stress cases on 26.3. [Cause and verification](verification/PICKUP-FIX-1.0.2.md)
 
-Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → InventoryTweaks → Toggle slot reservation**.
+In the CurseForge app, create a Fabric profile for your Minecraft version with Loader 0.19.5. Open its profile folder and put the matching JAR in `mods`. When upgrading, replace the old InventorySense JAR. Launch the profile.
+
+Hover over one of your 36 player inventory slots in survival inventory or storage and press **R**. A gold corner mark indicates a reserved slot. When the slot is empty, a faded item shows its reservation. Press the same key over the slot to clear it. Change the binding under **Options → Controls → Key Binds → InventorySense → Toggle slot reservation**.
 
 For example, reserve hotbar slot 2 for a Fortune pickaxe and slot 5 for Silk Touch. Shift-click both into a chest. Shift-click them back in either order. Each goes to its own available home. The reservation compares item type, custom name and enchantment levels, so tool wear and anvil repair cost do not affect it.
 
@@ -33,7 +45,7 @@ Player inventory reservations are shared across worlds and servers within one Mi
 
 ## Inventory sorting
 
-Tap **K** to sort immediately on release. Hover over your slots to sort your inventory, or over the container to sort storage. Each side uses its last saved order and defaults to **Item ID**. Hold **K** for about 0.45 seconds to open sort settings. Choose the side and order, then click **Sort** to apply them. **Cancel** returns to the inventory. Rebind **Sort inventory (hold for settings)** under **Controls → Key Binds → InventoryTweaks**.
+Tap **K** to sort immediately on release. Hover over your slots to sort your inventory, or over the container to sort storage. Each side uses its last saved order and defaults to **Item ID**. Hold **K** for about 0.45 seconds to open sort settings. Choose the side and order, then click **Sort** to apply them. **Cancel** returns to the inventory. Rebind **Sort inventory (hold for settings)** under **Controls → Key Binds → InventorySense**.
 
 Sorting works in chests (including double chests), ender chests, barrels, hoppers, dispensers, droppers and shulker boxes. Player sorting covers the 27 backpack slots and nine hotbar slots. Equipment, the crafting grid and the other side of the screen stay in place.
 
@@ -51,7 +63,7 @@ Sort tops up matching reserved stacks first, then combines compatible stacks up 
 
 ## Protect reserved slots when withdrawing
 
-Hold **R** over a player slot, choose **Settings**, and turn on **Protect reserved slots when withdrawing**. If you have Mod Menu installed, you can also open **Mods → InventoryTweaks → Configure**. The switch defaults to off and saves immediately for this Minecraft instance, across worlds and servers.
+Hold **R** over a player slot, choose **Settings**, and turn on **Protect reserved slots when withdrawing**. If you have Mod Menu installed, you can also open **Mods → InventorySense → Configure**. The switch defaults to off and saves immediately for this Minecraft instance, across worlds and servers.
 
 With protection on, shift-clicking out of storage fills matching homes and ordinary slots. If only nonmatching reserved space is available, the item stays in storage and a brief message appears. If your ordinary cobblestone stack contains 60, four can merge and the rest stay in the source slot. A nonmatching reserved slot is protected even if you manually put a compatible stack there. With a stack on the cursor, **Shift + double-left-click** a storage stack to withdraw matching stacks into available homes and ordinary space. The cursor keeps its original item and count. In a packed inventory, the mod may ask you to set down the cursor if it cannot safely complete a remaining merge.
 
@@ -128,9 +140,11 @@ All steps must be unlocked crafting recipes that fit the open grid. The planner 
 
 ## Hotbar refill
 
-Place the last torch from your offhand, use your last main-hand block, or finish another stack in either hand. **Instant** (the default) refills the same hand as soon as the server confirms it is empty. A ground pickup moving to its reservation lets a pending refill continue, including in Extra right-click mode. Refill first looks for the largest identical stack in an unreserved backpack slot. If none is available, it takes the largest identical stack from another unreserved hotbar slot. Your selected slot stays selected, and refilling your offhand leaves the stack in your main hand alone. Item names and other stack data must match. Any reservation on the destination slot must accept the item.
+Place the last torch from your offhand, use your last main-hand block, or finish another stack in either hand. **Instant** (the default) refills the same hand as soon as a successful local use empties it, without waiting for the server's inventory reply. Uses that finish later are checked each client tick; server updates also trigger refill when depletion was not predicted locally. A ground pickup moving to its reservation lets a pending refill continue, including in Extra right-click mode. Refill first looks for the largest identical stack in an unreserved backpack slot. If none is available, it takes the largest identical stack from another unreserved hotbar slot. Your selected slot stays selected, and refilling your offhand leaves the stack in your main hand alone. Item names and other stack data must match. Any reservation on the destination slot must accept the item.
 
-Open **InventoryTweaks → Settings → Hotbar refill** to cycle modes. **Extra right-click** leaves your hand empty until you press Use again. That press retrieves the stack. **Off** leaves refilling to you. Dropping or moving a stack by hand leaves its slot alone, and a leftover item such as a glass bottle keeps its place.
+The server still determines the real inventory contents. If it rejects a predicted placement, its corrections reconcile the refill; the unused last item may end up in the donor slot after the swap.
+
+Open **InventorySense → Settings → Hotbar refill** to cycle modes. **Extra right-click** leaves your hand empty until you press Use again. That press retrieves the stack. **Off** leaves refilling to you. Dropping or moving a stack by hand leaves its slot alone, and a leftover item such as a glass bottle keeps its place.
 
 See [features and acceptance criteria](FEATURES.md) for scope and verification status, and [the changelog](CHANGELOG.md) for version history.
 
@@ -146,8 +160,10 @@ For a family build, follow the [distribution project instructions](distribution/
 
 1. Open this folder (the one containing `settings.gradle`) as a Gradle project.
 2. Set **Project SDK** and **Gradle JVM** to **JDK 25** and use the included Gradle wrapper. Sync the project.
-3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/InventoryTweaks-1.0.0-mc26.3.jar`. Run **runClient** to launch the development game.
+3. Run **build** in the Gradle tool window. The JAR is created at `build/libs/InventorySense-1.0.2-mc26.3.jar`. Run **runClient** to launch the development game.
 
 From PowerShell with JDK 25 selected, use `.\gradlew.bat build`. On macOS or Linux, use `./gradlew build`. The build runs the automated inventory tests. The editable source is under `src/main/java`. The menu and persistence tests are under `src/test/java`.
 
 The project has local Git history. In IntelliJ, use the **Commit** window to save your edits. For a CurseForge upload, select the Minecraft version or versions listed for that file in the table above, the **Fabric** loader and the **Client** environment.
+
+[SHA-256 checksums for all local InventorySense JARs and source ZIPs](releases/1.0.2/SHA256SUMS.txt).

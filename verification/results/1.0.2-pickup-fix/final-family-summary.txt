@@ -1,0 +1,19 @@
+
+Scenario                                Passed Failed
+--------                                ------ ------
+18-occupied-18-new-pickups                   3      0
+27-chest-withdrawals-9-occupied              3      0
+41-reservations-with-equipment               3      0
+blocked-home-reserved-overflow               3      0
+chest-open-36-pickups                        3      0
+full-inventory-partial-merge                 3      0
+full-inventory-unmatched-drop                3      0
+inventory-open-36-pickups                    3      0
+main-refill-reserved-donor                   3      0
+main-refill-unreserved-donor-control         3      0
+offhand-refill-reserved-donor                3      0
+offhand-refill-unreserved-donor-control      3      0
+reverse-36-single-items                      3      0
+shuffled-36-mixed-stacks                     3      0
+sort-full-36-item-cycle                      3      0
+staggered-36-mixed-stacks                    3      0

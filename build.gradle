@@ -3,7 +3,7 @@ plugins {
 }
 
 base {
-    archivesName = 'InventoryTweaks'
+    archivesName = 'InventorySense'
 }
 
 jar {
@@ -36,7 +36,13 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 tasks.withType(JavaCompile).configureEach { options.release = 25 }
-test { useJUnitPlatform() }
+test {
+    useJUnitPlatform()
+    // Explicit startup instrumentation also works when JVM self-attach is restricted.
+    doFirst {
+        jvmArgs "-javaagent:${configurations.testRuntimeClasspath.find { it.name.startsWith('mockito-core-') }}"
+    }
+}
 
 processResources {
     def metadata = [version: project.version, minecraft: project.minecraft_version, loader: project.loader_version]

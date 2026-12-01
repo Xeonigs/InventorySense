@@ -1,0 +1,26 @@
+plugins { id 'net.fabricmc.fabric-loom' version '1.19.4' }
+
+dependencies {
+    compileOnly files('../build/libs/InventorySense-1.0.2-mc26.3.jar')
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation 'net.fabricmc:fabric-loader:0.19.5'
+}
+
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+loom.runs.client {
+    runDir providers.gradleProperty('testWorld').getOrElse('game')
+    programArgs '--username', 'LatencyTest', '--uuid', '44444444-4444-4444-8444-444444444444'
+    vmArg "-Dinventorysense.fullInventory=${providers.gradleProperty('fullInventory').getOrElse('false')}"
+    vmArg "-Dinventorysense.caseFilter=${providers.gradleProperty('caseFilter').getOrElse('.*')}"
+    vmArg "-Dinventorysense.sortRecovery=${providers.gradleProperty('sortRecovery').getOrElse('false')}"
+    vmArg "-Dinventorysense.tracePickups=${providers.gradleProperty('tracePickups').getOrElse('false')}"
+}
+
+tasks.named('runClient') {
+    doFirst {
+        def game = file(providers.gradleProperty('testWorld').getOrElse('game'))
+        game.mkdirs()
+        def options = new File(game, 'options.txt')
+        if (!options.exists()) options.text = 'onboardAccessibility:false\npauseOnLostFocus:false\n'
+    }
+}

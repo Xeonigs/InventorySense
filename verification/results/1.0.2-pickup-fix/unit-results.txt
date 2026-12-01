@@ -1,0 +1,5 @@
+Main project: 181 tests; 0 failures; 0 errors.
+Failure regressions were first run against the unfixed paths; each failed as expected.
+wholeBackpackMoveReturnsAnUnexpectedServerOccupantToTheSource
+delayedRoutingDoesNotReuseAnUnsettledSwapSource
+unechoedSwapExpiresBeforeTheWaitingPickupIsDiscarded

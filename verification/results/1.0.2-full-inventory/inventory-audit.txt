@@ -1,0 +1,103 @@
+
+Scenario                                Passed Failed
+--------                                ------ ------
+18-occupied-18-new-pickups                   3      0
+27-chest-withdrawals-9-occupied              3      0
+41-reservations-with-equipment               0      3
+blocked-home-reserved-overflow               3      0
+chest-open-36-pickups                        0      3
+full-inventory-partial-merge                 3      0
+full-inventory-unmatched-drop                3      0
+inventory-open-36-pickups                    0      3
+main-refill-reserved-donor                   3      0
+main-refill-unreserved-donor-control         3      0
+offhand-refill-reserved-donor                3      0
+offhand-refill-unreserved-donor-control      3      0
+reverse-36-single-items                      3      0
+shuffled-36-mixed-stacks                     0      3
+sort-full-36-item-cycle                      3      0
+staggered-36-mixed-stacks                    3      0
+
+
+Case                    : 1-shuffled-36-mixed-stacks
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 1 minecraft:diamond_pickaxe
+QuantityMismatches      :
+
+
+Case                    : 1-inventory-open-36-pickups
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 1 minecraft:diamond_pickaxe
+QuantityMismatches      :
+
+
+Case                    : 1-chest-open-36-pickups
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 1 minecraft:diamond_pickaxe
+QuantityMismatches      :
+
+
+Case                    : 1-41-reservations-with-equipment
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 0 minecraft:air
+QuantityMismatches      :
+
+
+Case                    : 2-shuffled-36-mixed-stacks
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 58 minecraft:arrow
+QuantityMismatches      :
+
+
+Case                    : 2-inventory-open-36-pickups
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 58 minecraft:arrow
+QuantityMismatches      :
+
+
+Case                    : 2-chest-open-36-pickups
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 58 minecraft:arrow
+QuantityMismatches      :
+
+
+Case                    : 2-41-reservations-with-equipment
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 0 minecraft:air
+QuantityMismatches      :
+
+
+Case                    : 3-shuffled-36-mixed-stacks
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 0 minecraft:air
+QuantityMismatches      :
+
+
+Case                    : 3-inventory-open-36-pickups
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 0 minecraft:air
+QuantityMismatches      :
+
+
+Case                    : 3-chest-open-36-pickups
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 0 minecraft:air
+QuantityMismatches      :
+
+
+Case                    : 3-41-reservations-with-equipment
+ClientServerAgree       : True
+ItemTypeTotalsConserved : True
+Cursor                  : 52 minecraft:bread
+QuantityMismatches      :

@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.inventorysense.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ContainerScreenMixin", "CraftingBookMixin", "RecipeButtonMixin", "OverlayRecipeButtonMixin", "RecipeCollectionAccessor", "KeyboardMixin", "OffhandKeyMixin", "StorageInteractionMixin", "StorageMenuMixin", "PickupPacketsMixin", "HotbarDisplayMixin", "HandDisplayMixin", "ClientLevelAccessor"],
+  "injectors": { "defaultRequire": 1 }
+}

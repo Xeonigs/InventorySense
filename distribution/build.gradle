@@ -5,6 +5,7 @@ import java.util.zip.ZipFile
 plugins { id 'base' }
 
 def repository = projectDir.parentFile
+apply from: 'gameplay.gradle'
 def release = new Properties()
 new File(repository, 'gradle.properties').withInputStream { release.load(it) }
 version = release.version
@@ -23,7 +24,7 @@ ports.each { port ->
     } else if (!port.revision) {
         sourceDirs[port.source] = repository
     } else {
-        def stem = "${port.source}-${port.revision.take(12)}"
+        def stem = "${port.source}-${port.revision.take(12)}-inventorysense"
         def archive = new File(generated, "archives/${stem}.zip")
         def exportTask = tasks.register("export_${port.source}", Exec) {
             inputs.property('revision', port.revision)
@@ -36,8 +37,51 @@ ports.each { port ->
         sourceDirs[port.source] = sourceDir
         extractTasks[port.source] = tasks.register("unpack_${port.source}", Copy) {
             dependsOn(exportTask)
+            inputs.file(project.buildFile)
+            inputs.file(file('gameplay.gradle'))
+            inputs.file(new File(repository, 'src/test/java/dev/inventorysense/ReservationTest.java'))
+            inputs.files(['PickupBatch.java', 'HotbarRefill.java', 'mixin/OffhandKeyMixin.java'].collect {
+                new File(repository, "src/main/java/dev/inventorysense/${it}")
+            })
+            inputs.property('releaseVersion', project.version.toString())
+            inputs.file(new File(repository, 'src/main/resources/assets/inventorysense/icon.png'))
+            inputs.file(new File(repository, 'src/main/resources/fabric.mod.json'))
             from(zipTree(archive))
             into(sourceDir)
+            includeEmptyDirs = false
+            // Rebrand historical sources without rewriting commits or existing release archives.
+            eachFile { details ->
+                details.path = details.path.replace('inventorytweaks', 'inventorysense')
+            }
+            filesMatching(['**/*.java', '**/*.json', '**/*.gradle', '**/*.properties', '**/*.md']) {
+                filter { String line ->
+                    def renamed = line.replace('Inventory Tweaks', 'InventorySense')
+                            .replace('InventoryTweaks', 'InventorySense')
+                            .replace('inventorytweaks', 'inventorysense')
+                            .replace('INVENTORYTWEAKS', 'INVENTORYSENSE')
+                    // Preserve the on-disk configuration contract across all game versions.
+                    if (renamed.contains('rootProject.name')) {
+                        renamed = renamed.replace('inventory-tweaks', 'InventorySense')
+                    }
+                    renamed.replace('"inventory-tweaks-"', '"inventorysense-"')
+                }
+            }
+            doLast {
+                // Share the public description and credits while preserving each port's dependencies.
+                def currentMetadata = new JsonSlurper().parse(new File(repository, 'src/main/resources/fabric.mod.json'))
+                def portMetadataFile = new File(sourceDir, 'src/main/resources/fabric.mod.json')
+                def portMetadata = new JsonSlurper().parse(portMetadataFile)
+                ['description', 'authors', 'contributors', 'contact', 'license'].each { key ->
+                    if (currentMetadata.containsKey(key)) portMetadata[key] = currentMetadata[key]
+                }
+                portMetadataFile.setText(JsonOutput.prettyPrint(JsonOutput.toJson(portMetadata)) + '\n', 'UTF-8')
+                def propertiesFile = new File(sourceDir, 'gradle.properties')
+                propertiesFile.text = propertiesFile.text.replaceAll(/(?m)^version=.*$/, "version=${project.version}")
+                // Keep recovered ports and exported source kits on the current mod logo.
+                new File(sourceDir, 'src/main/resources/assets/inventorysense/icon.png').bytes =
+                        new File(repository, 'src/main/resources/assets/inventorysense/icon.png').bytes
+                updateGameplay(repository, sourceDir)
+            }
         }
     }
 }
@@ -53,7 +97,7 @@ families.each { family, groups ->
     def builds = []
     groups.each { port ->
         port.variants.each { suffix, supported ->
-            def name = "InventoryTweaks-${version}-mc${suffix}.jar"
+            def name = "InventorySense-${version}-mc${suffix}.jar"
             def sourceDir = sourceDirs[port.source]
             if (prebuilt) {
                 components[name] = [file: new File(file(prebuilt), name), games: supported]
@@ -79,7 +123,7 @@ families.each { family, groups ->
         }
     }
 
-    def resources = new File(generated, "resources/${family}")
+    def resources = new File(generated, "resources/${family}-inventorysense")
     def descriptorTask = tasks.register("descriptor${label}") {
         dependsOn(builds)
         inputs.files(components.values()*.file)
@@ -90,13 +134,13 @@ families.each { family, groups ->
         outputs.dir(resources)
         doLast {
             resources.mkdirs()
-            def iconFile = new File(resources, 'assets/inventorytweaks_bundle/icon.png')
+            def iconFile = new File(resources, 'assets/inventorysense_bundle/icon.png')
             def expectedIcon
             components.each { name, component ->
                 new ZipFile(component.file).withCloseable { zip ->
                     def meta = zip.getInputStream(zip.getEntry('fabric.mod.json')).withCloseable { new JsonSlurper().parse(it) }
                     def actualGames = [meta.depends.minecraft].flatten()
-                    if (meta.id != 'inventorytweaks' || meta.version != project.version || meta.environment != 'client' ||
+                    if (meta.id != 'inventorysense' || meta.version != project.version || meta.environment != 'client' ||
                             actualGames.toSet() != component.games.toSet() || meta.depends.java != ">=${runtime}" ||
                             meta.depends.fabricloader != ">=${release.loader_version}") {
                         throw new GradleException("Wrong component for ${component.games}: ${name}")
@@ -114,15 +158,15 @@ families.each { family, groups ->
             }
             iconFile.parentFile.mkdirs()
             iconFile.bytes = expectedIcon
-            // Fabric selects the required inventorytweaks implementation by its exact Minecraft dependency.
+            // Fabric selects the required inventorysense implementation by its exact Minecraft dependency.
             def wrapper = [
-                schemaVersion: 1, id: 'inventorytweaks_bundle', version: project.version.toString(),
-                name: 'InventoryTweaks compatibility', environment: 'client',
-                description: 'Loads the InventoryTweaks implementation for the running Minecraft release.',
-                icon: 'assets/inventorytweaks_bundle/icon.png',
-                depends: [minecraft: games, java: ">=${runtime}", fabricloader: ">=${release.loader_version}", inventorytweaks: "=${project.version}"],
+                schemaVersion: 1, id: 'inventorysense_bundle', version: project.version.toString(),
+                name: 'InventorySense compatibility', environment: 'client',
+                description: 'Loads the InventorySense implementation for the running Minecraft release.',
+                icon: 'assets/inventorysense_bundle/icon.png',
+                depends: [minecraft: games, java: ">=${runtime}", fabricloader: ">=${release.loader_version}", inventorysense: "=${project.version}"],
                 jars: components.keySet().collect { [file: "META-INF/jars/${it}"] },
-                custom: [modmenu: [badges: ['library'], parent: 'inventorytweaks']]
+                custom: [modmenu: [badges: ['library'], parent: 'inventorysense']]
             ]
             new File(resources, 'fabric.mod.json').setText(JsonOutput.prettyPrint(JsonOutput.toJson(wrapper)) + '\n', 'UTF-8')
         }
@@ -131,7 +175,7 @@ families.each { family, groups ->
         group = 'distribution'
         description = "Build the client JAR for Minecraft ${family}."
         dependsOn(descriptorTask)
-        archiveFileName = "InventoryTweaks-${project.version}-mc${family}.jar"
+        archiveFileName = "InventorySense-${project.version}-mc${family}.jar"
         destinationDirectory = layout.buildDirectory.dir('libs')
         from(resources)
         into('META-INF/jars') { from(components.values()*.file) }
@@ -151,11 +195,11 @@ families.each { family, groups ->
     tasks.register("family${label}Sources", Zip) {
         group = 'distribution'
         description = "Package the editable Minecraft ${family} ports and the family builder."
-        archiveFileName = "InventoryTweaks-${project.version}-mc${family}-source.zip"
+        archiveFileName = "InventorySense-${project.version}-mc${family}-source.zip"
         destinationDirectory = layout.buildDirectory.dir('libs')
         from(repository) { include 'gradlew', 'gradlew.bat', 'gradle.properties', 'gradle/wrapper/**' }
         from(new File(projectDir, 'README.md'))
-        from(projectDir) { include 'build.gradle', 'settings.gradle', 'README.md'; into 'distribution' }
+        from(projectDir) { include 'build.gradle', 'settings.gradle', 'README.md', 'gameplay.gradle'; into 'distribution' }
         dependsOn(matrixTask)
         from(matrix) { into 'distribution' }
         groups.each { port ->
@@ -164,7 +208,7 @@ families.each { family, groups ->
                 into "ports/${port.source}"
                 include 'src/**', 'gradle/wrapper/**', 'gradlew', 'gradlew.bat', 'build.gradle', 'settings.gradle',
                         'gradle.properties', 'README.md', 'CHANGELOG.md', 'FEATURES.md', 'verification/src/**',
-                        'verification/build.gradle', 'verification/settings.gradle', 'verification/gradle.properties'
+                        'verification/build.gradle', 'verification/settings.gradle', 'verification/gradle.properties', 'verification/README.md'
             }
         }
     }

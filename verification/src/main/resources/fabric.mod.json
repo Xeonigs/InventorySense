@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"inventorysense_latency_checks","version":"1","environment":"client","entrypoints":{"client":["test.LatencyTest"]},"mixins":["trace.mixins.json"]}

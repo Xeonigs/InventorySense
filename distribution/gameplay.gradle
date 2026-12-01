@@ -1,0 +1,63 @@
+// Carry current pickup/refill behavior into recovered ports, retaining their API dialect.
+ext.updateGameplay = { File repository, File port ->
+    ['PickupBatch.java', 'HotbarRefill.java', 'mixin/OffhandKeyMixin.java'].each { name ->
+        def path = "src/main/java/dev/inventorysense/${name}"
+        def target = new File(port, path)
+        def previous = target.getText('UTF-8')
+        def current = new File(repository, path).getText('UTF-8').replace('\r\n', '\n')
+        if (previous.contains('handleInventoryMouseClick')) current = current.replace('handleContainerInput', 'handleInventoryMouseClick')
+        if (previous.contains('ClickType')) current = current.replace('ContainerInput', 'ClickType')
+        if (previous.contains('mc.screen')) current = current.replace('mc.gui.screen()', 'mc.screen')
+        if (previous.contains('inventory.selected') || previous.contains('getInventory().selected'))
+            current = current.replace('.getSelectedSlot()', '.selected')
+        if (previous.contains('Inventory.getSelectionSize()'))
+            current = current.replace('Inventory.SELECTION_SIZE', 'Inventory.getSelectionSize()')
+        if (previous.contains('Routing.playerArmorSlot(target)'))
+            current = current.replace('import net.minecraft.world.inventory.ArmorSlot;\n', '')
+                    .replace('target instanceof ArmorSlot', 'Routing.playerArmorSlot(target)')
+        if (previous.contains('ItemBehavior.consumable'))
+            current = current.replace('stack.has(DataComponents.CONSUMABLE)', 'ItemBehavior.consumable(stack)')
+                    .replace('!(result instanceof InteractionResult.Success success)\n                || !success.wasItemInteraction()', '!ItemBehavior.used(result)')
+        target.setText(current, 'UTF-8')
+    }
+    // These regressions exercise the same packet ordering on every recovered port.
+    def test = new File(port, 'src/test/java/dev/inventorysense/ReservationTest.java')
+    def text = test.getText('UTF-8').replace('\r\n', '\n')
+    def currentTests = new File(repository, 'src/test/java/dev/inventorysense/ReservationTest.java').getText('UTF-8').replace('\r\n', '\n')
+    if (text.contains('ClickType')) currentTests = currentTests.replace('ContainerInput', 'ClickType')
+    def method = { String source, String name ->
+        def signature = source.indexOf("void ${name}(")
+        if (signature < 0) throw new GradleException("Missing pickup regression ${name} in ${port.name}")
+        def start = source.lastIndexOf('\n    @', signature) + 1
+        def end = source.indexOf('\n    @', start + 1)
+        source.substring(start, end)
+    }
+    [earlySwapReconcilesAnotherPickupInTheVacatedSlot: 'earlySwapReconcilesAnotherPickupInTheVacatedSlot',
+     incompletePileWaitsAndRoutesBothConfirmedTools: 'incompletePileRoutesEachConfirmedToolWithoutWaitingForTheOthers',
+     unconfirmedManualAndStaleInventoryChangesAreIgnored: 'unconfirmedManualAndStaleInventoryChangesAreIgnored',
+     overlappingFourToolNotificationsSurviveEveryArrivalOrder: 'overlappingFourToolNotificationsSurviveEveryArrivalOrder'].each { old, updated ->
+        text = text.replace(method(text, old), method(currentTests, updated))
+    }
+    // Keep each port's equipment API, while acknowledging the first move before
+    // the test reuses its source for the next pickup.
+    text = text.replace('        collect(batch, 2, item, 1);', '''        serverSlot(batch, 1, ItemStack.EMPTY);
+        serverSlot(batch, index, item);
+        batch.takeImmediateCandidate();
+        collect(batch, 2, item, 1);''')
+    def added = ['completeSnapshotRoutesMultipleIndependentHomesWithoutATick',
+                 'differentPickupInReusedSlotDoesNotWaitForAnUnechoedSwap', 'newPacketsDoNotPostponePendingMerges',
+                 'fullInventoryMixedPickupCycleReturnsEveryStackWithoutACursorRemainder',
+                 'wholeBackpackMoveReturnsAnUnexpectedServerOccupantToTheSource',
+                 'delayedRoutingDoesNotReuseAnUnsettledSwapSource',
+                 'unechoedSwapExpiresBeforeTheWaitingPickupIsDiscarded']
+            .collect { method(currentTests, it) }.join('\n')
+    text = text.replace('    @Test void earlyPickupLeavesParkedItemsAndTheCursorAlone()', added + '\n    @Test void earlyPickupLeavesParkedItemsAndTheCursorAlone()')
+    test.setText(text, 'UTF-8')
+    new File(port, 'build.gradle').append('''
+test {
+    doFirst {
+        jvmArgs "-javaagent:${configurations.testRuntimeClasspath.find { it.name.startsWith('mockito-core-') }}"
+    }
+}
+''', 'UTF-8')
+}

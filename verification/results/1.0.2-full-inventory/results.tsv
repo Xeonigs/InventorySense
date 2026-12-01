@@ -1,0 +1,49 @@
+round	scenario	result	elapsed_ms	detail
+1	reverse-36-single-items	PASS	3501	client/server slots, quantities, ground items and empty cursor
+1	shuffled-36-mixed-stacks	FAIL	14792	java.lang.AssertionError: inventory did not converge; sort_recovery=false
+1	staggered-36-mixed-stacks	PASS	4086	client/server slots, quantities, ground items and empty cursor
+1	inventory-open-36-pickups	FAIL	14459	java.lang.AssertionError: inventory did not converge; sort_recovery=false
+1	chest-open-36-pickups	FAIL	14550	java.lang.AssertionError: inventory did not converge; sort_recovery=false
+1	18-occupied-18-new-pickups	PASS	2975	client/server slots, quantities, ground items and empty cursor
+1	blocked-home-reserved-overflow	PASS	2954	client/server slots, quantities, ground items and empty cursor
+1	full-inventory-unmatched-drop	PASS	3544	client/server slots, quantities, ground items and empty cursor
+1	full-inventory-partial-merge	PASS	3004	client/server slots, quantities, ground items and empty cursor
+1	sort-full-36-item-cycle	PASS	2003	client/server slots, quantities, ground items and empty cursor
+1	27-chest-withdrawals-9-occupied	PASS	2079	client/server slots, quantities, ground items and empty cursor
+1	41-reservations-with-equipment	FAIL	14493	java.lang.AssertionError: inventory did not converge; sort_recovery=true
+1	main-refill-reserved-donor	PASS	3007	client/server slots, quantities, ground items and empty cursor
+1	offhand-refill-reserved-donor	PASS	2960	client/server slots, quantities, ground items and empty cursor
+1	main-refill-unreserved-donor-control	PASS	2930	client/server slots, quantities, ground items and empty cursor
+1	offhand-refill-unreserved-donor-control	PASS	2919	client/server slots, quantities, ground items and empty cursor
+2	reverse-36-single-items	PASS	3007	client/server slots, quantities, ground items and empty cursor
+2	shuffled-36-mixed-stacks	FAIL	14470	java.lang.AssertionError: inventory did not converge; sort_recovery=false
+2	staggered-36-mixed-stacks	PASS	4122	client/server slots, quantities, ground items and empty cursor
+2	inventory-open-36-pickups	FAIL	14455	java.lang.AssertionError: inventory did not converge; sort_recovery=false
+2	chest-open-36-pickups	FAIL	14574	java.lang.AssertionError: inventory did not converge; sort_recovery=true
+2	18-occupied-18-new-pickups	PASS	3004	client/server slots, quantities, ground items and empty cursor
+2	blocked-home-reserved-overflow	PASS	2953	client/server slots, quantities, ground items and empty cursor
+2	full-inventory-unmatched-drop	PASS	3545	client/server slots, quantities, ground items and empty cursor
+2	full-inventory-partial-merge	PASS	2994	client/server slots, quantities, ground items and empty cursor
+2	sort-full-36-item-cycle	PASS	2020	client/server slots, quantities, ground items and empty cursor
+2	27-chest-withdrawals-9-occupied	PASS	2134	client/server slots, quantities, ground items and empty cursor
+2	41-reservations-with-equipment	FAIL	14484	java.lang.AssertionError: inventory did not converge; sort_recovery=true
+2	main-refill-reserved-donor	PASS	2973	client/server slots, quantities, ground items and empty cursor
+2	offhand-refill-reserved-donor	PASS	2958	client/server slots, quantities, ground items and empty cursor
+2	main-refill-unreserved-donor-control	PASS	2928	client/server slots, quantities, ground items and empty cursor
+2	offhand-refill-unreserved-donor-control	PASS	2951	client/server slots, quantities, ground items and empty cursor
+3	reverse-36-single-items	PASS	2945	client/server slots, quantities, ground items and empty cursor
+3	shuffled-36-mixed-stacks	FAIL	14447	java.lang.AssertionError: inventory did not converge; sort_recovery=true
+3	staggered-36-mixed-stacks	PASS	4044	client/server slots, quantities, ground items and empty cursor
+3	inventory-open-36-pickups	FAIL	14492	java.lang.AssertionError: inventory did not converge; sort_recovery=true
+3	chest-open-36-pickups	FAIL	14604	java.lang.AssertionError: inventory did not converge; sort_recovery=true
+3	18-occupied-18-new-pickups	PASS	3003	client/server slots, quantities, ground items and empty cursor
+3	blocked-home-reserved-overflow	PASS	2904	client/server slots, quantities, ground items and empty cursor
+3	full-inventory-unmatched-drop	PASS	3528	client/server slots, quantities, ground items and empty cursor
+3	full-inventory-partial-merge	PASS	2997	client/server slots, quantities, ground items and empty cursor
+3	sort-full-36-item-cycle	PASS	2036	client/server slots, quantities, ground items and empty cursor
+3	27-chest-withdrawals-9-occupied	PASS	2077	client/server slots, quantities, ground items and empty cursor
+3	41-reservations-with-equipment	FAIL	14479	java.lang.AssertionError: inventory did not converge; sort_recovery=false
+3	main-refill-reserved-donor	PASS	2970	client/server slots, quantities, ground items and empty cursor
+3	offhand-refill-reserved-donor	PASS	2970	client/server slots, quantities, ground items and empty cursor
+3	main-refill-unreserved-donor-control	PASS	2944	client/server slots, quantities, ground items and empty cursor
+3	offhand-refill-unreserved-donor-control	PASS	2949	client/server slots, quantities, ground items and empty cursor

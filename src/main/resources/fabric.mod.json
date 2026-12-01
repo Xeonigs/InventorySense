@@ -1,15 +1,16 @@
 {
   "schemaVersion": 1,
-  "id": "inventorytweaks",
+  "id": "inventorysense",
   "version": "${version}",
-  "name": "InventoryTweaks",
-  "icon": "assets/inventorytweaks/icon.png",
-  "description": "Reserve slots, route pickups and transfers, sort your inventory, refill your hotbar, and craft through intermediate recipes from the crafting book.",
+  "name": "InventorySense",
+  "icon": "assets/inventorysense/icon.png",
+  "description": "Smarter inventory management with slot reservation, layout-aware sorting, automatic hand refills and multi-step crafting — all client-side on Fabric, even on vanilla servers.",
+  "authors": ["Xeonigs"],
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.inventorytweaks.ClientReservations"],
-    "modmenu": ["dev.inventorytweaks.ModMenuIntegration"]
+    "client": ["dev.inventorysense.ClientReservations"],
+    "modmenu": ["dev.inventorysense.ModMenuIntegration"]
   },
-  "mixins": ["inventorytweaks.client.mixins.json"],
+  "mixins": ["inventorysense.client.mixins.json"],
   "depends": { "minecraft": "${minecraft}", "fabricloader": ">=${loader}", "java": ">=25" }
 }

@@ -1,10 +1,12 @@
-# Inventory Tweaks features and acceptance criteria
+# InventorySense features and acceptance criteria
+
+**Latest 1.0.2 verification:** the rebuilt 26.x family JAR passes all 48 fully reserved inventory cases on 26.3. The client/server timing race and expiry boundary are fixed; destinations, quantities and empty cursors match on both sides. See [the cause and retest](verification/PICKUP-FIX-1.0.2.md). The [original 36-pass/12-failure report](verification/FULL-INVENTORY-1.0.2.md) remains as historical evidence.
 
 The [family release report](MINECRAFT-FAMILIES.md) records the verification of the two combined JARs and the separate 26.3 development target.
 
 For Minecraft 1.21 through 1.21.11, the [port verification report](MINECRAFT-1.21.md) records the release-specific survival checks and unit-test results.
 
-Updated 27 November 2026. Covers the 1.0.0 stable release of the features tested through 0.5.2.
+Updated 1 December 2026. Includes the 1.0.2 pickup and refill changes; older sections retain their historical verification evidence.
 
 This document records the agreed behavior, release scope and available verification evidence. Update the relevant criteria and evidence when a feature changes. The README contains installation and build instructions. The changelog records release changes.
 
@@ -14,7 +16,7 @@ This document records the agreed behavior, release scope and available verificat
 - **In-game passed** means an automated driver exercised the release JAR in a local survival world and checked the result. Server inventory assertions refer to the integrated server.
 - **Pending** means the complete criterion needs a recorded verification run. Implemented behavior alone does not count as a passed test.
 - The player reports testing each development release through 0.5.2 on their private Nitrado vanilla server. The version-specific notes below record the automated and local survival checks available at each release.
-- The current automated suite passed 172 test cases. Its coverage includes multiple scenarios within individual tests.
+- The current main-project automated suite passed 181 test cases; family components pass 181–183 cases each. Its coverage includes multiple scenarios within individual tests.
 
 ## Platform and delivery
 
@@ -40,7 +42,7 @@ This document records the agreed behavior, release scope and available verificat
 | P8 | A tool already in its home can leave by shift-click. With a chest open, it can leave for the chest and return to its player home. Its reservation persists. | Automated passed. |
 | P9 | By default, unrelated items prefer ordinary slots and use empty reserved slots as overflow. An unrelated occupant stays in place and an incoming matching tool uses another available slot. | Automated passed. Occupied-home ground pickup also passed in-game. |
 | P10 | Compatible stacks merge up to normal limits and untransferred quantities stay available. | Automated passed. |
-| P11 | Controls shows category Inventory Tweaks and action Toggle slot reservation, default R. Rebinding takes effect immediately and persists after restart. | Implemented. Complete rebind and restart acceptance run pending. |
+| P11 | Controls shows category InventorySense and action Toggle slot reservation, default R. Rebinding takes effect immediately and persists after restart. | Implemented. Complete rebind and restart acceptance run pending. |
 | P12 | Reserved slots have a persistent small marker and show a faded item icon when empty. | Implemented. Prediction rendering tests confirmed absence of an overlapping ghost on a displayed pickup. Complete visual acceptance run pending. |
 | P13 | Reserving or clearing plays one quiet sound and highlights the hovered slot for about 0.2 seconds. Highlight alignment survives resizing and GUI scale changes. | Implemented. Sound count, duration and resize/scale matrix pending. |
 
@@ -138,7 +140,7 @@ Withdrawing items from every supported storage type into player reservations rem
 
 ## Evidence and next verification
 
-The checked-in tests are in `src/test/java/dev/inventorytweaks/ReservationTest.java`. The latest local test report is `build/test-results/test/TEST-dev.inventorytweaks.ReservationTest.xml`.
+The checked-in tests are in `src/test/java/dev/inventorysense/ReservationTest.java`. The latest local test report is `build/test-results/test/TEST-dev.inventorysense.ReservationTest.xml`.
 
 Development evidence retained beside the project includes `../../work/display-check/run/first-pass.ok` for the 69 measured display frames and `../../work/display-pile-check/run-hover/first-pass.ok` for the 24 tool piles, enchanted picks, merged quantities, open chest, occupied home and manual swap. These development fixtures are outside the source ZIP.
 
@@ -345,3 +347,12 @@ A regression test checks that the quick search defers this six-layer recipe, tha
 
 - **In-game passed.** With four oak logs, the local survival driver selected Oak Boat once, crafted a boat, placed it in the backpack, and immediately crafted another. While the second boat was on the cursor, the server added seven cobblestone to another inventory slot. Placing the second boat cleared the recipe on 0.5.1. On 0.5.2 the third boat remained available through the result slot. After three normal clicks and deposits the server confirmed three boats, one plank, all seven cobblestone, and an empty grid and cursor. The result slot showed no fourth boat.
 - **In-game regression checks passed.** The same JAR also passed repeated hopper and minecart crafts, depositing a full stack of sticks from the 2×2 grid, Shift-clicking after a single craft, removing supplies, and revoking a recipe.
+
+## 1.0.2 Pickup routing and refill latency
+
+- **Automated passed (26.3: 175 tests).** Independent pickups route on the confirming packet, including multiple homes in a snapshot, receipts arriving in either order, and a different item reusing the source of an unechoed swap. The fallback becomes ready after one tick and later packets do not extend its deadline. Existing rollback, partial-stack, offhand, armor, parked-item and cursor checks pass.
+- **In-game passed (26.3 production JAR, local survival).** Main-hand blocks and offhand torches refill during the same client callback as the final use, before an inventory reply is processed. Client and integrated-server hand/donor counts remain equal afterward. Extra right-click still waits for a fresh press. Pickup/refill overlap preserves the reserved shovel, main-hand pickaxe, spare torch count and empty cursor.
+- **In-game passed (26.3 rejection case).** A client-predicted placement rejected by the server in Adventure mode leaves no block placed and preserves all 24 blocks. Both sides converge to 23 in the hand and the unused final block in the donor slot.
+- **In-game passed (26.3 burst and Off mode).** Four different tools picked up together reached their four reserved slots, with exactly four items on both client and server. Off mode left the consumed hand empty and all 13 spare torches in the donor slot.
+- **Reproducible driver.** See `verification/README.md` and `verification/src/main/java/test/LatencyTest.java`.
+- **Pending.** Remote multiplayer latency and compatibility with other inventory-management mods. Older-version in-game results elsewhere in this document predate 1.0.2; family compilation/unit-test results are recorded in `MINECRAFT-FAMILIES.md`.

@@ -1,8 +1,25 @@
-# Inventory Tweaks changelog
+# InventorySense changelog
+
+## 1.0.2 — Faster pickups and refill
+
+- Fix fully reserved pickup bursts: wait for overlapping moves to reconcile, keep whole-stack transfers off the cursor, and retain confirmed pickups through the final reconciliation tick so blocked item cycles can finish.
+- Route independent, confirmed pickups to their reserved slots immediately, including multiple items in one update and new items arriving in a just-vacated slot.
+- Reduce the fallback pickup batching delay to one tick without postponing it when more items arrive. Ambiguous server corrections still reconcile before retrying.
+- Instant refill now swaps in a matching spare as soon as a successful local use empties either hand, without waiting for the inventory reply. Uses that finish later are checked each client tick, with server inventory updates as a fallback.
+- Extra right-click refill can act on the fresh press as soon as the hand is locally empty. Ordinary server corrections remain authoritative, including when a predicted placement is rejected.
+- Keep existing donor selection, reservation protection, and manual-action cancellation rules.
+
+## 1.0.1 — InventorySense name and logo
+
+- Updated the Mod Menu description and added Xeonigs as the author.
+- Renamed the project, Java package, Fabric mod ID, assets, mixins and translation keys to InventorySense / `inventorysense`.
+- Family builds rebrand historical port sources before compiling and exporting them.
+- Kept legacy configuration paths to preserve settings and reservations. Custom keybinds need rebinding; see the README upgrade instructions.
+- Added the new inventory-grid and green-sparkle mod icon across all supported Minecraft versions.
 
 ## 1.0.0 family JARs
 
-InventoryTweaks now ships as one client JAR for Minecraft 1.21 through 1.21.11 and one for 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. Fabric chooses the matching port at launch. The main IntelliJ project continues to produce a standalone JAR exclusively for development on Minecraft 26.3. [Downloads](README.md#install-and-use)
+InventorySense now ships as one client JAR for Minecraft 1.21 through 1.21.11 and one for 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. Fabric chooses the matching port at launch. The main IntelliJ project continues to produce a standalone JAR exclusively for development on Minecraft 26.3. [Downloads](README.md#install-and-use)
 
 ## 1.0.0 for the Minecraft Java 1.21 series
 
@@ -10,7 +27,7 @@ Ported reservations, sorting, hotbar and offhand refill, and multi-step crafting
 
 ## 1.0.0 — First stable release
 
-This release promotes the gameplay from 0.5.2 to stable for Minecraft Java 26.3, Fabric Loader 0.19.5 and Java 25. Install Inventory Tweaks on the client to use it on a vanilla server.
+This release promotes the gameplay from 0.5.2 to stable for Minecraft Java 26.3, Fabric Loader 0.19.5 and Java 25. Install InventorySense on the client to use it on a vanilla server.
 
 - Reserve player and personal ender chest slots for exact items, item families or custom lists. Matching pickups and withdrawals can also fill reserved armor and offhand slots.
 - Sort your inventory or a storage container by item ID, name or a custom order. Sorting fills exact reservations first and combines compatible stacks.
@@ -40,7 +57,7 @@ This release promotes the gameplay from 0.5.2 to stable for Minecraft Java 26.3,
 ## 0.4.5 — Recipe book order and visibility
 
 - Directly craftable recipes appear ahead of blue multi-step recipes in the book and search results. A group with both kinds of recipe shows a separate tile for each kind.
-- Added an Inventory Tweaks setting to show multi-step recipes always, only during a text search, or never. Always show is the default.
+- Added an InventorySense setting to show multi-step recipes always, only during a text search, or never. Always show is the default.
 
 ## 0.4.4 — Deep recipes in Show Craftable
 
